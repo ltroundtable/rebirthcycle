@@ -28,6 +28,7 @@ export interface Summary {
   levelUps: LevelUp[];
   masteryUps: MasteryUp[];
   attributeUps: AttributeUp[];
+  attributeMasteryUps: AttributeUp[];
   /** Collectibles (gems, treasure) found, in order. */
   rareFinds: string[];
   luckyCoins: number;
@@ -43,6 +44,7 @@ export function emptySummary(): Summary {
     levelUps: [],
     masteryUps: [],
     attributeUps: [],
+    attributeMasteryUps: [],
     rareFinds: [],
     luckyCoins: 0,
     stopped: null,

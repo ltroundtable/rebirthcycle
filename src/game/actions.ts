@@ -2,7 +2,7 @@ import type { SpriteId } from '../art/spriteData';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type RareFindTable } from './data/gathering';
 import { LUCKY_COIN_ID } from './data/items';
 import { SKILL_IDS, SKILLS, type SkillId } from './data/skills';
-import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
+import { LUCK_MASTERY_BONUS_PER_COIN, masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
 import type { ActiveAction, GameState } from './state';
 import type { Summary } from './summary';
@@ -34,6 +34,11 @@ function rollRareFind(table: RareFindTable): string | null {
     if (roll < 0) return entry.itemId;
   }
   return table.entries[table.entries.length - 1].itemId;
+}
+
+/** Chance per action of a Lucky Coin: the base 1 in 5,000, improved by Luck mastery (coins ever found). */
+export function luckyCoinChance(state: GameState): number {
+  return LUCKY_COIN_CHANCE * (1 + LUCK_MASTERY_BONUS_PER_COIN * state.stats.luckyCoinsFound);
 }
 
 export function describeAction(state: GameState, action: ActiveAction): ActionInfo | null {
@@ -68,8 +73,9 @@ export function describeAction(state: GameState, action: ActiveAction): ActionIn
           summary.rareFinds.push(found);
         }
       }
-      if (Math.random() < LUCKY_COIN_CHANCE) {
+      if (Math.random() < luckyCoinChance(st)) {
         addItem(st, LUCKY_COIN_ID, 1, summary);
+        st.stats.luckyCoinsFound++;
         summary.luckyCoins++;
       }
     },

@@ -45,6 +45,11 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
     if (!attr) continue;
     gains.push(h('li', { class: 'attribute-line' }, sprite('icon_helmet', 24), `${attr.name} ${up.from} → ${up.to}`));
   }
+  for (const up of s.attributeMasteryUps) {
+    const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
+    if (!attr) continue;
+    gains.push(h('li', { class: 'mastery-line' }, sprite('icon_helmet', 24), `${attr.name} mastery ${up.from} → ${up.to}`));
+  }
 
   openModal(
     'While you were away',

@@ -1,6 +1,6 @@
 import { describeMasteryKey } from './actions';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
-import { ITEMS } from './data/items';
+import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
 import { newGame, SAVE_VERSION, type GameState } from './state';
 import { xpForLevel } from './xp';
@@ -139,6 +139,10 @@ function sanitize(raw: unknown, now: number): GameState {
     state.attributes[id].xp = isObject(attribute) ? nonNegative(attribute.xp) : 0;
   }
 
+  // Added in save v5; older saves start attribute mastery at 0.
+  const attributeMastery = isObject(raw.attributeMastery) ? raw.attributeMastery : {};
+  for (const id of TRAINED_ATTRIBUTE_IDS) state.attributeMastery[id] = nonNegative(attributeMastery[id]);
+
   // Added in save v2; v1 saves simply have no mastery yet.
   const mastery = isObject(raw.mastery) ? raw.mastery : {};
   for (const [key, value] of Object.entries(mastery)) {
@@ -164,6 +168,11 @@ function sanitize(raw: unknown, now: number): GameState {
 
   const stats = isObject(raw.stats) ? raw.stats : {};
   state.stats.actionsCompleted = Math.floor(nonNegative(stats.actionsCompleted));
+  // Added in save v5. Coins can't be spent yet, so coins held is a safe floor for coins ever found.
+  state.stats.luckyCoinsFound = Math.max(
+    Math.floor(nonNegative(stats.luckyCoinsFound)),
+    state.inventory[LUCKY_COIN_ID] ?? 0,
+  );
   return state;
 }
 

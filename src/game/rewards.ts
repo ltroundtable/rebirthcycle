@@ -1,9 +1,9 @@
 import { attributeLevel } from './attributes';
 import type { TrainedAttributeId } from './data/attributes';
 import type { SkillId } from './data/skills';
-import { masteryLevel } from './mastery';
+import { ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL, masteryLevel } from './mastery';
 import type { GameState } from './state';
-import type { Summary } from './summary';
+import type { AttributeUp, Summary } from './summary';
 import { levelForXp } from './xp';
 
 export function addItem(state: GameState, itemId: string, qty: number, summary: Summary): void {
@@ -34,18 +34,31 @@ export function addMasteryXp(state: GameState, key: string, amount: number, summ
   }
 }
 
+function recordUp(list: AttributeUp[], attribute: TrainedAttributeId, from: number, to: number): void {
+  const existing = list.find((a) => a.attribute === attribute);
+  if (existing) existing.to = to;
+  else list.push({ attribute, from, to });
+}
+
+/**
+ * Trains an attribute. `baseAmount` also counts as mastery XP for that attribute, and the
+ * attribute's mastery level adds +0.1% per level on top of the XP gained.
+ */
 export function addAttributeXp(
   state: GameState,
   attribute: TrainedAttributeId,
-  amount: number,
+  baseAmount: number,
   summary: Summary,
 ): void {
+  const masteryBefore = masteryLevel(state.attributeMastery[attribute]);
+  const gained = baseAmount * (1 + ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL * masteryBefore);
+
   const before = attributeLevel(state.attributes[attribute].xp);
-  state.attributes[attribute].xp += amount;
+  state.attributes[attribute].xp += gained;
   const after = attributeLevel(state.attributes[attribute].xp);
-  if (after > before) {
-    const existing = summary.attributeUps.find((a) => a.attribute === attribute);
-    if (existing) existing.to = after;
-    else summary.attributeUps.push({ attribute, from: before, to: after });
-  }
+  if (after > before) recordUp(summary.attributeUps, attribute, before, after);
+
+  state.attributeMastery[attribute] += baseAmount;
+  const masteryAfter = masteryLevel(state.attributeMastery[attribute]);
+  if (masteryAfter > masteryBefore) recordUp(summary.attributeMasteryUps, attribute, masteryBefore, masteryAfter);
 }

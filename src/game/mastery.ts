@@ -7,6 +7,18 @@ import type { SkillId } from './data/skills';
 export const MAX_MASTERY = 100;
 export const MASTERY_SPEED_PER_LEVEL = 0.0025;
 
+/**
+ * Attribute mastery (STR/DEX/CON/INT/WIS): same 0-100 curve as action mastery, earned from
+ * the attribute's own XP. Each level: +0.1% XP for that attribute. Never reset by rebirth.
+ */
+export const ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL = 0.001;
+
+/**
+ * Luck mastery = total Lucky Coins ever found on this save (no cap, never lowered).
+ * Each one makes coins 0.001% more likely (relative), so 10,000 coins found = +10% odds.
+ */
+export const LUCK_MASTERY_BONUS_PER_COIN = 0.00001;
+
 /** TOTAL_MASTERY_XP[level] = mastery XP needed to reach that level. First-guess curve; tune after play. */
 const TOTAL_MASTERY_XP: number[] = [0];
 for (let level = 0; level < MAX_MASTERY; level++) {

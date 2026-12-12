@@ -6,8 +6,9 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v2: added `mastery`.
  * v3: skills go to level 100 on a new XP curve (old skill XP is converted).
  * v4: added `attributes`; Mining and Fishing.
+ * v5: added `attributeMastery` and `stats.luckyCoinsFound`.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface ActiveAction {
   skill: SkillId;
@@ -26,11 +27,17 @@ export interface GameState {
   skills: Record<SkillId, { xp: number }>;
   /** Attribute XP. Reset by rebirth. Luck isn't stored: it's 1 + Lucky Coins held. */
   attributes: Record<TrainedAttributeId, { xp: number }>;
+  /** Attribute mastery XP. Survives rebirth. (Luck mastery is stats.luckyCoinsFound.) */
+  attributeMastery: Record<TrainedAttributeId, number>;
   /** Mastery XP per action, keyed "skill:target" (e.g. "woodcutting:pine"). Survives rebirth. */
   mastery: Record<string, number>;
   inventory: Record<string, number>;
   action: ActiveAction | null;
-  stats: { actionsCompleted: number };
+  stats: {
+    actionsCompleted: number;
+    /** Every Lucky Coin ever found on this save. This is Luck mastery; never lowered, survives rebirth. */
+    luckyCoinsFound: number;
+  };
 }
 
 export function newGame(now: number): GameState {
@@ -44,9 +51,10 @@ export function newGame(now: number): GameState {
       TrainedAttributeId,
       { xp: number }
     >,
+    attributeMastery: Object.fromEntries(TRAINED_ATTRIBUTE_IDS.map((id) => [id, 0])) as Record<TrainedAttributeId, number>,
     mastery: {},
     inventory: {},
     action: null,
-    stats: { actionsCompleted: 0 },
+    stats: { actionsCompleted: 0, luckyCoinsFound: 0 },
   };
 }

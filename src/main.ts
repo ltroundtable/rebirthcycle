@@ -1,9 +1,12 @@
 import './style.css';
 import { Game } from './game/game';
 import { App } from './ui/app';
+import { applyTheme, currentThemeId } from './ui/theme';
 import { showUpdateNeeded } from './ui/updateNeeded';
 
 const AUTOSAVE_MS = 5000;
+
+applyTheme(currentThemeId());
 
 const root = document.getElementById('app')!;
 const { game, warning, newerVersion } = Game.load(Date.now());

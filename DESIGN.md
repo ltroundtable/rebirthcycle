@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.3 · 2026-12-12 · Milestones 1 and 2 are live (v0.4.0).
+**Status:** Draft v1.4 · 2026-12-12 · Milestones 1 and 2 are live, plus attribute mastery and themes (v0.5.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -59,6 +59,14 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 - **STR, DEX, CON, INT and WIS** each have their own level and XP bar. They are trained **only by doing things** (there are no free points to assign), and they level more slowly than skills.
 - **How much XP:** each action gives its main attribute 1 XP per second of the action's base time, and its minor attribute half that. First guess: about 4–5 hours of training an attribute as the main one reaches level 50.
 - **Luck is different.** Luck is never trained. See **§9 Lucky Coins**.
+
+### Attribute mastery
+*(Added in v0.5.0.)*
+- **Mastery tracks:** STR, DEX, CON, INT and WIS each have a **mastery track from 0 to 100**. It uses the same curve as action mastery (about 34 hours of training for 100).
+- **Earning it:** every point of attribute XP earned also counts as mastery XP. The mastery bonus itself doesn't add to mastery.
+- **Bonus:** each mastery level gives **+0.1% XP for that attribute**, so 100 gives +10%.
+- **Never resets,** including on rebirth.
+- **Luck mastery** is different: see §9.
 - All attributes except Luck reset to 1 when you're reborn.
 
 ### What trains each attribute
@@ -206,6 +214,10 @@ Crafted gear rolls a quality, and each step up raises the item's stats:
 - **Coins survive rebirth.**
 - **Luck does not raise the chance of finding coins**, which keeps it from snowballing.
 - **Drops are pure chance:** every action has a **1 in 5,000** chance to drop a coin. That's about one every 4–6 hours of gathering. Exploring will have a higher chance. There's no bad-luck protection.
+- **Luck mastery** *(added in v0.5.0)*:
+  - **Equals the total Lucky Coins ever found on this save.** It has no cap, never goes down when you spend coins, and survives rebirth.
+  - **Bonus:** each coin found makes coins **0.001% more likely**, as a relative increase. 10,000 coins found means 10% better odds.
+  - Luck itself (coins held) still doesn't affect the coin chance. Only Luck mastery does.
 - **Guaranteed coins:**
   - **Bosses:** one coin the **first time ever** you beat each boss.
   - **Achievements:** coins paid **once per save** (see §11).
@@ -223,7 +235,7 @@ Crafted gear rolls a quality, and each step up raises the item's stats:
 | Skill levels | Lucky Coins (and the Luck they give) |
 | Attribute levels (STR, DEX, CON, INT, WIS) | Everything bought in the rebirth shop |
 | Items and gold | Achievements |
-| Map discoveries | **Mastery** (every action's Mastery level) |
+| Map discoveries | **Mastery**: every action's, every attribute's, and Luck mastery |
 
 ### Rebirth shop
 - **Open only during rebirth.** Saving coins up and cashing them in is the reason to be reborn.
@@ -263,6 +275,8 @@ Crafted gear rolls a quality, and each step up raises the item's stats:
 - **Layout:** built for phones first.
   - **Phones:** the bottom bar is **Skills · Bank · Hero · Settings**. The Skills page lists every skill.
   - **Computers:** a sidebar lists every skill directly.
+  - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button.
+- **Themes:** six color themes in Settings: Ember (default), Forest, Ocean, Amethyst, Rose and Frost. Each sets an accent color and tints the backgrounds. The theme is saved per device and isn't part of the save code.
 - **Saves:** stored in the browser on each device, with an export/import save code to move them between devices.
 - **Save guard:** an outdated copy of the page never loads or overwrites a save made by a newer version. It shows "Update needed" with a refresh button instead (v0.4.1).
 - **Hosting:** GitHub. The setup details are proposed separately and need approval.

@@ -49,6 +49,7 @@ export class App implements AppContext {
   private readonly viewEl = h('main', { class: 'view' });
   private readonly navButtons: { btn: HTMLButtonElement; isActive: (tab: TabId) => boolean }[] = [];
   private readonly levelBadges = new Map<SkillId, HTMLElement>();
+  private readonly workIndicators: { btn: HTMLButtonElement; isWorking: (skill: SkillId | null) => boolean }[] = [];
   private readonly actionBar = this.createActionBar();
   private tab: TabId = 'skills';
   private view: View | null = null;
@@ -72,25 +73,41 @@ export class App implements AppContext {
       h('div', { class: 'nav-brand' }, h('div', { class: 'brand' }, sprite('tree_ashwood', 28), h('span', null, 'Rebirth Cycle'))),
     );
 
-    const addButton = (label: string, icon: SpriteId, target: TabId, isActive: (tab: TabId) => boolean, extra = '', badge?: HTMLElement) => {
+    const addButton = (
+      label: string,
+      icon: SpriteId,
+      target: TabId,
+      isActive: (tab: TabId) => boolean,
+      extra = '',
+      end: HTMLElement | null = null,
+    ) => {
       const btn = h(
         'button',
         { type: 'button', class: `nav-btn ${extra}`, onClick: () => this.navigate(target) },
         sprite(icon, 24),
         h('span', { class: 'nav-label' }, label),
-        badge ?? null,
+        end,
       );
       this.navButtons.push({ btn, isActive });
       nav.append(btn);
+      return btn;
     };
 
     // Phone: one "Skills" button. Computer: every skill listed.
-    addButton('Skills', 'icon_book', 'skills', (t) => t === 'skills' || isSkill(t), 'phone-only');
+    // A pulsing dot marks the skill the hero is working on (on phones: the Skills button).
+    this.workIndicators.push({
+      btn: addButton('Skills', 'icon_book', 'skills', (t) => t === 'skills' || isSkill(t), 'phone-only', h('span', { class: 'work-dot' })),
+      isWorking: (skill) => skill !== null,
+    });
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Skills'));
     for (const id of SKILL_IDS) {
       const badge = h('span', { class: 'badge' });
       this.levelBadges.set(id, badge);
-      addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', badge);
+      const end = h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Working on this now' }), badge);
+      this.workIndicators.push({
+        btn: addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', end),
+        isWorking: (skill) => skill === id,
+      });
     }
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Character'));
     addButton('Bank', 'icon_chest', 'bank', (t) => t === 'bank');
@@ -134,6 +151,8 @@ export class App implements AppContext {
     this.actionBar.update();
     this.view?.update(now);
     for (const [id, badge] of this.levelBadges) setText(badge, String(this.game.level(id)));
+    const working = this.game.state.action?.skill ?? null;
+    for (const { btn, isWorking } of this.workIndicators) btn.classList.toggle('working', isWorking(working));
   }
 
   // ---- Internals ----
@@ -170,6 +189,10 @@ export class App implements AppContext {
     for (const up of summary.attributeUps) {
       const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
       if (attr) this.toast(`${attr.name} ${up.to}`, 'attribute');
+    }
+    for (const up of summary.attributeMasteryUps) {
+      const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
+      if (attr) this.toast(`${attr.name} mastery ${up.to}`, 'mastery');
     }
     for (const itemId of summary.rareFinds) {
       const item = ITEMS[itemId];

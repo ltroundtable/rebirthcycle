@@ -3,9 +3,47 @@ import type { GameState } from '../../game/state';
 import { h, setText } from '../dom';
 import { fmtDuration } from '../format';
 import { confirmModal } from '../modal';
+import { currentThemeId, setTheme, THEMES } from '../theme';
 import type { AppContext, View } from '../types';
 
-export const GAME_VERSION = '0.4.1';
+export const GAME_VERSION = '0.5.0';
+
+/** Theme picker: one swatch per theme. Applies instantly; saved on this device only. */
+function themeSection(): HTMLElement {
+  const swatches = THEMES.map((theme) => {
+    const btn = h(
+      'button',
+      {
+        type: 'button',
+        class: 'theme-swatch',
+        'aria-label': `${theme.name} theme`,
+        style: `--swatch-accent: ${theme.vars.accent}; --swatch-panel: ${theme.vars.panel}; --swatch-border: ${theme.vars.border}`,
+        onClick: () => {
+          setTheme(theme.id);
+          mark();
+        },
+      },
+      h('span', { class: 'theme-swatch-dot' }),
+      h('span', { class: 'theme-swatch-name' }, theme.name),
+    );
+    return { theme, btn };
+  });
+  function mark() {
+    const current = currentThemeId();
+    for (const { theme, btn } of swatches) {
+      btn.classList.toggle('selected', theme.id === current);
+      btn.setAttribute('aria-pressed', String(theme.id === current));
+    }
+  }
+  mark();
+  return h(
+    'div',
+    { class: 'settings-section' },
+    h('h2', null, 'Theme'),
+    h('p', null, 'Pick a color theme. It is saved on this device only, so your phone and computer can use different themes.'),
+    h('div', { class: 'theme-grid' }, ...swatches.map((s) => s.btn)),
+  );
+}
 
 export function settingsView(ctx: AppContext): View {
   const { game } = ctx;
@@ -109,6 +147,8 @@ export function settingsView(ctx: AppContext): View {
         ),
       ),
     ),
+
+    themeSection(),
 
     h(
       'div',

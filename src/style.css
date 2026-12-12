@@ -14,6 +14,7 @@
   --danger: #e5534b;
   --mastery: #c39bff;
   --attribute: #7fd6c2;
+  --well: #0e0b13;
   --radius: 10px;
   --nav-height: 64px;
   color-scheme: dark;
@@ -136,6 +137,53 @@ h3 {
 /* Phone: the per-skill buttons live on the Skills page instead. */
 .nav-btn.desktop-only {
   display: none;
+}
+
+/* Pulsing dot on the skill the hero is working on. */
+.work-dot {
+  display: none;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+.nav-btn.working .work-dot {
+  display: block;
+  animation: work-pulse 1.6s ease-in-out infinite;
+}
+
+.nav-btn.phone-only .work-dot {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 12px);
+}
+
+.nav-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@keyframes work-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-btn.working .work-dot {
+    animation: none;
+  }
 }
 
 .nav-btn .badge {
@@ -319,7 +367,7 @@ h3 {
 .bar {
   height: 6px;
   border-radius: 3px;
-  background: #0e0b13;
+  background: var(--well);
   overflow: hidden;
 }
 
@@ -422,7 +470,7 @@ h3 {
 
 .card.active {
   border-color: var(--accent);
-  box-shadow: 0 0 18px rgba(255, 154, 60, 0.18);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .card.locked {
@@ -714,6 +762,19 @@ h3 {
   line-height: 1.4;
 }
 
+.attr-mastery {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.attr-mastery-text {
+  color: var(--mastery);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .attr-coin {
   display: flex;
   align-items: center;
@@ -750,6 +811,43 @@ h3 {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.4;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.theme-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  background: var(--swatch-panel);
+  border: 2px solid var(--swatch-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.theme-swatch.selected {
+  border-color: var(--swatch-accent);
+  box-shadow: 0 0 0 1px var(--swatch-accent);
+}
+
+.theme-swatch-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--swatch-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--swatch-accent) 50%, transparent);
+}
+
+.theme-swatch-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #eee8f6;
 }
 
 .danger-zone {
@@ -800,7 +898,7 @@ textarea.code {
   padding: 8px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: #0e0b13;
+  background: var(--well);
   color: var(--text);
   font-family: ui-monospace, Consolas, monospace;
   font-size: 16px; /* 16px stops phones from zooming in on focus */
