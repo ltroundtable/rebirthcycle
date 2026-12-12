@@ -1,8 +1,9 @@
 import { describeMasteryKey } from './actions';
-import { maxHp } from './combat';
+import { maxHp, maxMana } from './combat';
 import { ENEMIES } from './data/combat';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { LUCKY_COIN_ID } from './data/items';
+import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { SKILL_IDS, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
 import { GEAR_SLOTS, newGame, SAVE_VERSION, type GameState } from './state';
@@ -202,6 +203,17 @@ function sanitize(raw: unknown, now: number): GameState {
   const eatBelow = typeof settings.eatBelow === 'number' ? settings.eatBelow : 0.5;
   state.combatSettings.eatBelow = Math.max(0.1, Math.min(0.9, eatBelow));
 
+  // ---- Magic (added in save v8) ----
+  // Older saves keep the new game's defaults: Ember Dart and Mend in the slots, heal below 60%.
+  if (version >= 8) {
+    const spellIn = (value: unknown, kind: SpellKind): string | null =>
+      typeof value === 'string' && SPELL_BY_ID[value]?.kind === kind ? value : null;
+    state.combatSettings.attackSpell = spellIn(settings.attackSpell, 'attack');
+    state.combatSettings.supportSpell = spellIn(settings.supportSpell, 'support');
+    const healBelow = typeof settings.healBelow === 'number' ? settings.healBelow : 0.6;
+    state.combatSettings.healBelow = Math.max(0.1, Math.min(0.9, healBelow));
+  }
+
   const combat = raw.combat;
   if (isObject(combat) && typeof combat.enemyId === 'string' && ENEMIES[combat.enemyId]) {
     const enemy = ENEMIES[combat.enemyId];
@@ -211,13 +223,22 @@ function sanitize(raw: unknown, now: number): GameState {
       heroTimerMs: nonNegative(combat.heroTimerMs),
       enemyTimerMs: nonNegative(combat.enemyTimerMs),
       respawnMs: nonNegative(combat.respawnMs),
+      spellTimerMs: nonNegative(combat.spellTimerMs),
+      healOverTime: null,
     };
+    const hot = combat.healOverTime;
+    if (isObject(hot) && nonNegative(hot.perMs) > 0 && nonNegative(hot.msLeft) > 0) {
+      state.combat.healOverTime = { perMs: nonNegative(hot.perMs), msLeft: nonNegative(hot.msLeft) };
+    }
     state.action = null; // one thing at a time
   }
 
   const hero = isObject(raw.hero) ? raw.hero : {};
   const fullHp = maxHp(state);
   state.hero.hp = Math.min(fullHp, nonNegative(hero.hp, fullHp));
+  // Added in save v8; older saves start with full mana.
+  const fullMana = maxMana(state);
+  state.hero.mana = Math.min(fullMana, nonNegative(hero.mana, fullMana));
   return state;
 }
 

@@ -802,8 +802,16 @@ h3 {
   background: var(--danger);
 }
 
+.bar-mana .bar-fill {
+  background: #5fa8ff;
+}
+
 .atk-bar {
   height: 3px;
+}
+
+.spell-bar .bar-fill {
+  background: #b98cff;
 }
 
 .atk-bar .bar-fill {
@@ -1627,4 +1635,61 @@ textarea.code[hidden] {
     opacity: 1;
     transform: none;
   }
+}
+
+/* ---- Spellbook (Milestone 5) ---- */
+.spellbook-tab {
+  align-items: center;
+}
+
+.spellbook-tab .sprite {
+  align-self: center;
+}
+
+.spellbook > .hint {
+  margin-top: 0;
+}
+
+.heal-label {
+  max-width: 360px;
+  margin-bottom: 12px;
+}
+
+.heal-label input[type='range'] {
+  accent-color: var(--accent);
+}
+
+.spellbook-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 14px 0 8px;
+  font-size: 15px;
+}
+
+.spellbook-attr {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.spell-effect {
+  color: var(--text);
+}
+
+.spell-desc {
+  font-style: italic;
+}
+
+.spell-slot-text {
+  min-height: 1em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* The Fight page swaps between the enemy grid and the Spellbook. */
+.enemy-grid[hidden],
+.spellbook[hidden] {
+  display: none;
 }

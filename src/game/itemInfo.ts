@@ -29,6 +29,10 @@ export interface GearStats {
   damage: number | null;
   speedMs: number | null;
   armor: number | null;
+  /** Extra attack spell damage from a magic weapon (0.2 = +20%), after quality. */
+  spellBonus: number | null;
+  /** Hits deal magic damage (wands, staves). */
+  magic: boolean;
 }
 
 /** Gear stats after quality. */
@@ -42,6 +46,8 @@ export function gearStats(key: string): GearStats | null {
     damage: gear.damage !== undefined ? r(gear.damage) : null,
     speedMs: gear.speedMs ?? null,
     armor: gear.armor !== undefined ? r(gear.armor) : null,
+    spellBonus: gear.spellBonus !== undefined ? Math.round(gear.spellBonus * mult * 1000) / 1000 : null,
+    magic: !!gear.magic,
   };
 }
 

@@ -17,7 +17,7 @@ export const ATTRIBUTES: AttributeDef[] = [
   { id: 'str', name: 'Strength', short: 'STR', combat: 'Heavy weapon damage and critical hit damage.' },
   { id: 'dex', name: 'Dexterity', short: 'DEX', combat: 'Accuracy, attack speed, evasion and light weapon damage.' },
   { id: 'con', name: 'Constitution', short: 'CON', combat: 'Max HP, damage reduction and how much food heals.' },
-  { id: 'int', name: 'Intelligence', short: 'INT', combat: 'Attack spell damage and max mana.' },
+  { id: 'int', name: 'Intelligence', short: 'INT', combat: 'Attack spell damage, wand and staff damage, and max mana.' },
   { id: 'wis', name: 'Wisdom', short: 'WIS', combat: 'Healing spell power and mana refill speed.' },
   { id: 'luck', name: 'Luck', short: 'LCK', combat: 'Critical hit chance and item drops.' },
 ];
@@ -27,6 +27,5 @@ export const TRAINED_ATTRIBUTE_IDS: TrainedAttributeId[] = ['str', 'dex', 'con',
 /** Training sources that don't exist yet, shown on the Hero screen. */
 export const FUTURE_TRAINING: Partial<Record<TrainedAttributeId, string>> = {
   dex: 'Exploring',
-  int: 'Enchanting, attack spells',
-  wis: 'Exploring, Enchanting, healing spells',
+  wis: 'Exploring',
 };

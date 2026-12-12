@@ -19,6 +19,8 @@ export function gearLines(key: string, game?: Game): Child[] {
   if (stats.damage !== null) lines.push(h('p', { class: 'stat-line' }, `Damage ${stats.damage}`));
   if (stats.speedMs !== null) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
   if (stats.armor !== null) lines.push(h('p', { class: 'stat-line' }, `Armor ${stats.armor}`));
+  if (stats.spellBonus) lines.push(h('p', { class: 'stat-line' }, `Attack spells +${Math.round(stats.spellBonus * 1000) / 10}% damage`));
+  if (stats.magic) lines.push(h('p', { class: 'stat-line muted' }, 'Magic damage: enemy magic resistance applies instead of armor'));
   if (view.def.gear.scales) {
     const both = (view.def.gear.scaleAttrs?.length ?? 1) > 1;
     lines.push(h('p', { class: 'stat-line muted' }, `Damage grows with ${view.def.gear.scales}, and its hits train ${both ? 'both' : 'it'}`));

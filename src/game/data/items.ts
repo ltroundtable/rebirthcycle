@@ -1,6 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
-import { GEAR_ITEMS } from './equipment';
+import { GEAR_ITEMS, MAGIC_ITEMS } from './equipment';
 
 export type ItemCategory =
   | 'weapons'
@@ -27,6 +27,10 @@ export interface GearInfo {
   scaleAttrs?: TrainedAttributeId[];
   /** Attribute level needed to equip it. */
   requires?: { attribute: TrainedAttributeId; level: number };
+  /** Magic weapons (wands, staves): hits deal magic damage, which enemy magic resistance reduces instead of armor. */
+  magic?: boolean;
+  /** Magic weapons: extra attack spell damage, e.g. 0.2 = +20%. */
+  spellBonus?: number;
 }
 
 export interface ItemDef {
@@ -73,6 +77,7 @@ const TROPHIES: ItemDef[] = [
 
 const ITEM_LIST: ItemDef[] = [
   ...GEAR_ITEMS,
+  ...MAGIC_ITEMS,
   ...COOKED,
   ...TROPHIES,
   // Special

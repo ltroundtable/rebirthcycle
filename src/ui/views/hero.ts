@@ -72,7 +72,7 @@ function equipmentSection(ctx: AppContext): HTMLElement {
       h(
         'p',
         { class: 'hint' },
-        `In combat: ${hero.maxHp} max HP · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))} · armor ${r1(hero.armor)} (${Math.round(hero.damageReduction * 1000) / 10}% less damage taken) · ${Math.round(hero.critChance * 1000) / 10}% crit chance.`,
+        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))} · armor ${r1(hero.armor)} (${Math.round(hero.damageReduction * 1000) / 10}% less damage taken) · ${Math.round(hero.critChance * 1000) / 10}% crit chance.`,
       ),
       h('div', { class: 'gear-grid' }, ...slots),
     );
@@ -94,6 +94,8 @@ function combatTraining(id: TrainedAttributeId): string | null {
   const parts: string[] = [];
   if (id === 'con') parts.push('damage you take');
   if (id === 'dex') parts.push('dodges', 'critical hits');
+  if (id === 'int') parts.push('attack spell damage');
+  if (id === 'wis') parts.push('healing from spells');
   if (dealt) parts.push(dealt);
   if (!parts.length) return null;
   return `Fighting: ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`}`;

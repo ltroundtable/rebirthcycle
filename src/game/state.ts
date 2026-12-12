@@ -1,5 +1,5 @@
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
-import { HP_BASE, HP_PER_CON } from './data/combat';
+import { HP_BASE, HP_PER_CON, MANA_BASE, MANA_PER_INT } from './data/combat';
 import type { GearSlot } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
 
@@ -11,8 +11,10 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v5: added `attributeMastery` and `stats.luckyCoinsFound`.
  * v6: added `equipment`; inventory keys can carry a quality ("copper_sword@fine").
  * v7: combat: `hero`, `combat`, `combatSettings`, `stats.kills`, `stats.bossCoinsClaimed`.
+ * v8: magic: `hero.mana`, spell slots and "heal below" in `combatSettings`, spell timer and
+ *     heal-over-time in `combat`; Enchanting skill.
  */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** A fight in progress. While fighting, `action` is null (one thing at a time). */
 export interface CombatState {
@@ -22,6 +24,10 @@ export interface CombatState {
   enemyTimerMs: number;
   /** Counting down to the next enemy after a kill; 0 while fighting. */
   respawnMs: number;
+  /** Time charged toward the next attack spell cast (waits at full while short on mana). */
+  spellTimerMs: number;
+  /** A heal-over-time spell in progress (Renewal, Verdant Tide). */
+  healOverTime: { perMs: number; msLeft: number } | null;
 }
 
 export const GEAR_SLOTS: GearSlot[] = ['weapon', 'helmet', 'body', 'boots'];
@@ -53,12 +59,17 @@ export interface GameState {
   equipment: Record<GearSlot, string | null>;
   action: ActiveAction | null;
   combat: CombatState | null;
-  hero: { hp: number };
+  hero: { hp: number; mana: number };
   combatSettings: {
     /** Cooked food the hero eats automatically (item key), or null. */
     foodKey: string | null;
     /** Eat when HP falls below this share of max HP. */
     eatBelow: number;
+    /** Spell ids in the two spell slots, or null for none. */
+    attackSpell: string | null;
+    supportSpell: string | null;
+    /** Cast the support spell when HP falls below this share of max HP. */
+    healBelow: number;
   };
   stats: {
     actionsCompleted: number;
@@ -88,8 +99,9 @@ export function newGame(now: number): GameState {
     equipment: { weapon: null, helmet: null, body: null, boots: null },
     action: null,
     combat: null,
-    hero: { hp: HP_BASE + HP_PER_CON },
-    combatSettings: { foodKey: null, eatBelow: 0.5 },
+    hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
+    // Magic is available from the start, so the first spells start in their slots.
+    combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6 },
     stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [] },
   };
 }

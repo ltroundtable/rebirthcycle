@@ -1,7 +1,7 @@
 import type { SpriteId } from '../../art/spriteData';
 
 export type GatheringSkillId = 'woodcutting' | 'mining' | 'fishing';
-export type CraftingSkillId = 'smithing' | 'cooking';
+export type CraftingSkillId = 'smithing' | 'cooking' | 'enchanting';
 export type SkillId = GatheringSkillId | CraftingSkillId;
 
 export interface SkillDef {
@@ -19,10 +19,11 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   fishing: { id: 'fishing', name: 'Fishing', icon: 'icon_rod', verb: 'Fishing', kind: 'gathering' },
   smithing: { id: 'smithing', name: 'Smithing', icon: 'icon_anvil', verb: 'Smithing', kind: 'crafting' },
   cooking: { id: 'cooking', name: 'Cooking', icon: 'icon_pot', verb: 'Cooking', kind: 'crafting' },
+  enchanting: { id: 'enchanting', name: 'Enchanting', icon: 'icon_enchanting', verb: 'Enchanting', kind: 'crafting' },
 };
 
 export const GATHERING_SKILL_IDS: GatheringSkillId[] = ['woodcutting', 'mining', 'fishing'];
-export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking'];
+export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking', 'enchanting'];
 export const SKILL_IDS: SkillId[] = [...GATHERING_SKILL_IDS, ...CRAFTING_SKILL_IDS];
 
 export function isGatheringSkill(id: SkillId): id is GatheringSkillId {

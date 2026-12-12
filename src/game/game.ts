@@ -1,9 +1,10 @@
 import { describeAction, type ActionInfo } from './actions';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
-import { bossUnlocked, maxHp } from './combat';
+import { bossUnlocked, manaRegen, maxHp, maxMana, spellUnlocked } from './combat';
 import { ATTRIBUTES } from './data/attributes';
 import { BOSS_UNLOCK_KILLS, ENEMIES, REGEN_PER_SECOND } from './data/combat';
+import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import type { GearSlot } from './data/items';
 import { advance } from './engine';
 import { itemView } from './itemInfo';
@@ -63,8 +64,11 @@ export class Game {
     }
     const label = this.activityLabel();
     const simulated = Math.min(elapsed, OFFLINE_CAP_MS);
-    // Out of combat, HP slowly refills.
-    if (!s.combat) s.hero.hp = Math.min(maxHp(s), s.hero.hp + maxHp(s) * REGEN_PER_SECOND * (simulated / 1000));
+    // Out of combat, HP slowly refills, and so does mana (in combat the fight refills mana itself).
+    if (!s.combat) {
+      s.hero.hp = Math.min(maxHp(s), s.hero.hp + maxHp(s) * REGEN_PER_SECOND * (simulated / 1000));
+      s.hero.mana = Math.min(maxMana(s), s.hero.mana + manaRegen(s) * (simulated / 1000));
+    }
     advance(s, simulated, summary);
     s.lastTick = now;
 
@@ -92,7 +96,15 @@ export class Game {
       return `Defeat ${BOSS_UNLOCK_KILLS} enemies in this area to challenge the ${enemy.name}.`;
     }
     this.state.action = null;
-    this.state.combat = { enemyId, enemyHp: enemy.maxHp, heroTimerMs: 0, enemyTimerMs: 0, respawnMs: 0 };
+    this.state.combat = {
+      enemyId,
+      enemyHp: enemy.maxHp,
+      heroTimerMs: 0,
+      enemyTimerMs: 0,
+      respawnMs: 0,
+      spellTimerMs: 0,
+      healOverTime: null,
+    };
     this.save();
     return null;
   }
@@ -110,6 +122,30 @@ export class Game {
   setEatBelow(fraction: number): void {
     this.state.combatSettings.eatBelow = Math.max(0.1, Math.min(0.9, fraction));
     this.save();
+  }
+
+  setHealBelow(fraction: number): void {
+    this.state.combatSettings.healBelow = Math.max(0.1, Math.min(0.9, fraction));
+    this.save();
+  }
+
+  /** Puts a spell in its slot (or empties the slot with null). Returns an error message, or null. */
+  setSpell(kind: SpellKind, id: string | null): string | null {
+    const slot = kind === 'attack' ? 'attackSpell' : 'supportSpell';
+    if (id === null) {
+      this.state.combatSettings[slot] = null;
+      this.save();
+      return null;
+    }
+    const spell = SPELL_BY_ID[id];
+    if (!spell || spell.kind !== kind) return "That spell doesn't go in that slot.";
+    if (!spellUnlocked(this.state, spell)) {
+      const attr = ATTRIBUTES.find((a) => a.id === spell.requires.attribute)?.name ?? spell.requires.attribute;
+      return `You need ${attr} ${spell.requires.level} to cast ${spell.name}.`;
+    }
+    this.state.combatSettings[slot] = id;
+    this.save();
+    return null;
   }
 
   /** Whether the hero meets an item's attribute requirement. */

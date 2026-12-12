@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.8 · 2026-12-12 · Milestones 1–4 are live, plus updates v0.7.1 (combat training, rapier, pop-up settings) and v0.7.2 (pop-ups update in place, pop-up timer).
+**Status:** Draft v1.9 · 2026-12-12 · Milestones 1–5 are live (v0.8.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -83,8 +83,8 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 | Combat: damage dealt | The weapon's attribute(s) | |
 | Combat: damage taken | CON | |
 | Combat: dodges and critical hits | DEX | |
-| Combat: attack spells | INT | |
-| Combat: healing spells | WIS | |
+| Combat: attack spell damage | INT | |
+| Combat: healing from spells | WIS | |
 
 ### Weapon scaling
 Each weapon type gets more from certain attributes:
@@ -130,7 +130,7 @@ All skills level from **1 to 100**, and a new material tier unlocks every **20 l
 |---|---|---|
 | **Smithing** | Ore + logs → weapons and armor | STR / INT |
 | **Cooking** | Raw fish → cooked food that heals in combat and while exploring | CON / DEX |
-| **Enchanting** | Magic weapons (staves, wands) and enchantments on gear, e.g. a Fine Iron Sword with +2 STR. *(Details to be worked out at the Magic milestone.)* | INT / WIS |
+| **Enchanting** | Logs → wands and staves (built in v0.8.0). Gem enchantments on gear (e.g. +2 STR) come later. | INT / WIS |
 
 **Crafting rules:**
 - Crafting uses materials from the Bank and stops with a message when you run out, offline too.
@@ -168,6 +168,20 @@ All skills level from **1 to 100**, and a new material tier unlocks every **20 l
 - Each fish tier has one recipe: 1 raw fish → 1 cooked fish, with the same time and XP as catching it.
 - **Burning:** a fresh recipe burns **40%** of the time (no Cooking XP, and it makes Burnt Fish). The chance drops 2% per level above the recipe, reaching **0% after 20 levels**.
 - **Cooking mastery** makes that food **heal 0.2% more per level** (+20% at mastery 100). The heal amounts themselves get set in Milestone 4.
+
+**Enchanting** *(built in v0.8.0, Milestone 5)*:
+- **Logs only:** wands and staves are made from the logs of each wood tier, a second use for logs.
+- **Two items per wood,** like Smithing's metals:
+
+| Item | Materials | Unlocks | Pine-tier stats | Attack spell bonus (Pine → Ironbark) |
+|---|---|---|---|---|
+| Wand | 2 logs | the wood's tier level | 3 magic damage every 1.8s | +10 / 20 / 30 / 40 / 50% |
+| Staff | 4 logs | 10 levels later | 5 magic damage every 2.8s | +20 / 40 / 60 / 80 / 100% |
+
+- **Higher woods:** damage is multiplied like metals (×2 Birch, ×3.5 Oak, ×5.5 Ashwood, ×8 Ironbark).
+- **Magic weapons** scale with and train INT, need INT 1/20/40/60/80 to equip, and their hits deal **magic damage**.
+- **Quality:** like Smithing, Enchanting mastery raises quality odds, and quality boosts both damage and the spell bonus.
+- **Gem enchantments** wait for a later update (decided 2026-12-12).
 
 ### Item quality
 Smithed gear rolls a quality, and each step up raises the item's damage or armor:
@@ -225,9 +239,9 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 **How a fight works:**
 - **Fight tab:** pick an area and an enemy, and the hero battles it automatically and repeatedly. A new enemy appears 3 seconds after each kill.
 - **One thing at a time:** fighting replaces any skill action, and starting a skill ends the fight.
-- **Food slot:** choose a cooked food, and the hero eats it automatically below a HP level you set (10–90%, default 50%).
+- **Food slot:** choose a cooked food, and the hero eats it automatically below a HP level you set (10–90%; default 40% for new games since v0.8.0).
 - **Losing:** at 0 HP the hero **retreats to camp and loses nothing**.
-- **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, only food heals.
+- **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, food and support spells heal (see §7).
 - **Offline:** fights run offline too. The summary shows kills, food eaten and drops.
 - **No Combat level:** fighting trains attributes directly, from what happens in the fight (see below).
 
@@ -255,6 +269,7 @@ Attributes train from fight events, not from time spent:
 | Hit chance | 80% + 0.4% per DEX above the enemy's level (30–98%) |
 | Enemy hit chance | 80% + 0.4% per enemy level above your DEX (20–95%) |
 | Damage taken | × (1 − armor ÷ (armor + 40)) |
+| Magic damage taken by enemies | × (1 − magic resist ÷ (magic resist + 40)); armor doesn't apply to magic |
 | Critical hits | 1% chance per Luck (max 50%), dealing ×1.5 plus 0.5% per STR |
 | Variance | Every hit rolls 85–115% |
 
@@ -285,6 +300,7 @@ Cooking mastery adds up to +20% on top.
 | Mirewood Marsh | Iron | Bog Toad (22), Marsh Lurker (28), Fen Witch (34) | The Mire King (40) |
 | Cinder Caves | Cobalt | Cave Bat (42), Rock Golem (50), Ember Imp (56) | Cinder Drake (65) |
 
+- **Magic resistance** (v0.8.0): every enemy has armor and magic resistance, so some are better fought with spells and some with weapons. Rock Golem: 40 armor, 5 magic resist. Fen Witch: 8 armor, 25 magic resist. Ember Imp: 15 armor, 35 magic resist.
 - **Bosses** unlock after you defeat **25** of that area's regular enemies.
 - **Moonsilver and Emberite areas** come later, with Exploration.
 
@@ -298,16 +314,46 @@ Cooking mastery adds up to +20% on top.
 ---
 
 ## 7. Magic (available from the start)
+*(Built in v0.8.0, Milestone 5. All numbers are first guesses.)*
 
-- **Spell slots:** one **attack spell** and one **support spell**.
-- **Mana:** Spells cost mana, which refills over time.
-- **Attack spells** are powered by **Intelligence**.
-- **Healing spells** are powered by **Wisdom**. They cast automatically when HP falls below a level you set (for example "heal below 50%"), and they work for any build.
-- **Example spells (names are placeholders):**
-  - **Mend:** an instant heal.
-  - **Renewal:** a cheaper heal over several turns.
-  - **Ward:** a damage shield (later).
-- **Food and spells together:** Spells are free to cast but limited by mana. Food heals more per use but runs out. Long fights and exploration runs use both.
+- **Spell slots:** one **attack spell** and one **support spell**, picked in the **Spellbook** on the Fight tab. New saves start with Ember Dart and Mend slotted.
+- **Unlocking:** attack spells unlock with **Intelligence** levels and support spells with **Wisdom** levels (decided 2026-12-12).
+- **Mana:** max mana = **20 + 2 × INT**. Mana refills at **0.3 + 0.01 × WIS per second**, in and out of combat.
+
+### Attack spells (INT)
+Cast on their own timer, alongside weapon hits, whenever they're ready and there's enough mana. They always **keep enough mana for one support spell**, so healing gets the first claim on mana (added during testing, 2026-12-12). They **always hit**, and **magic resistance** (not armor) reduces their damage. Crits work as usual.
+
+| Spell | Needs INT | Damage | Every | Mana |
+|---|---|---|---|---|
+| Ember Dart | 1 | 5 | 3s | 3 |
+| Frost Needle | 20 | 10 | 3s | 5 |
+| Stone Spear | 40 | 17.5 | 3s | 8 |
+| Storm Lance | 60 | 27.5 | 3s | 12 |
+| Starfall | 80 | 40 | 3s | 16 |
+
+Damage × (1 + 2% per INT) × (1 + wand or staff bonus).
+
+### Support spells (WIS)
+Cast automatically when HP falls below **"Heal below"** (default 60%), before any food. Food has its own "Eat below" (default 40%).
+
+| Spell | Needs WIS | Heals | Mana |
+|---|---|---|---|
+| Mend | 1 | 12 at once | 4 |
+| Renewal | 20 | 30 over 5s | 6 |
+| Restore | 40 | 50 at once | 10 |
+| Verdant Tide | 60 | 80 over 5s | 14 |
+| Dawnlight | 80 | 120 at once | 20 |
+
+Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited only by mana.
+
+### Spell mastery (decided 2026-12-12)
+- Each spell has its own mastery (0–100), earned at **2 XP per mana spent** casting it.
+- **+0.1% damage or healing per level** (+10% at 100). Never resets.
+
+### Training
+- **Attack spell damage** trains INT (0.5 XP per point; overkill doesn't count). Spell crits train DEX like weapon crits.
+- **Healing from spells** trains WIS (0.5 XP per HP actually restored; healing past full HP doesn't count).
+- **Ward** (a damage shield) comes later.
 
 ---
 
@@ -422,7 +468,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 2. ✅ **Gathering:** Mining, Fishing, the Bank, the attribute system (Hero screen), Lucky Coin drops, gem and treasure collectibles
 3. ✅ **Crafting:** Smithing, Cooking, equipment, item quality (mastery-driven), burnt food
 4. ✅ **Combat:** the Fight tab, combat areas, enemies, food, drops, combat stats from attributes
-5. **Magic:** attack spells (INT), healing spells (WIS), mana, Enchanting
+5. ✅ **Magic:** attack spells (INT), healing spells (WIS), mana, magic resistance, spell mastery, Enchanting
 6. **Exploration:** Emberwood, encounters, landmarks, the boss
 7. **Rebirth:** the rebirth shop, achievements, the past-life grave event
 8. **Polish:** balance, sound, visual polish
@@ -439,6 +485,5 @@ These don't block early milestones and will be proposed when we reach them:
 - **Tools:** better axes and pickaxes for gathering, added in a later milestone.
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds.
 - **The full rebirth shop list** and prices.
-- **Enchanting details:** recipes and what enchantments can do.
-- **Spell list:** names and effects.
+- **Gem enchantments:** what gems can add to gear (Enchanting, later).
 - **World name, story** and the real name for Emberwood.

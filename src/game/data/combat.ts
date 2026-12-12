@@ -19,6 +19,8 @@ export interface EnemyDef {
   damage: number;
   attackMs: number;
   armor: number;
+  /** Reduces spell and magic weapon damage the way armor reduces weapon damage. */
+  magicResist: number;
   sprite: SpriteId;
   drops: DropDef[];
   boss: boolean;
@@ -39,66 +41,66 @@ const drop = (itemId: string, chance: number, min = 1, max = min): DropDef => ({
 const ENEMY_LIST: EnemyDef[] = [
   // Greenmeadow Road (Copper gear)
   {
-    id: 'field_rat', name: 'Field Rat', areaId: 'greenmeadow', level: 2, maxHp: 20, damage: 2, attackMs: 2000, armor: 0,
+    id: 'field_rat', name: 'Field Rat', areaId: 'greenmeadow', level: 2, maxHp: 20, damage: 2, attackMs: 2000, armor: 0, magicResist: 0,
     sprite: 'enemy_field_rat', boss: false, description: 'Bold, hungry and everywhere.',
     drops: [drop('raw_shiner', 0.3, 1, 2), drop('pine_log', 0.3, 1, 2), drop('gem', 0.02)],
   },
   {
-    id: 'wild_boar', name: 'Wild Boar', areaId: 'greenmeadow', level: 6, maxHp: 45, damage: 5, attackMs: 2600, armor: 2,
+    id: 'wild_boar', name: 'Wild Boar', areaId: 'greenmeadow', level: 6, maxHp: 45, damage: 5, attackMs: 2600, armor: 2, magicResist: 0,
     sprite: 'enemy_wild_boar', boss: false, description: 'All tusks and temper.',
     drops: [drop('raw_shiner', 0.4, 1, 3), drop('pine_log', 0.3, 2, 3), drop('copper_ore', 0.3, 1, 2), drop('gem', 0.02)],
   },
   {
-    id: 'road_bandit', name: 'Road Bandit', areaId: 'greenmeadow', level: 10, maxHp: 80, damage: 8, attackMs: 2400, armor: 4,
+    id: 'road_bandit', name: 'Road Bandit', areaId: 'greenmeadow', level: 10, maxHp: 80, damage: 8, attackMs: 2400, armor: 4, magicResist: 2,
     sprite: 'enemy_road_bandit', boss: false, description: 'Waits behind the hedges for easy marks.',
     drops: [drop('copper_ore', 0.5, 2, 4), drop('pine_log', 0.4, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'bandit_captain', name: 'Bandit Captain', areaId: 'greenmeadow', level: 15, maxHp: 250, damage: 10, attackMs: 2400, armor: 8,
+    id: 'bandit_captain', name: 'Bandit Captain', areaId: 'greenmeadow', level: 15, maxHp: 250, damage: 10, attackMs: 2400, armor: 8, magicResist: 6,
     sprite: 'enemy_bandit_captain', boss: true, description: 'Runs the road. Wants a word about your toll.',
     drops: [drop('captains_badge', 1), drop('copper_ore', 1, 5, 10), drop('gem', 0.1)],
   },
 
   // Mirewood Marsh (Iron gear)
   {
-    id: 'bog_toad', name: 'Bog Toad', areaId: 'mirewood', level: 22, maxHp: 150, damage: 12, attackMs: 2500, armor: 6,
+    id: 'bog_toad', name: 'Bog Toad', areaId: 'mirewood', level: 22, maxHp: 150, damage: 12, attackMs: 2500, armor: 6, magicResist: 8,
     sprite: 'enemy_bog_toad', boss: false, description: 'Big enough to swallow a goose. Has tried.',
     drops: [drop('raw_trout', 0.4, 1, 3), drop('birch_log', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'marsh_lurker', name: 'Marsh Lurker', areaId: 'mirewood', level: 28, maxHp: 240, damage: 18, attackMs: 2800, armor: 12,
+    id: 'marsh_lurker', name: 'Marsh Lurker', areaId: 'mirewood', level: 28, maxHp: 240, damage: 18, attackMs: 2800, armor: 12, magicResist: 4,
     sprite: 'enemy_marsh_lurker', boss: false, description: 'You only ever see the eyes.',
     drops: [drop('raw_trout', 0.4, 2, 4), drop('iron_ore', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'fen_witch', name: 'Fen Witch', areaId: 'mirewood', level: 34, maxHp: 320, damage: 24, attackMs: 2200, armor: 8,
+    id: 'fen_witch', name: 'Fen Witch', areaId: 'mirewood', level: 34, maxHp: 320, damage: 24, attackMs: 2200, armor: 8, magicResist: 25,
     sprite: 'enemy_fen_witch', boss: false, description: 'Brews things in the mist that should stay in the mist.',
     drops: [drop('iron_ore', 0.5, 2, 4), drop('birch_log', 0.4, 2, 4), drop('gem', 0.04)],
   },
   {
-    id: 'mire_king', name: 'The Mire King', areaId: 'mirewood', level: 40, maxHp: 900, damage: 28, attackMs: 2600, armor: 20,
+    id: 'mire_king', name: 'The Mire King', areaId: 'mirewood', level: 40, maxHp: 900, damage: 28, attackMs: 2600, armor: 20, magicResist: 18,
     sprite: 'enemy_mire_king', boss: true, description: 'Ancient, enormous, and wearing a crown it definitely stole.',
     drops: [drop('mire_crown', 1), drop('iron_ore', 1, 8, 15), drop('gem', 0.15)],
   },
 
   // Cinder Caves (Cobalt gear)
   {
-    id: 'cave_bat', name: 'Cave Bat', areaId: 'cinder', level: 42, maxHp: 350, damage: 26, attackMs: 1600, armor: 6,
+    id: 'cave_bat', name: 'Cave Bat', areaId: 'cinder', level: 42, maxHp: 350, damage: 26, attackMs: 1600, armor: 6, magicResist: 6,
     sprite: 'enemy_cave_bat', boss: false, description: 'Quick, shrill and impossible to hit twice in the same place.',
     drops: [drop('raw_pike', 0.4, 1, 3), drop('oak_log', 0.3, 1, 3), drop('gem', 0.04)],
   },
   {
-    id: 'rock_golem', name: 'Rock Golem', areaId: 'cinder', level: 50, maxHp: 800, damage: 40, attackMs: 3200, armor: 40,
+    id: 'rock_golem', name: 'Rock Golem', areaId: 'cinder', level: 50, maxHp: 800, damage: 40, attackMs: 3200, armor: 40, magicResist: 5,
     sprite: 'enemy_rock_golem', boss: false, description: 'Slow. Very, very hard to dent.',
     drops: [drop('cobalt_ore', 0.6, 2, 5), drop('gem', 0.06)],
   },
   {
-    id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder', level: 56, maxHp: 650, damage: 45, attackMs: 2000, armor: 15,
+    id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder', level: 56, maxHp: 650, damage: 45, attackMs: 2000, armor: 15, magicResist: 35,
     sprite: 'enemy_ember_imp', boss: false, description: 'Giggles. Sets things on fire. Giggles more.',
     drops: [drop('cobalt_ore', 0.4, 2, 4), drop('oak_log', 0.4, 2, 4), drop('raw_pike', 0.3, 1, 3), drop('gem', 0.05)],
   },
   {
-    id: 'cinder_drake', name: 'Cinder Drake', areaId: 'cinder', level: 65, maxHp: 2400, damage: 60, attackMs: 2800, armor: 40,
+    id: 'cinder_drake', name: 'Cinder Drake', areaId: 'cinder', level: 65, maxHp: 2400, damage: 60, attackMs: 2800, armor: 40, magicResist: 30,
     sprite: 'enemy_cinder_drake', boss: true, description: 'Sleeps on a bed of coals. Hates being woken.',
     drops: [drop('drake_scale', 1), drop('cobalt_ore', 1, 10, 20), drop('gem', 0.25)],
   },
@@ -150,6 +152,26 @@ export const XP_PER_CRIT_DAMAGE = 0.5;
 /** Enemy mastery XP per second of fighting. */
 export const ENEMY_MASTERY_XP_PER_SECOND = 1;
 
+// ---- Magic (Milestone 5) ----
+/** Max mana = MANA_BASE + MANA_PER_INT × Intelligence. */
+export const MANA_BASE = 20;
+export const MANA_PER_INT = 2;
+/** Mana refill per second = MANA_REGEN_BASE + MANA_REGEN_PER_WIS × Wisdom, in and out of combat. */
+export const MANA_REGEN_BASE = 0.3;
+export const MANA_REGEN_PER_WIS = 0.01;
+/** Attack spells: +2% damage per Intelligence level. */
+export const SPELL_DAMAGE_PER_INT = 0.02;
+/** Support spells: +1% healing per Wisdom level. */
+export const HEAL_PER_WIS = 0.01;
+/** Wisdom XP per HP a spell actually restores (healing past full HP doesn't count). */
+export const XP_PER_HEALING = 0.5;
+/** Spell mastery: +0.1% damage or healing per level (+10% at 100). */
+export const SPELL_MASTERY_POWER_PER_LEVEL = 0.001;
+/** Spell mastery XP per point of mana spent casting it. */
+export const SPELL_MASTERY_XP_PER_MANA = 2;
+/** Magic resistance reduces spell and magic weapon damage by resist / (resist + this). Armor does not apply to magic. */
+export const MAGIC_RESIST_CONSTANT = 40;
+
 export function heroHitChance(dex: number, enemyLevel: number): number {
   return Math.max(0.3, Math.min(0.98, 0.8 + 0.004 * (dex - enemyLevel)));
 }
@@ -160,4 +182,8 @@ export function enemyHitChance(enemyLevel: number, dex: number): number {
 
 export function armorReduction(armor: number): number {
   return armor > 0 ? armor / (armor + ARMOR_CONSTANT) : 0;
+}
+
+export function magicReduction(resist: number): number {
+  return resist > 0 ? resist / (resist + MAGIC_RESIST_CONSTANT) : 0;
 }

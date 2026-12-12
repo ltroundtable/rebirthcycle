@@ -47,12 +47,38 @@ const GEAR_TYPES: GearType[] = [
   { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 14, ore: 4, logs: 0, armor: 5, requires: 'con', blurb: 'Heavy plate for the chest.' },
 ];
 
+// ---- Enchanting (Milestone 5): wands and staves, made from logs only ----
+
+export const WOODS = [
+  { id: 'pine', name: 'Pine', logId: 'pine_log' },
+  { id: 'birch', name: 'Birch', logId: 'birch_log' },
+  { id: 'oak', name: 'Oak', logId: 'oak_log' },
+  { id: 'ashwood', name: 'Ashwood', logId: 'ashwood_log' },
+  { id: 'ironbark', name: 'Ironbark', logId: 'ironbark_log' },
+];
+
+interface MagicWeaponType {
+  id: string;
+  name: string;
+  levelOffset: number;
+  logs: number;
+  damage: number;
+  speedMs: number;
+  /** Attack spell damage bonus per wood tier (×1 for Pine up to ×5 for Ironbark). */
+  spellBonusPerTier: number;
+  blurb: string;
+}
+
+const MAGIC_TYPES: MagicWeaponType[] = [
+  { id: 'wand', name: 'Wand', levelOffset: 0, logs: 2, damage: 3, speedMs: 1800, spellBonusPerTier: 0.1, blurb: 'A short, light focus for quick spellwork.' },
+  { id: 'staff', name: 'Staff', levelOffset: 10, logs: 4, damage: 5, speedMs: 2800, spellBonusPerTier: 0.2, blurb: 'A tall focus that gives spells real weight.' },
+];
+
 /** Weapon kinds and the attributes their damage grows with (and trains in combat). */
-export const WEAPON_TYPES = GEAR_TYPES.filter((g) => g.slot === 'weapon').map((g) => ({
-  id: g.id,
-  name: g.name,
-  scaleAttrs: g.scaleAttrs ?? [],
-}));
+export const WEAPON_TYPES = [
+  ...GEAR_TYPES.filter((g) => g.slot === 'weapon').map((g) => ({ id: g.id, name: g.name, scaleAttrs: g.scaleAttrs ?? [] })),
+  ...MAGIC_TYPES.map((m) => ({ id: m.id, name: m.name, scaleAttrs: ['int'] as TrainedAttributeId[] })),
+];
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -97,6 +123,50 @@ METALS.forEach((metal, tier) => {
       outputId: id,
       sprite,
       group: metal.name,
+    });
+  }
+});
+
+export const MAGIC_ITEMS: ItemDef[] = [];
+export const ENCHANTING_RECIPES: Recipe[] = [];
+
+WOODS.forEach((wood, tier) => {
+  const stats = TIER_STATS[tier];
+  const power = TIER_POWER[tier];
+  for (const m of MAGIC_TYPES) {
+    const id = `${wood.id}_${m.id}`;
+    const sprite = `${m.id}_${wood.id}` as SpriteId;
+    const name = `${wood.name} ${m.name}`;
+
+    MAGIC_ITEMS.push({
+      id,
+      name,
+      description: m.blurb,
+      sprite,
+      category: 'weapons',
+      gear: {
+        slot: 'weapon',
+        damage: round1(m.damage * power),
+        speedMs: m.speedMs,
+        scales: 'Intelligence',
+        scaleAttrs: ['int'],
+        requires: { attribute: 'int', level: stats.level },
+        magic: true,
+        spellBonus: round1(m.spellBonusPerTier * (tier + 1) * 100) / 100,
+      },
+    });
+
+    ENCHANTING_RECIPES.push({
+      id,
+      name,
+      level: stats.level + m.levelOffset,
+      // Same pace as Smithing: a bit longer for more logs, about 3/4 of the XP gathering them gave.
+      durationMs: Math.round(stats.durationMs * (0.5 + 0.25 * m.logs)),
+      xp: Math.round(stats.xp * m.logs * 0.75),
+      inputs: [{ itemId: wood.logId, qty: m.logs }],
+      outputId: id,
+      sprite,
+      group: wood.name,
     });
   }
 });

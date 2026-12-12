@@ -1,6 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
-import { SMITHING_RECIPES } from './equipment';
+import { ENCHANTING_RECIPES, SMITHING_RECIPES } from './equipment';
 import { TIER_STATS } from './gathering';
 import type { CraftingSkillId } from './skills';
 
@@ -74,6 +74,13 @@ export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
     trains: { main: 'con', minor: 'dex' },
     masteryEffect: 'healing',
     burns: true,
+  },
+  enchanting: {
+    skill: 'enchanting',
+    recipes: ENCHANTING_RECIPES,
+    trains: { main: 'int', minor: 'wis' },
+    masteryEffect: 'quality',
+    burns: false,
   },
 };
 

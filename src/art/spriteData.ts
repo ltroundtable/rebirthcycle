@@ -879,6 +879,165 @@ const GEAR = [
 
 const ROCK_GREY = { g: '#8d8790', G: '#6c6670', d: '#4a4550' };
 const FISH_EYE = { W: '#ffffff', k: OUTLINE };
+
+// ---- Magic (Milestone 5) ----
+// Wands and staves: W/w = wood light/dark, G/g/D = gem mid/shine/dark.
+const WAND = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '.........g..oo..',
+  '...........ogGo.',
+  '...........oGDo.',
+  '..........oWoo..',
+  '.........oWwo..g',
+  '........oWwo....',
+  '.......oWwo.....',
+  '......oWwo......',
+  '.....oWwo.......',
+  '......oo........',
+  '................',
+  '................',
+];
+
+const STAFF = [
+  '.........oooo...',
+  '.......oogGGGoo.',
+  '......oWoGGGDoWo',
+  '......oWoGGDDoWo',
+  '......owWooooWwo',
+  '.......owWWWWwo.',
+  '.........oWwo...',
+  '........oWwo....',
+  '.......oWwo.....',
+  '......oWwo......',
+  '.....oWwo.......',
+  '....oWwo........',
+  '...oWwo.........',
+  '..oWwo..........',
+  '.oWwo...........',
+  '..oo............',
+];
+
+// Spell icons. Projectile: w = core, H/M/D = bright/mid/dark trail.
+const DART = [
+  '................',
+  '............ooo.',
+  '...........owHHo',
+  '..........owHHMo',
+  '.........oHHMMo.',
+  '........oHMMDo..',
+  '.......oMMDDo...',
+  '......oMDDo.....',
+  '.....oDDo.......',
+  '....oDo.........',
+  '...D............',
+  '..D.............',
+  '.D..............',
+  '................',
+  '................',
+  '................',
+];
+
+const BOLT = [
+  '.........oo.....',
+  '........oYYo....',
+  '.......oYYo.....',
+  '......oYYoooo...',
+  '.....oYYYYYYo...',
+  '....ooooYYYo....',
+  '.......oYYo.....',
+  '......oYYo......',
+  '.....oYYoooo....',
+  '....oYYYYYYo....',
+  '....oooYYYo.....',
+  '......oYYo......',
+  '.....oYo........',
+  '....oYo.........',
+  '....oo..........',
+  '................',
+];
+
+const STAR = [
+  '................',
+  '........o.......',
+  '.......oWo......',
+  '.......oYo......',
+  '.......oYo......',
+  '......oYYYo.....',
+  '...oooYYYYYooo..',
+  '..oWYYYYWYYYYWo.',
+  '...oooYYYYYooo..',
+  '......oYYYo.....',
+  '.......oYo......',
+  '.......oYo......',
+  '.......oWo......',
+  '........o.......',
+  '................',
+  '................',
+];
+
+// Heal cross: W = shine, L/M/D = light/mid/dark.
+const CROSS = [
+  '................',
+  '................',
+  '......oooo......',
+  '......oWLo......',
+  '......oLLo......',
+  '......oLMo......',
+  '..oooooLMooooo..',
+  '..oWLLLLLLLLMo..',
+  '..oLMMMMMMMMDo..',
+  '..oooooMDooooo..',
+  '......oMDo......',
+  '......oMDo......',
+  '......oDDo......',
+  '......oooo......',
+  '................',
+  '................',
+];
+
+// Leaf: L/M/D = light/mid/dark, S = stem.
+const LEAF = [
+  '................',
+  '...........ooo..',
+  '.........ooLLLo.',
+  '........oLLLLMo.',
+  '.......oLLLMMMo.',
+  '......oLLLMMMo..',
+  '.....oLLMMMDo...',
+  '.....oLMMMDDo...',
+  '....oLMMDDDo....',
+  '....oMMDDo......',
+  '...oMDDoo.......',
+  '...oDoo.........',
+  '..oS............',
+  '.oS.............',
+  '.o..............',
+  '................',
+];
+
+// Sun: Y = body, W = shine, D = shade, R = rays.
+const SUN = [
+  '................',
+  '.......RR.......',
+  '..R....RR....R..',
+  '...R........R...',
+  '.....oooooo.....',
+  '....oYYYYYYo....',
+  '...oYWWYYYYYo...',
+  'RR.oYWYYYYYYo.RR',
+  'RR.oYYYYYYYDo.RR',
+  '...oYYYYYYDDo...',
+  '....oYYYYDDo....',
+  '.....oooooo.....',
+  '...R........R...',
+  '..R....RR....R..',
+  '.......RR.......',
+  '................',
+];
+
 const HANDLE = { H: '#a0703f', h: '#6e4a28' };
 
 /** Metal colors for smithed gear, one per tier. */
@@ -896,6 +1055,25 @@ function gearSet<T extends string>(prefix: T, rows: readonly string[], extra: Re
   const out = {} as Record<`${T}_${Metal}`, SpriteDef>;
   for (const metal of Object.keys(METAL_PALETTES) as Metal[]) {
     out[`${prefix}_${metal}`] = make(rows, { ...METAL_PALETTES[metal], ...extra });
+  }
+  return out;
+}
+
+/** Wood and gem colors for wands and staves, one per wood tier. */
+const WOOD_PALETTES = {
+  pine: { W: '#b07a48', w: '#7a5230', g: '#ffffff', G: '#d6d0ea', D: '#a9a0c8' },
+  birch: { W: '#ece8dc', w: '#bdb6a6', g: '#ff8a9a', G: '#c0283f', D: '#7a1426' },
+  oak: { W: '#8b5e3c', w: '#5e3c25', g: '#ffe08a', G: '#f2a93b', D: '#b86e14' },
+  ashwood: { W: '#b0a8a2', w: '#726a66', g: '#8fb8ff', G: '#2f5fd0', D: '#1a3580' },
+  ironbark: { W: '#7d8a9c', w: '#465063', g: '#d9fff4', G: '#6fe0c8', D: '#2a9c8a' },
+};
+type Wood = keyof typeof WOOD_PALETTES;
+
+/** One sprite per wood for a magic weapon shape, named like "wand_pine". */
+function magicSet<T extends string>(prefix: T, rows: readonly string[]) {
+  const out = {} as Record<`${T}_${Wood}`, SpriteDef>;
+  for (const wood of Object.keys(WOOD_PALETTES) as Wood[]) {
+    out[`${prefix}_${wood}`] = make(rows, WOOD_PALETTES[wood]);
   }
   return out;
 }
@@ -967,6 +1145,22 @@ export const SPRITES = {
   ...gearSet('chestplate', CHESTPLATE),
   ...gearSet('boots', BOOTS),
 
+  // Enchanted gear (one per wood)
+  ...magicSet('wand', WAND),
+  ...magicSet('staff', STAFF),
+
+  // Spells
+  spell_ember_dart: make(DART, { w: '#fff6d0', H: '#ffd166', M: '#ff8a2a', D: '#c8401a' }),
+  spell_frost_needle: make(DART, { w: '#ffffff', H: '#d8f4ff', M: '#7fd0ff', D: '#3a8ac8' }),
+  spell_stone_spear: make(DART, { w: '#f4efe6', H: '#d8d0c8', M: '#9a9088', D: '#5a524c' }),
+  spell_storm_lance: make(BOLT, { Y: '#ffe066' }),
+  spell_starfall: make(STAR, { Y: '#ffe9a0', W: '#ffffff' }),
+  spell_mend: make(CROSS, { W: '#ffffff', L: '#9ff0a0', M: '#4cc85a', D: '#2a8a3a' }),
+  spell_renewal: make(LEAF, { L: '#c8f08a', M: '#7cc850', D: '#3f8a3a', S: '#6a8a3a' }),
+  spell_restore: make(CROSS, { W: '#ffffff', L: '#fff0b0', M: '#f2c14e', D: '#b88a20' }),
+  spell_verdant_tide: make(LEAF, { L: '#a8f0d8', M: '#4fc8a8', D: '#238a78', S: '#2f6a5a' }),
+  spell_dawnlight: make(SUN, { Y: '#ffd866', W: '#fffbe0', D: '#f2a93b', R: '#ffe9a0' }),
+
   // Cooked fish
   cooked_shiner: make(FISH, { ...FISH_EYE, B: '#c8a070', L: '#e8cfa0', F: '#9a7048' }),
   cooked_trout: make(FISH, { ...FISH_EYE, B: '#b07a48', L: '#e0b080', F: '#8a5a30' }),
@@ -1009,6 +1203,7 @@ export const SPRITES = {
   icon_helmet: make(HELMET, { S: '#b7bfcc', s: '#7d8696', W: '#ffffff' }),
   icon_book: make(BOOK, { B: '#5a6fb0', Y: '#f2c14e', D: '#3a4a80', P: '#efe6cf' }),
   icon_gear: make(GEAR, { G: '#b7bfcc', g: '#7d8696' }),
+  icon_enchanting: make(WAND, { W: '#a0703f', w: '#6e4a28', g: '#f0e0ff', G: '#b98cff', D: '#6a3fb0' }),
 } satisfies Record<string, SpriteDef>;
 
 export type SpriteId = keyof typeof SPRITES;

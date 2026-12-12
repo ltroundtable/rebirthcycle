@@ -4,6 +4,7 @@ import { ENEMIES } from './data/combat';
 import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe } from './data/crafting';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
+import { SPELL_BY_ID } from './data/spells';
 import {
   isGatheringSkill,
   SKILL_IDS,
@@ -157,6 +158,10 @@ export function describeMasteryKey(key: string): { name: string; sprite: SpriteI
   if (skill === 'combat' && target) {
     const enemy = ENEMIES[target];
     return enemy ? { name: enemy.name, sprite: enemy.sprite } : null;
+  }
+  if (skill === 'spell' && target) {
+    const spell = SPELL_BY_ID[target];
+    return spell ? { name: spell.name, sprite: spell.sprite } : null;
   }
   if (!target || !(SKILL_IDS as string[]).includes(skill)) return null;
   const id = skill as SkillId;

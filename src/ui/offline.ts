@@ -2,6 +2,7 @@ import { sprite } from '../art/sprites';
 import { describeMasteryKey } from '../game/actions';
 import { ATTRIBUTES } from '../game/data/attributes';
 import { ENEMIES } from '../game/data/combat';
+import { SPELL_BY_ID } from '../game/data/spells';
 import { LUCKY_COIN_ID } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
 import { OFFLINE_CAP_HOURS, type OfflineReport } from '../game/game';
@@ -28,6 +29,14 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
     const enemy = ENEMIES[id];
     if (!enemy) continue;
     gains.push(h('li', { class: 'level-line' }, sprite(enemy.sprite, 24), `Defeated ${fmt(n)} × ${enemy.name}`));
+  }
+  for (const [id, n] of Object.entries(s.spellCasts)) {
+    const spell = SPELL_BY_ID[id];
+    if (!spell) continue;
+    gains.push(h('li', null, sprite(spell.sprite, 24), `Cast ${spell.name} ${fmt(n)} time${n === 1 ? '' : 's'}`));
+  }
+  if (s.healed >= 1) {
+    gains.push(h('li', null, sprite('spell_mend', 24), h('span', { class: 'plus' }, `+${fmt(Math.round(s.healed))}`), 'HP healed by spells'));
   }
   for (const [key, qty] of Object.entries(s.items)) {
     const item = itemView(key);

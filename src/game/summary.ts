@@ -43,6 +43,10 @@ export interface Summary {
   /** Bosses that just paid out their one-time Lucky Coin. */
   bossCoins: string[];
   outOfFood: boolean;
+  /** Casts per spell id. */
+  spellCasts: Record<string, number>;
+  /** HP restored by spells. */
+  healed: number;
   luckyCoins: number;
   /** Set when the current action had to stop, with the reason to show the player. */
   stopped: string | null;
@@ -65,6 +69,8 @@ export function emptySummary(): Summary {
     combatLog: [],
     bossCoins: [],
     outOfFood: false,
+    spellCasts: {},
+    healed: 0,
     luckyCoins: 0,
     stopped: null,
   };
