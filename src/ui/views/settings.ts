@@ -5,7 +5,7 @@ import { fmtDuration } from '../format';
 import { confirmModal } from '../modal';
 import type { AppContext, View } from '../types';
 
-export const GAME_VERSION = '0.2.0';
+export const GAME_VERSION = '0.3.0';
 
 export function settingsView(ctx: AppContext): View {
   const { game } = ctx;

@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.1 · 2026-12-12 · Milestone 1 is live, plus Mastery and an action timer (v0.2.0).
+**Status:** Draft v1.2 · 2026-12-12 · Milestone 1 is live, plus Mastery, an action timer and skills to level 100 (v0.3.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -92,7 +92,7 @@ Each weapon type gets more from certain attributes:
 
 ## 5. Skills
 
-All skills level from **1 to 50** for now, and a new material tier unlocks every 10 levels.
+All skills level from **1 to 100**, and a new material tier unlocks every **20 levels** (1, 20, 40, 60, 80), so each skill has 5 tiers. In-between tiers can be added later. First-guess pace for Woodcutting: level 50 after about 2 hours of chopping, and level 100 after about 12 hours.
 
 ### Gathering
 | Skill | Produces |

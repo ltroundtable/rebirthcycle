@@ -2,6 +2,7 @@ import { describeMasteryKey } from './actions';
 import { ITEMS } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
 import { newGame, SAVE_VERSION, type GameState } from './state';
+import { xpForLevel } from './xp';
 
 const STORAGE_KEY = 'rebirthcycle.save';
 const BROKEN_SAVE_KEY = 'rebirthcycle.save.unreadable';
@@ -90,7 +91,8 @@ function sanitize(raw: unknown, now: number): GameState {
   const skills = isObject(raw.skills) ? raw.skills : {};
   for (const id of SKILL_IDS) {
     const skill = skills[id];
-    state.skills[id].xp = isObject(skill) ? nonNegative(skill.xp) : 0;
+    const xp = isObject(skill) ? nonNegative(skill.xp) : 0;
+    state.skills[id].xp = version < 3 ? convertV2SkillXp(xp) : xp;
   }
 
   // Added in save v2; v1 saves simply have no mastery yet.
@@ -119,6 +121,23 @@ function sanitize(raw: unknown, now: number): GameState {
   const stats = isObject(raw.stats) ? raw.stats : {};
   state.stats.actionsCompleted = Math.floor(nonNegative(stats.actionsCompleted));
   return state;
+}
+
+/**
+ * Saves before v3 used a 50-level curve (40 XP for level 2, ×1.14 per level).
+ * Converts that XP so the player keeps the same level and the same progress toward the next one.
+ */
+function convertV2SkillXp(oldXp: number): number {
+  const OLD_MAX = 50;
+  const oldTotals = [0, 0];
+  for (let level = 1; level < OLD_MAX; level++) {
+    oldTotals[level + 1] = oldTotals[level] + Math.round(40 * 1.14 ** (level - 1));
+  }
+  let level = 1;
+  while (level < OLD_MAX && oldXp >= oldTotals[level + 1]) level++;
+  if (level >= OLD_MAX) return xpForLevel(OLD_MAX);
+  const fraction = (oldXp - oldTotals[level]) / (oldTotals[level + 1] - oldTotals[level]);
+  return Math.round(xpForLevel(level) + fraction * (xpForLevel(level + 1) - xpForLevel(level)));
 }
 
 function toBase64(text: string): string {

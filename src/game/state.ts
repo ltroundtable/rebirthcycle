@@ -3,8 +3,9 @@ import { SKILL_IDS, type SkillId } from './data/skills';
 /**
  * Bump when the save format changes, and handle older versions in save.ts.
  * v2: added `mastery`.
+ * v3: skills go to level 100 on a new XP curve (old skill XP is converted).
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface ActiveAction {
   skill: SkillId;

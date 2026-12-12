@@ -1,10 +1,13 @@
 // Skill levels and XP. First-guess curve for playtesting; tune after play.
 
-export const MAX_LEVEL = 50;
+export const MAX_LEVEL = 100;
 
-/** XP to go from level 1 to 2. Each later level needs GROWTH times more. */
-const BASE_XP = 40;
-const GROWTH = 1.14;
+/**
+ * XP to go from level 1 to 2. Each later level needs GROWTH times more.
+ * With the current trees: level 50 ≈ 2 hours of chopping, level 100 ≈ 12 hours.
+ */
+const BASE_XP = 150;
+const GROWTH = 1.065;
 
 /** TOTAL_XP[level] = total XP needed to reach that level (index 0 unused). */
 const TOTAL_XP: number[] = [0, 0];
