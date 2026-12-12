@@ -1,5 +1,8 @@
 import { sprite } from '../../art/sprites';
+import { foodHeal } from '../../game/combat';
+import { ATTRIBUTES } from '../../game/data/attributes';
 import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER } from '../../game/data/items';
+import type { Game } from '../../game/game';
 import { foodHealBonus, gearStats, itemView, type ItemView } from '../../game/itemInfo';
 import { itemKey, QUALITIES } from '../../game/quality';
 import { h, type Child } from '../dom';
@@ -7,7 +10,8 @@ import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
 /** Stat lines for a piece of gear, shared with the Hero screen. */
-export function gearLines(key: string): Child[] {
+/** Stat lines for a piece of gear (and its requirement, if a game is given), shared with the Hero screen. */
+export function gearLines(key: string, game?: Game): Child[] {
   const view = itemView(key);
   const stats = gearStats(key);
   if (!view?.def.gear || !stats) return [];
@@ -16,6 +20,12 @@ export function gearLines(key: string): Child[] {
   if (stats.speedMs !== null) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
   if (stats.armor !== null) lines.push(h('p', { class: 'stat-line' }, `Armor ${stats.armor}`));
   if (view.def.gear.scales) lines.push(h('p', { class: 'stat-line muted' }, `Scales with ${view.def.gear.scales} in combat`));
+  const req = view.def.gear.requires;
+  if (req && req.level > 1) {
+    const name = ATTRIBUTES.find((a) => a.id === req.attribute)?.name ?? req.attribute;
+    const met = game ? game.meetsRequirement(key) : true;
+    lines.push(h('p', { class: `stat-line ${met ? 'muted' : 'unmet'}` }, `Requires ${name} ${req.level}`));
+  }
   return lines;
 }
 
@@ -82,7 +92,7 @@ export function bankView(ctx: AppContext): View {
     if (!v) return;
     const extra: Child[] = [];
     if (v.def.gear) {
-      extra.push(...gearLines(v.key));
+      extra.push(...gearLines(v.key, game));
       const slot = v.def.gear.slot;
       const current = game.state.equipment[slot];
       const currentName = current ? itemView(current)?.name : null;
@@ -111,7 +121,7 @@ export function bankView(ctx: AppContext): View {
         h(
           'p',
           { class: 'stat-line' },
-          `Heals +${Math.round(foodHealBonus(game.state, v.def) * 1000) / 10}% more from Cooking mastery. Healing amounts arrive with combat (Milestone 4).`,
+          `Heals ${Math.round(foodHeal(game.state, v.key) * 10) / 10} HP (${v.def.food.heals} base, +${Math.round(foodHealBonus(game.state, v.def) * 1000) / 10}% from Cooking mastery). Choose it as food in the Fight tab.`,
         ),
       );
     }

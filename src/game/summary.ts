@@ -36,6 +36,13 @@ export interface Summary {
   /** Superior or Masterwork items crafted (item keys), in order. */
   notableCrafts: string[];
   burnt: number;
+  /** Kills per enemy id. */
+  kills: Record<string, number>;
+  /** The last few lines of the fight, newest last. */
+  combatLog: string[];
+  /** Bosses that just paid out their one-time Lucky Coin. */
+  bossCoins: string[];
+  outOfFood: boolean;
   luckyCoins: number;
   /** Set when the current action had to stop, with the reason to show the player. */
   stopped: string | null;
@@ -54,11 +61,22 @@ export function emptySummary(): Summary {
     consumed: {},
     notableCrafts: [],
     burnt: 0,
+    kills: {},
+    combatLog: [],
+    bossCoins: [],
+    outOfFood: false,
     luckyCoins: 0,
     stopped: null,
   };
 }
 
 export function hasNews(s: Summary): boolean {
-  return s.actions > 0 || s.levelUps.length > 0 || s.masteryUps.length > 0 || s.stopped !== null;
+  return (
+    s.actions > 0 ||
+    s.levelUps.length > 0 ||
+    s.masteryUps.length > 0 ||
+    s.stopped !== null ||
+    s.combatLog.length > 0 ||
+    Object.keys(s.consumed).length > 0
+  );
 }

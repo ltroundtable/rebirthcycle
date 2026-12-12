@@ -1,5 +1,6 @@
 import type { SpriteId } from '../art/spriteData';
 import type { TrainedAttributeId } from './data/attributes';
+import { ENEMIES } from './data/combat';
 import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe } from './data/crafting';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
@@ -35,7 +36,7 @@ export interface ActionInfo {
 /** Minor attribute gets this share of the main attribute's XP. */
 const MINOR_ATTRIBUTE_SHARE = 0.5;
 
-function rollRareFind(table: RareFindTable): string | null {
+export function rollRareFind(table: RareFindTable): string | null {
   if (Math.random() >= table.chance) return null;
   const total = table.entries.reduce((sum, e) => sum + e.weight, 0);
   let roll = Math.random() * total;
@@ -153,6 +154,10 @@ export function describeAction(state: GameState, action: ActiveAction): ActionIn
 /** Display name and sprite for a mastery key, or null if the key is unknown. */
 export function describeMasteryKey(key: string): { name: string; sprite: SpriteId } | null {
   const [skill, target] = key.split(':');
+  if (skill === 'combat' && target) {
+    const enemy = ENEMIES[target];
+    return enemy ? { name: enemy.name, sprite: enemy.sprite } : null;
+  }
   if (!target || !(SKILL_IDS as string[]).includes(skill)) return null;
   const id = skill as SkillId;
   if (isGatheringSkill(id)) {

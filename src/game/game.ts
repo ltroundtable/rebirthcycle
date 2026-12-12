@@ -1,5 +1,9 @@
 import { describeAction, type ActionInfo } from './actions';
 import type { SkillId } from './data/skills';
+import { attributeLevel } from './attributes';
+import { bossUnlocked, maxHp } from './combat';
+import { ATTRIBUTES } from './data/attributes';
+import { BOSS_UNLOCK_KILLS, ENEMIES, REGEN_PER_SECOND } from './data/combat';
 import type { GearSlot } from './data/items';
 import { advance } from './engine';
 import { itemView } from './itemInfo';
@@ -57,15 +61,61 @@ export class Game {
       if (elapsed < 0) s.lastTick = now; // clock moved backwards; just resync
       return { summary, offline: null };
     }
-    const before = this.currentAction();
-    advance(s, Math.min(elapsed, OFFLINE_CAP_MS), summary);
+    const label = this.activityLabel();
+    const simulated = Math.min(elapsed, OFFLINE_CAP_MS);
+    // Out of combat, HP slowly refills.
+    if (!s.combat) s.hero.hp = Math.min(maxHp(s), s.hero.hp + maxHp(s) * REGEN_PER_SECOND * (simulated / 1000));
+    advance(s, simulated, summary);
     s.lastTick = now;
 
     const offline =
-      elapsed >= OFFLINE_REPORT_AFTER_MS && before && summary.actions > 0
-        ? { awayMs: elapsed, capped: elapsed > OFFLINE_CAP_MS, label: before.info.label, summary }
+      elapsed >= OFFLINE_REPORT_AFTER_MS && label && summary.actions > 0
+        ? { awayMs: elapsed, capped: elapsed > OFFLINE_CAP_MS, label, summary }
         : null;
     return { summary, offline };
+  }
+
+  /** What the hero is doing, e.g. "Chopping Pine" or "Fighting Field Rat", or null when idle. */
+  activityLabel(): string | null {
+    if (this.state.combat) {
+      const enemy = ENEMIES[this.state.combat.enemyId];
+      return enemy ? `Fighting ${enemy.name}` : null;
+    }
+    return this.currentAction()?.info.label ?? null;
+  }
+
+  /** Starts (or switches to) a fight. Returns an error message, or null on success. */
+  startFight(enemyId: string): string | null {
+    const enemy = ENEMIES[enemyId];
+    if (!enemy) return "That enemy doesn't exist.";
+    if (enemy.boss && !bossUnlocked(this.state, enemyId)) {
+      return `Defeat ${BOSS_UNLOCK_KILLS} enemies in this area to challenge the ${enemy.name}.`;
+    }
+    this.state.action = null;
+    this.state.combat = { enemyId, enemyHp: enemy.maxHp, heroTimerMs: 0, enemyTimerMs: 0, respawnMs: 0 };
+    this.save();
+    return null;
+  }
+
+  retreat(): void {
+    this.state.combat = null;
+    this.save();
+  }
+
+  setFood(key: string | null): void {
+    this.state.combatSettings.foodKey = key;
+    this.save();
+  }
+
+  setEatBelow(fraction: number): void {
+    this.state.combatSettings.eatBelow = Math.max(0.1, Math.min(0.9, fraction));
+    this.save();
+  }
+
+  /** Whether the hero meets an item's attribute requirement. */
+  meetsRequirement(key: string): boolean {
+    const req = itemView(key)?.def.gear?.requires;
+    return !req || attributeLevel(this.state.attributes[req.attribute].xp) >= req.level;
   }
 
   level(skill: SkillId): number {
@@ -85,6 +135,7 @@ export class Game {
     const info = describeAction(this.state, action);
     if (!info) return "That can't be done.";
     if (info.blockedReason) return info.blockedReason;
+    this.state.combat = null; // one thing at a time
     this.state.action = action;
     this.save();
     return null;
@@ -100,6 +151,10 @@ export class Game {
     const gear = itemView(key)?.def.gear;
     if (!gear) return "That can't be equipped.";
     if ((this.state.inventory[key] ?? 0) < 1) return "You don't have that item.";
+    if (!this.meetsRequirement(key) && gear.requires) {
+      const attr = ATTRIBUTES.find((a) => a.id === gear.requires?.attribute)?.name ?? gear.requires.attribute;
+      return `You need ${attr} ${gear.requires.level} to equip that.`;
+    }
     const inv = this.state.inventory;
     inv[key] -= 1;
     if (inv[key] <= 0) delete inv[key];

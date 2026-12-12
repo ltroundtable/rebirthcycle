@@ -2,7 +2,6 @@
 // mastery level from 0 to 100. It is earned by repeating that action and is NEVER reset
 // by rebirth. Each level makes that action 0.25% faster.
 
-import type { SkillId } from './data/skills';
 
 export const MAX_MASTERY = 100;
 export const MASTERY_SPEED_PER_LEVEL = 0.0025;
@@ -25,7 +24,8 @@ for (let level = 0; level < MAX_MASTERY; level++) {
   TOTAL_MASTERY_XP[level + 1] = TOTAL_MASTERY_XP[level] + Math.round(30 + 3 * level ** 1.5);
 }
 
-export function masteryKey(skill: SkillId, target: string): string {
+/** Key for an action's mastery: a skill id (or "combat") plus the target, e.g. "woodcutting:pine". */
+export function masteryKey(skill: string, target: string): string {
   return `${skill}:${target}`;
 }
 

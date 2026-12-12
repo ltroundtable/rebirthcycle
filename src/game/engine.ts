@@ -1,4 +1,5 @@
 import { describeAction } from './actions';
+import { advanceCombat } from './combat';
 import type { GameState } from './state';
 import type { Summary } from './summary';
 
@@ -11,6 +12,10 @@ const MAX_COMPLETIONS_PER_ADVANCE = 1_000_000;
  * Used both for live play (a few ms per frame) and offline catch-up (hours at once).
  */
 export function advance(state: GameState, ms: number, summary: Summary): void {
+  if (state.combat) {
+    advanceCombat(state, ms, summary);
+    return;
+  }
   let remaining = ms;
   let completions = 0;
   while (state.action && remaining > 0) {

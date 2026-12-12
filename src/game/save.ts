@@ -1,4 +1,6 @@
 import { describeMasteryKey } from './actions';
+import { maxHp } from './combat';
+import { ENEMIES } from './data/combat';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { LUCKY_COIN_ID } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
@@ -182,6 +184,40 @@ function sanitize(raw: unknown, now: number): GameState {
     Math.floor(nonNegative(stats.luckyCoinsFound)),
     state.inventory[LUCKY_COIN_ID] ?? 0,
   );
+
+  // ---- Combat (added in save v7) ----
+  const kills = isObject(stats.kills) ? stats.kills : {};
+  for (const [id, value] of Object.entries(kills)) {
+    const n = Math.floor(nonNegative(value));
+    if (n > 0 && ENEMIES[id]) state.stats.kills[id] = n;
+  }
+  const claimed = Array.isArray(stats.bossCoinsClaimed) ? stats.bossCoinsClaimed : [];
+  state.stats.bossCoinsClaimed = claimed.filter(
+    (id, i): id is string => typeof id === 'string' && !!ENEMIES[id]?.boss && claimed.indexOf(id) === i,
+  );
+
+  const settings = isObject(raw.combatSettings) ? raw.combatSettings : {};
+  const foodKey = settings.foodKey;
+  state.combatSettings.foodKey = typeof foodKey === 'string' && itemView(foodKey)?.def.food ? foodKey : null;
+  const eatBelow = typeof settings.eatBelow === 'number' ? settings.eatBelow : 0.5;
+  state.combatSettings.eatBelow = Math.max(0.1, Math.min(0.9, eatBelow));
+
+  const combat = raw.combat;
+  if (isObject(combat) && typeof combat.enemyId === 'string' && ENEMIES[combat.enemyId]) {
+    const enemy = ENEMIES[combat.enemyId];
+    state.combat = {
+      enemyId: combat.enemyId,
+      enemyHp: Math.min(enemy.maxHp, nonNegative(combat.enemyHp, enemy.maxHp)),
+      heroTimerMs: nonNegative(combat.heroTimerMs),
+      enemyTimerMs: nonNegative(combat.enemyTimerMs),
+      respawnMs: nonNegative(combat.respawnMs),
+    };
+    state.action = null; // one thing at a time
+  }
+
+  const hero = isObject(raw.hero) ? raw.hero : {};
+  const fullHp = maxHp(state);
+  state.hero.hp = Math.min(fullHp, nonNegative(hero.hp, fullHp));
   return state;
 }
 

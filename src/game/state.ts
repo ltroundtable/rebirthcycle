@@ -1,4 +1,5 @@
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
+import { HP_BASE, HP_PER_CON } from './data/combat';
 import type { GearSlot } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
 
@@ -9,8 +10,19 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v4: added `attributes`; Mining and Fishing.
  * v5: added `attributeMastery` and `stats.luckyCoinsFound`.
  * v6: added `equipment`; inventory keys can carry a quality ("copper_sword@fine").
+ * v7: combat: `hero`, `combat`, `combatSettings`, `stats.kills`, `stats.bossCoinsClaimed`.
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
+
+/** A fight in progress. While fighting, `action` is null (one thing at a time). */
+export interface CombatState {
+  enemyId: string;
+  enemyHp: number;
+  heroTimerMs: number;
+  enemyTimerMs: number;
+  /** Counting down to the next enemy after a kill; 0 while fighting. */
+  respawnMs: number;
+}
 
 export const GEAR_SLOTS: GearSlot[] = ['weapon', 'helmet', 'body', 'boots'];
 
@@ -40,10 +52,22 @@ export interface GameState {
   /** Equipped item key per slot (the item is taken out of the inventory while equipped). */
   equipment: Record<GearSlot, string | null>;
   action: ActiveAction | null;
+  combat: CombatState | null;
+  hero: { hp: number };
+  combatSettings: {
+    /** Cooked food the hero eats automatically (item key), or null. */
+    foodKey: string | null;
+    /** Eat when HP falls below this share of max HP. */
+    eatBelow: number;
+  };
   stats: {
     actionsCompleted: number;
     /** Every Lucky Coin ever found on this save. This is Luck mastery; never lowered, survives rebirth. */
     luckyCoinsFound: number;
+    /** Kills per enemy id. */
+    kills: Record<string, number>;
+    /** Bosses whose one-time guaranteed Lucky Coin was already given (first win ever). */
+    bossCoinsClaimed: string[];
   };
 }
 
@@ -63,6 +87,9 @@ export function newGame(now: number): GameState {
     inventory: {},
     equipment: { weapon: null, helmet: null, body: null, boots: null },
     action: null,
-    stats: { actionsCompleted: 0, luckyCoinsFound: 0 },
+    combat: null,
+    hero: { hp: HP_BASE + HP_PER_CON },
+    combatSettings: { foodKey: null, eatBelow: 0.5 },
+    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [] },
   };
 }

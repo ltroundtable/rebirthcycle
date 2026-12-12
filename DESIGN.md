@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.5 · 2026-12-12 · Milestones 1–3 are live (v0.6.0).
+**Status:** Draft v1.6 · 2026-12-12 · Milestones 1–4 are live (v0.7.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -218,14 +218,65 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 ---
 
 ## 6. Combat
+*(Built in v0.7.0, Milestone 4.)*
 
-- **Fight tab:** Pick a combat area and an enemy, and the hero battles automatically.
-- **Combat stats** come from your attributes plus your gear.
-- **Gear slots:** weapon, helmet, body, boots.
-- **Food:** The hero eats automatically when HP gets low.
-- **Losing a fight:** The hero **retreats to camp and loses nothing**.
-- **Drops:** gold, materials, and rare materials that only come from combat.
-- There's no separate Combat level. Fighting trains attributes directly (see §4).
+**How a fight works:**
+- **Fight tab:** pick an area and an enemy, and the hero battles it automatically and repeatedly. A new enemy appears 3 seconds after each kill.
+- **One thing at a time:** fighting replaces any skill action, and starting a skill ends the fight.
+- **Food slot:** choose a cooked food, and the hero eats it automatically below a HP level you set (10–90%, default 50%).
+- **Losing:** at 0 HP the hero **retreats to camp and loses nothing**.
+- **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, only food heals.
+- **Offline:** fights run offline too. The summary shows kills, food eaten and drops.
+- **No Combat level:** fighting trains the weapon's attribute (1 XP/s) and some Constitution (0.5 XP/s) directly.
+
+### Hero combat stats
+| Stat | Formula (first guess) |
+|---|---|
+| Max HP | 50 + 5 × CON |
+| Damage per hit | Weapon damage × (1 + 2% per level of its attribute). Sword: STR; Dagger: DEX; Mace: average of STR and CON; bare hands: 1 damage, STR |
+| Attack speed | Weapon speed, 0.2% faster per DEX (20% at 100) |
+| Hit chance | 80% + 0.4% per DEX above the enemy's level (30–98%) |
+| Enemy hit chance | 80% + 0.4% per enemy level above your DEX (20–95%) |
+| Damage taken | × (1 − armor ÷ (armor + 40)) |
+| Critical hits | 1% chance per Luck (max 50%), dealing ×1.5 plus 0.5% per STR |
+| Variance | Every hit rolls 85–115% |
+
+### Gear requirements (decided 2026-12-12)
+- **Gear needs a level in its attribute:** Copper 1, Iron 20, Cobalt 40, Moonsilver 60, Emberite 80.
+- **Which attribute:** daggers need DEX, swords and maces need STR, and armor needs CON.
+- **Enforcement:** you can't equip gear until you meet its requirement.
+
+### Enemy mastery (decided 2026-12-12)
+- **Mastery per enemy:** each enemy has its own mastery (0–100), earned at 1 XP per second of fighting it.
+- **Bonus:** **+0.1% damage against that enemy per level**, so +10% at 100. It never resets.
+
+### Food healing
+| Food | Heals |
+|---|---|
+| Shiner | 20 |
+| Trout | 45 |
+| Pike | 80 |
+| Glass Eel | 130 |
+| Ember Koi | 200 |
+
+Cooking mastery adds up to +20% on top.
+
+### Areas
+| Area | Gear | Enemies (level) | Boss (level) |
+|---|---|---|---|
+| Greenmeadow Road | Copper | Field Rat (2), Wild Boar (6), Road Bandit (10) | Bandit Captain (15) |
+| Mirewood Marsh | Iron | Bog Toad (22), Marsh Lurker (28), Fen Witch (34) | The Mire King (40) |
+| Cinder Caves | Cobalt | Cave Bat (42), Rock Golem (50), Ember Imp (56) | Cinder Drake (65) |
+
+- **Bosses** unlock after you defeat **25** of that area's regular enemies.
+- **Moonsilver and Emberite areas** come later, with Exploration.
+
+### Drops
+- **Every enemy:** materials from its tier (ore, logs, raw fish) and a small chance at a gem.
+- **Every kill:** counts as an action for the Lucky Coin roll.
+- **Bosses:** a trophy (Captain's Badge, Mire Crown, Drake Scale) every kill, plus a **guaranteed Lucky Coin the first time ever** you beat each one.
+- **Gold:** none yet. It waits until there's a shop to spend it in (decided 2026-12-12).
+- **Combat-only materials** for the best gear come later.
 
 ---
 
@@ -333,7 +384,7 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 
 - **Web game:** TypeScript + Vite. Menus are HTML/CSS, which keeps text crisp on a phone, and pixel sprites provide the art.
 - **Layout:** built for phones first.
-  - **Phones:** the bottom bar is **Skills · Bank · Hero · Settings**. The Skills page lists every skill.
+  - **Phones:** the bottom bar is **Skills · Fight · Bank · Hero · Settings**. The Skills page lists every skill.
   - **Computers:** a sidebar lists every skill directly.
   - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button.
 - **Themes:** six color themes in Settings: Ember (default), Forest, Ocean, Amethyst, Rose and Frost. Each sets an accent color and tints the backgrounds. The theme is saved per device and isn't part of the save code.
@@ -350,7 +401,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 1. ✅ **Skeleton:** project setup, layout for phone and computer, save/load, offline progress, Woodcutting end to end
 2. ✅ **Gathering:** Mining, Fishing, the Bank, the attribute system (Hero screen), Lucky Coin drops, gem and treasure collectibles
 3. ✅ **Crafting:** Smithing, Cooking, equipment, item quality (mastery-driven), burnt food
-4. **Combat:** the Fight tab, combat areas, enemies, food, drops, combat stats from attributes
+4. ✅ **Combat:** the Fight tab, combat areas, enemies, food, drops, combat stats from attributes
 5. **Magic:** attack spells (INT), healing spells (WIS), mana, Enchanting
 6. **Exploration:** Emberwood, encounters, landmarks, the boss
 7. **Rebirth:** the rebirth shop, achievements, the past-life grave event
@@ -364,7 +415,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 
 These don't block early milestones and will be proposed when we reach them:
 
-- **Gear requirements** (decide in Milestone 4): do items need attribute levels (e.g. STR 10), skill tiers, or both?
+- ~~Gear requirements~~: decided (see §6).
 - **Tools:** better axes and pickaxes for gathering, added in a later milestone.
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds.
 - **The full rebirth shop list** and prices.

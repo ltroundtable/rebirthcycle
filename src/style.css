@@ -161,11 +161,21 @@ h3 {
   left: calc(50% + 12px);
 }
 
+/* Phone: the dot sits at the icon's top-right corner, like on the Skills button. */
 .nav-end {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 12px);
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+}
+
+@media (min-width: 768px) {
+  .nav-end {
+    position: static;
+    margin-left: auto;
+  }
 }
 
 @keyframes work-pulse {
@@ -780,6 +790,164 @@ h3 {
 
 .detail-actions {
   margin-top: 8px;
+}
+
+/* ---------- Fight ---------- */
+
+.bar-hp .bar-fill {
+  background: var(--good);
+}
+
+.bar-enemy .bar-fill {
+  background: var(--danger);
+}
+
+.atk-bar {
+  height: 3px;
+}
+
+.atk-bar .bar-fill {
+  background: var(--accent-2);
+}
+
+.battle {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+  margin-bottom: 14px;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.battle-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.battle-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.battle-side .bar {
+  align-self: stretch;
+}
+
+.battle-art {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.battle-empty {
+  color: var(--muted);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.battle-name {
+  font-weight: 700;
+  text-align: center;
+}
+
+.battle-vs {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.hp-text {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-status,
+.battle-stats {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.food-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.food-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 200px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.food-select {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--well);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* no zoom on phones */
+}
+
+.food-label input[type='range'] {
+  accent-color: var(--accent);
+}
+
+.combat-log {
+  margin: 0;
+  padding: 8px 10px;
+  min-height: 60px;
+  list-style: none;
+  background: var(--well);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.combat-log li:last-child {
+  color: var(--text);
+}
+
+.drop-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.enemy-card.boss {
+  border-style: double;
+  border-width: 3px;
+}
+
+.boss-coin {
+  color: var(--accent-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.current-action.fighting .bar-fill {
+  background: var(--danger);
+}
+
+.stat-line.unmet {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 /* ---------- Skills page ---------- */

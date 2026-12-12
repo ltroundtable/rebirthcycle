@@ -3,6 +3,8 @@ import { sprite } from '../art/sprites';
 import { describeMasteryKey } from '../game/actions';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
+import { maxHp } from '../game/combat';
+import { ENEMIES } from '../game/data/combat';
 import { CRAFTING } from '../game/data/crafting';
 import { GATHERING } from '../game/data/gathering';
 import { ITEMS } from '../game/data/items';
@@ -18,6 +20,7 @@ import { createToaster, type ToastKind } from './toast';
 import type { AppContext, TabId, View } from './types';
 import { bankView } from './views/bank';
 import { craftingView } from './views/crafting';
+import { fightView } from './views/fight';
 import { gatheringView } from './views/gathering';
 import { heroView } from './views/hero';
 import { settingsView } from './views/settings';
@@ -32,6 +35,8 @@ function isSkill(tab: string): tab is SkillId {
 function makeView(ctx: AppContext, tab: TabId): View {
   if (isSkill(tab)) return isGatheringSkill(tab) ? gatheringView(ctx, tab) : craftingView(ctx, tab);
   switch (tab) {
+    case 'fight':
+      return fightView(ctx);
     case 'bank':
       return bankView(ctx);
     case 'hero':
@@ -43,7 +48,7 @@ function makeView(ctx: AppContext, tab: TabId): View {
   }
 }
 
-const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'bank', 'hero', 'settings'];
+const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'fight', 'bank', 'hero', 'settings'];
 
 export class App implements AppContext {
   readonly game: Game;
@@ -52,7 +57,8 @@ export class App implements AppContext {
   private readonly viewEl = h('main', { class: 'view' });
   private readonly navButtons: { btn: HTMLButtonElement; isActive: (tab: TabId) => boolean }[] = [];
   private readonly levelBadges = new Map<SkillId, HTMLElement>();
-  private readonly workIndicators: { btn: HTMLButtonElement; isWorking: (skill: SkillId | null) => boolean }[] = [];
+  /** Buttons that show the pulsing "working" dot, and when. */
+  private readonly workIndicators: { btn: HTMLButtonElement; isWorking: () => boolean }[] = [];
   private readonly actionBar = this.createActionBar();
   private tab: TabId = 'skills';
   private view: View | null = null;
@@ -100,7 +106,7 @@ export class App implements AppContext {
     // A pulsing dot marks the skill the hero is working on (on phones: the Skills button).
     this.workIndicators.push({
       btn: addButton('Skills', 'icon_book', 'skills', (t) => t === 'skills' || isSkill(t), 'phone-only', h('span', { class: 'work-dot' })),
-      isWorking: (skill) => skill !== null,
+      isWorking: () => this.game.state.action !== null,
     });
     const addSkillButtons = (title: string, ids: SkillId[]) => {
       nav.append(h('div', { class: 'nav-section desktop-only' }, title));
@@ -110,12 +116,17 @@ export class App implements AppContext {
         const end = h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Working on this now' }), badge);
         this.workIndicators.push({
           btn: addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', end),
-          isWorking: (skill) => skill === id,
+          isWorking: () => this.game.state.action?.skill === id,
         });
       }
     };
     addSkillButtons('Gathering', GATHERING_SKILL_IDS);
     addSkillButtons('Crafting', CRAFTING_SKILL_IDS);
+    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Combat'));
+    this.workIndicators.push({
+      btn: addButton('Fight', 'icon_swords', 'fight', (t) => t === 'fight', '', h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Fighting now' }))),
+      isWorking: () => this.game.state.combat !== null,
+    });
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Character'));
     addButton('Bank', 'icon_chest', 'bank', (t) => t === 'bank');
     addButton('Hero', 'icon_helmet', 'hero', (t) => t === 'hero');
@@ -158,8 +169,7 @@ export class App implements AppContext {
     this.actionBar.update();
     this.view?.update(now);
     for (const [id, badge] of this.levelBadges) setText(badge, String(this.game.level(id)));
-    const working = this.game.state.action?.skill ?? null;
-    for (const { btn, isWorking } of this.workIndicators) btn.classList.toggle('working', isWorking(working));
+    for (const { btn, isWorking } of this.workIndicators) btn.classList.toggle('working', isWorking());
   }
 
   // ---- Internals ----
@@ -212,18 +222,25 @@ export class App implements AppContext {
       const item = ITEMS[itemId];
       if (item) this.toast(`Found: ${item.name}!`, 'good');
     }
+    if (summary.outOfFood) this.toast('Your hero is out of food!', 'warn');
     if (summary.stopped) this.toast(summary.stopped, 'warn');
-    if (summary.luckyCoins > 0) this.showLuckyCoin(summary.luckyCoins);
+    if (summary.luckyCoins > 0) this.showLuckyCoin(summary.luckyCoins, summary.bossCoins);
 
     if (summary.levelUps.length > 0) this.refresh();
     else this.view?.onSummary?.(summary);
   }
 
-  private showLuckyCoin(count: number): void {
+  private showLuckyCoin(count: number, bossIds: string[] = []): void {
+    const bossNames = bossIds.map((id) => ENEMIES[id]?.name).filter(Boolean);
     openModal(
-      count === 1 ? 'You found a Lucky Coin!' : `You found ${count} Lucky Coins!`,
+      bossNames.length
+        ? `${bossNames.join(' and ')} defeated for the first time!`
+        : count === 1
+          ? 'You found a Lucky Coin!'
+          : `You found ${count} Lucky Coins!`,
       [
         h('div', { class: 'coin-hero' }, sprite('lucky_coin', 96)),
+        bossNames.length ? h('p', { class: 'coin-luck' }, 'First win reward: a guaranteed Lucky Coin.') : null,
         h('p', { class: 'coin-luck' }, `Luck +${count}. Your Luck is now ${luck(this.game.state)}.`),
         h(
           'p',
@@ -249,7 +266,8 @@ export class App implements AppContext {
         'aria-label': 'Stop',
         onClick: (e: Event) => {
           e.stopPropagation();
-          this.game.stopAction();
+          if (this.game.state.combat) this.game.retreat();
+          else this.game.stopAction();
         },
       },
       '✕',
@@ -259,8 +277,8 @@ export class App implements AppContext {
       {
         class: 'current-action idle',
         onClick: () => {
-          const action = this.game.state.action;
-          if (action) this.navigate(action.skill);
+          if (this.game.state.combat) this.navigate('fight');
+          else if (this.game.state.action) this.navigate(this.game.state.action.skill);
         },
       },
       icon,
@@ -272,16 +290,30 @@ export class App implements AppContext {
     return {
       el,
       update: () => {
-        const current = this.game.currentAction();
-        const key = current ? `${current.action.skill}:${current.action.target}` : '';
+        const s = this.game.state;
+        const combat = s.combat;
+        const enemy = combat ? ENEMIES[combat.enemyId] : null;
+        const current = combat ? null : this.game.currentAction();
+        const key = enemy ? `combat:${enemy.id}` : current ? `${current.action.skill}:${current.action.target}` : '';
         if (key !== shownKey) {
           shownKey = key;
-          el.classList.toggle('idle', !current);
-          icon.replaceChildren(current ? sprite(current.info.sprite, 24) : '');
-          setText(label, current ? current.info.label : 'Idle: pick something to do in Skills');
+          el.classList.toggle('idle', !key);
+          el.classList.toggle('fighting', !!enemy);
+          icon.replaceChildren(enemy ? sprite(enemy.sprite, 24) : current ? sprite(current.info.sprite, 24) : '');
+          setText(
+            label,
+            enemy ? `Fighting ${enemy.name}` : current ? current.info.label : 'Idle: pick something to do in Skills or Fight',
+          );
+          stop.setAttribute('aria-label', enemy ? 'Retreat' : 'Stop');
         }
-        progress.set(current ? current.action.progressMs / current.info.durationMs : 0);
-        setText(timer, current ? fmtCountdown(current.info.durationMs - current.action.progressMs) : '');
+        if (combat && enemy) {
+          // While fighting: the bar is the enemy's HP, the timer shows your HP.
+          progress.set(combat.respawnMs ? 0 : combat.enemyHp / enemy.maxHp);
+          setText(timer, `HP ${Math.round(s.hero.hp)}/${maxHp(s)}`);
+        } else {
+          progress.set(current ? current.action.progressMs / current.info.durationMs : 0);
+          setText(timer, current ? fmtCountdown(current.info.durationMs - current.action.progressMs) : '');
+        }
       },
     };
   }

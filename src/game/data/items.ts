@@ -1,7 +1,18 @@
 import type { SpriteId } from '../../art/spriteData';
+import type { TrainedAttributeId } from './attributes';
 import { GEAR_ITEMS } from './equipment';
 
-export type ItemCategory = 'weapons' | 'armor' | 'food' | 'logs' | 'ores' | 'fish' | 'gems' | 'treasure' | 'special';
+export type ItemCategory =
+  | 'weapons'
+  | 'armor'
+  | 'food'
+  | 'logs'
+  | 'ores'
+  | 'fish'
+  | 'gems'
+  | 'treasure'
+  | 'trophies'
+  | 'special';
 
 export type GearSlot = 'weapon' | 'helmet' | 'body' | 'boots';
 
@@ -12,6 +23,10 @@ export interface GearInfo {
   speedMs?: number;
   armor?: number;
   scales?: string;
+  /** Attributes that boost a weapon's damage (unarmed uses Strength). */
+  scaleAttrs?: TrainedAttributeId[];
+  /** Attribute level needed to equip it. */
+  requires?: { attribute: TrainedAttributeId; level: number };
 }
 
 export interface ItemDef {
@@ -23,7 +38,7 @@ export interface ItemDef {
   /** Equippable gear (rolls a quality when smithed). */
   gear?: GearInfo;
   /** Cooked food: the Cooking recipe whose mastery boosts its healing. */
-  food?: { recipeId: string };
+  food?: { recipeId: string; heals: number };
 }
 
 export const CATEGORY_NAMES: Record<ItemCategory, string> = {
@@ -35,23 +50,31 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   fish: 'Fish',
   gems: 'Gems',
   treasure: 'Treasure',
+  trophies: 'Trophies',
   special: 'Special',
 };
 
-export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'food', 'logs', 'ores', 'fish', 'gems', 'treasure'];
+export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'food', 'logs', 'ores', 'fish', 'gems', 'treasure', 'trophies'];
 
 const COOKED: ItemDef[] = [
-  { id: 'cooked_shiner', name: 'Cooked Shiner', description: 'Crispy and small. A quick bite between fights.', sprite: 'cooked_shiner', category: 'food', food: { recipeId: 'shiner' } },
-  { id: 'cooked_trout', name: 'Cooked Trout', description: 'Flaky and filling.', sprite: 'cooked_trout', category: 'food', food: { recipeId: 'trout' } },
-  { id: 'cooked_pike', name: 'Cooked Pike', description: 'Rich, firm meat. Mind the bones.', sprite: 'cooked_pike', category: 'food', food: { recipeId: 'pike' } },
-  { id: 'cooked_glass_eel', name: 'Cooked Glass Eel', description: 'Turns golden when cooked. Surprisingly hearty.', sprite: 'cooked_glass_eel', category: 'food', food: { recipeId: 'glass_eel' } },
-  { id: 'cooked_ember_koi', name: 'Cooked Ember Koi', description: 'Still warm long after it leaves the fire.', sprite: 'cooked_ember_koi', category: 'food', food: { recipeId: 'ember_koi' } },
+  { id: 'cooked_shiner', name: 'Cooked Shiner', description: 'Crispy and small. A quick bite between fights.', sprite: 'cooked_shiner', category: 'food', food: { recipeId: 'shiner', heals: 20 } },
+  { id: 'cooked_trout', name: 'Cooked Trout', description: 'Flaky and filling.', sprite: 'cooked_trout', category: 'food', food: { recipeId: 'trout', heals: 45 } },
+  { id: 'cooked_pike', name: 'Cooked Pike', description: 'Rich, firm meat. Mind the bones.', sprite: 'cooked_pike', category: 'food', food: { recipeId: 'pike', heals: 80 } },
+  { id: 'cooked_glass_eel', name: 'Cooked Glass Eel', description: 'Turns golden when cooked. Surprisingly hearty.', sprite: 'cooked_glass_eel', category: 'food', food: { recipeId: 'glass_eel', heals: 130 } },
+  { id: 'cooked_ember_koi', name: 'Cooked Ember Koi', description: 'Still warm long after it leaves the fire.', sprite: 'cooked_ember_koi', category: 'food', food: { recipeId: 'ember_koi', heals: 200 } },
   { id: 'burnt_fish', name: 'Burnt Fish', description: 'Charred beyond saving. Inedible. Better luck next time.', sprite: 'burnt_fish', category: 'food' },
+];
+
+const TROPHIES: ItemDef[] = [
+  { id: 'captains_badge', name: "Captain's Badge", description: 'Taken from the Bandit Captain. The road is a little safer now.', sprite: 'trophy_badge', category: 'trophies' },
+  { id: 'mire_crown', name: 'Mire Crown', description: 'Slimy, heavy and absolutely not yours. Taken from The Mire King.', sprite: 'trophy_crown', category: 'trophies' },
+  { id: 'drake_scale', name: 'Drake Scale', description: 'Still warm. Shed by the Cinder Drake.', sprite: 'trophy_scale', category: 'trophies' },
 ];
 
 const ITEM_LIST: ItemDef[] = [
   ...GEAR_ITEMS,
   ...COOKED,
+  ...TROPHIES,
   // Special
   {
     id: 'lucky_coin',

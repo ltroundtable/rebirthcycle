@@ -2,6 +2,7 @@
 // Stats are first guesses; combat (Milestone 4) will use and balance them.
 
 import type { SpriteId } from '../../art/spriteData';
+import type { TrainedAttributeId } from './attributes';
 import type { Recipe } from './crafting';
 import { TIER_STATS } from './gathering';
 import type { GearSlot, ItemDef } from './items';
@@ -30,16 +31,19 @@ interface GearType {
   armor?: number;
   /** Which attributes the weapon will scale with in combat. */
   scales?: string;
+  scaleAttrs?: TrainedAttributeId[];
+  /** Attribute that must reach the metal's tier level to equip it. */
+  requires: TrainedAttributeId;
   blurb: string;
 }
 
 const GEAR_TYPES: GearType[] = [
-  { id: 'dagger', name: 'Dagger', slot: 'weapon', levelOffset: 0, ore: 1, logs: 1, damage: 3, speedMs: 1800, scales: 'Dexterity', blurb: 'Light and quick.' },
-  { id: 'helmet', name: 'Helmet', slot: 'helmet', levelOffset: 2, ore: 2, logs: 0, armor: 2, blurb: 'Keeps your head attached.' },
-  { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 5, ore: 2, logs: 0, armor: 2, blurb: 'Metal-capped and sturdy.' },
-  { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 8, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', blurb: 'A well-balanced blade.' },
-  { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 11, ore: 3, logs: 1, damage: 8, speedMs: 3200, scales: 'Strength and Constitution', blurb: 'Slow, heavy and crushing.' },
-  { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 14, ore: 4, logs: 0, armor: 5, blurb: 'Heavy plate for the chest.' },
+  { id: 'dagger', name: 'Dagger', slot: 'weapon', levelOffset: 0, ore: 1, logs: 1, damage: 3, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', blurb: 'Light and quick.' },
+  { id: 'helmet', name: 'Helmet', slot: 'helmet', levelOffset: 2, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Keeps your head attached.' },
+  { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 5, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Metal-capped and sturdy.' },
+  { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 8, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A well-balanced blade.' },
+  { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 11, ore: 3, logs: 1, damage: 8, speedMs: 3200, scales: 'Strength and Constitution', scaleAttrs: ['str', 'con'], requires: 'str', blurb: 'Slow, heavy and crushing.' },
+  { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 14, ore: 4, logs: 0, armor: 5, requires: 'con', blurb: 'Heavy plate for the chest.' },
 ];
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -68,6 +72,9 @@ METALS.forEach((metal, tier) => {
         speedMs: g.speedMs,
         armor: g.armor !== undefined ? round1(g.armor * power) : undefined,
         scales: g.scales,
+        scaleAttrs: g.scaleAttrs,
+        // Copper (tier level 1) has no real requirement; Iron needs 20, Cobalt 40, and so on.
+        requires: { attribute: g.requires, level: stats.level },
       },
     });
 

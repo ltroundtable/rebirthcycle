@@ -6,7 +6,8 @@ import { CRAFTING } from '../../game/data/crafting';
 import { GATHERING } from '../../game/data/gathering';
 import { LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
 import { isGatheringSkill, SKILL_IDS, SKILLS } from '../../game/data/skills';
-import { gearStats, itemView } from '../../game/itemInfo';
+import { heroStats } from '../../game/combat';
+import { itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
 import { gearLines } from './bank';
 import {
@@ -28,12 +29,8 @@ function equipmentSection(ctx: AppContext): HTMLElement {
 
   function render() {
     const eq = game.state.equipment;
-    let armor = 0;
-    for (const slot of GEAR_SLOTS) {
-      const key = eq[slot];
-      armor += (key ? gearStats(key)?.armor : 0) ?? 0;
-    }
-    const weapon = eq.weapon ? gearStats(eq.weapon) : null;
+    const hero = heroStats(game.state);
+    const r1 = (n: number) => Math.round(n * 10) / 10;
 
     const slots = GEAR_SLOTS.map((slot) => {
       const key = eq[slot];
@@ -52,7 +49,7 @@ function equipmentSection(ctx: AppContext): HTMLElement {
         { class: `gear-slot q-border-${view.quality}` },
         h('div', { class: 'gear-slot-label' }, SLOT_NAMES[slot]),
         h('div', { class: 'gear-item' }, sprite(view.sprite, 40), h('span', { class: `q-text-${view.quality}` }, view.name)),
-        ...gearLines(key),
+        ...gearLines(key, game),
         h(
           'button',
           {
@@ -74,9 +71,7 @@ function equipmentSection(ctx: AppContext): HTMLElement {
       h(
         'p',
         { class: 'hint' },
-        weapon
-          ? `Weapon damage ${weapon.damage} · attacks every ${fmtSeconds(weapon.speedMs ?? 0)} · total armor ${Math.round(armor * 10) / 10}. Combat arrives in Milestone 4.`
-          : `No weapon equipped · total armor ${Math.round(armor * 10) / 10}. Combat arrives in Milestone 4.`,
+        `In combat: ${hero.maxHp} max HP · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))} · armor ${r1(hero.armor)} (${Math.round(hero.damageReduction * 1000) / 10}% less damage taken) · ${Math.round(hero.critChance * 1000) / 10}% crit chance.`,
       ),
       h('div', { class: 'gear-grid' }, ...slots),
     );
@@ -139,7 +134,7 @@ export function heroView(ctx: AppContext): View {
           'Luck mastery counts every coin you have ever found on this save. It never goes down, survives rebirth, and has no cap. Each coin makes coins 0.001% more likely.',
         ),
         oddsText,
-        h('p', { class: 'attr-line muted' }, `In combat (Milestone 4): ${attr.combat}`),
+        h('p', { class: 'attr-line muted' }, `In combat: ${attr.combat}`),
       );
     }
 
@@ -166,7 +161,7 @@ export function heroView(ctx: AppContext): View {
       h('div', { class: 'attr-mastery' }, masteryText, masteryBar.el),
       h('p', { class: 'attr-line' }, h('strong', null, 'Trained by: '), trainedBy(id)),
       h('p', { class: 'attr-line muted' }, `Later: ${FUTURE_TRAINING[id]}`),
-      h('p', { class: 'attr-line muted' }, `In combat (Milestone 4): ${attr.combat}`),
+      h('p', { class: 'attr-line muted' }, `In combat: ${attr.combat}`),
     );
   });
 
@@ -185,7 +180,7 @@ export function heroView(ctx: AppContext): View {
       h(
         'p',
         { class: 'hint' },
-        'Attributes grow from everything your hero does. They power your hero in combat, which arrives in Milestone 4, and do not boost your skills. Attribute levels reset when you are reborn (except Luck), but attribute mastery never does: each mastery level gives +0.1% XP for that attribute.',
+        'Attributes grow from everything your hero does. They power your hero in the Fight tab and do not boost your skills. Attribute levels reset when you are reborn (except Luck), but attribute mastery never does: each mastery level gives +0.1% XP for that attribute.',
       ),
       h('div', { class: 'attr-grid' }, ...cards),
     ),

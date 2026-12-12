@@ -127,9 +127,11 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
           );
         } else {
           const burn = burnChance(game.level(skill), recipe.level);
+          const bonus = mastery.level * COOKING_HEAL_BONUS_PER_LEVEL;
+          const heals = output.food ? Math.round(output.food.heals * (1 + bonus) * 10) / 10 : 0;
           effect.replaceChildren(
             h('span', { class: 'burn' }, `Burn ${pct(burn)}`),
-            h('span', { class: 'heal' }, `Heals +${pct(mastery.level * COOKING_HEAL_BONUS_PER_LEVEL)}`),
+            h('span', { class: 'heal' }, `Heals ${heals} (+${pct(bonus)})`),
           );
         }
       }

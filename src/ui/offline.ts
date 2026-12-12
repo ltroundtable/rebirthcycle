@@ -1,6 +1,7 @@
 import { sprite } from '../art/sprites';
 import { describeMasteryKey } from '../game/actions';
 import { ATTRIBUTES } from '../game/data/attributes';
+import { ENEMIES } from '../game/data/combat';
 import { LUCKY_COIN_ID } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
 import { OFFLINE_CAP_HOURS, type OfflineReport } from '../game/game';
@@ -22,6 +23,11 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
         `${s.luckyCoins === 1 ? 'A Lucky Coin' : `${s.luckyCoins} Lucky Coins`}! Luck is now ${currentLuck}.`,
       ),
     );
+  }
+  for (const [id, n] of Object.entries(s.kills)) {
+    const enemy = ENEMIES[id];
+    if (!enemy) continue;
+    gains.push(h('li', { class: 'level-line' }, sprite(enemy.sprite, 24), `Defeated ${fmt(n)} × ${enemy.name}`));
   }
   for (const [key, qty] of Object.entries(s.items)) {
     const item = itemView(key);
