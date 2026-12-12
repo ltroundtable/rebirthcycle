@@ -4,10 +4,18 @@ export function fmt(n: number): string {
   return numberFormat.format(Math.floor(n));
 }
 
-/** 3000 → "3s", 2500 → "2.5s" */
+/** 3000 → "3s", 2500 → "2.5s", 2992.5 → "2.99s" */
 export function fmtSeconds(ms: number): string {
-  const s = ms / 1000;
-  return `${Number.isInteger(s) ? s : s.toFixed(1)}s`;
+  return `${Math.round(ms / 10) / 100}s`;
+}
+
+/** Time left on an action: "2.4s" under 10s, "12s" under a minute, then "1m 05s". */
+export function fmtCountdown(ms: number): string {
+  const tenths = Math.ceil(Math.max(0, ms) / 100) / 10;
+  if (tenths < 10) return `${tenths.toFixed(1)}s`;
+  const seconds = Math.ceil(tenths);
+  if (seconds < 60) return `${seconds}s`;
+  return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 }
 
 /** 7_980_000 → "2h 13m", 95_000 → "1m 35s" */

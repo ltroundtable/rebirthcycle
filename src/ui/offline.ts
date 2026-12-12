@@ -1,4 +1,5 @@
 import { sprite } from '../art/sprites';
+import { describeMasteryKey } from '../game/actions';
 import { ITEMS } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
 import { OFFLINE_CAP_HOURS, type OfflineReport } from '../game/game';
@@ -22,6 +23,11 @@ export function showOfflineReport(report: OfflineReport): void {
   for (const up of s.levelUps) {
     const def = SKILLS[up.skill];
     gains.push(h('li', { class: 'level-line' }, sprite(def.icon, 24), `${def.name} level ${up.from} → ${up.to}`));
+  }
+  for (const up of s.masteryUps) {
+    const target = describeMasteryKey(up.key);
+    if (!target) continue;
+    gains.push(h('li', { class: 'mastery-line' }, sprite(target.sprite, 24), `${target.name} mastery ${up.from} → ${up.to}`));
   }
 
   openModal(

@@ -40,7 +40,7 @@ export interface Bar {
   set(fraction: number): void;
 }
 
-export function bar(kind: 'action' | 'xp', extraClass = ''): Bar {
+export function bar(kind: 'action' | 'xp' | 'mastery', extraClass = ''): Bar {
   const fill = h('div', { class: 'bar-fill' });
   const el = h('div', { class: `bar bar-${kind}${extraClass ? ' ' + extraClass : ''}` }, fill);
   let last = -1;

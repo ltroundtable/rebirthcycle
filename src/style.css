@@ -12,6 +12,7 @@
   --good: #7ad37a;
   --warn: #f2c14e;
   --danger: #e5534b;
+  --mastery: #c39bff;
   --radius: 10px;
   --nav-height: 64px;
   color-scheme: dark;
@@ -233,11 +234,28 @@ h3 {
   gap: 5px;
 }
 
+.ca-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
 .ca-label {
+  min-width: 0;
   font-size: 14px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ca-timer {
+  flex: none;
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .current-action.idle .ca-label {
@@ -285,6 +303,14 @@ h3 {
 
 .bar-xp .bar-fill {
   background: var(--xp);
+}
+
+.bar-mastery {
+  height: 4px;
+}
+
+.bar-mastery .bar-fill {
+  background: var(--mastery);
 }
 
 /* ---------- Skill pages ---------- */
@@ -404,7 +430,21 @@ h3 {
   color: var(--muted);
 }
 
-.card .bar {
+.card-mastery {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.card-mastery-text {
+  font-size: 11px;
+  color: var(--mastery);
+  font-variant-numeric: tabular-nums;
+}
+
+.card > .bar-action {
   align-self: stretch;
   margin-top: 4px;
 }
@@ -640,6 +680,11 @@ textarea.code[hidden] {
   font-weight: 600;
 }
 
+.gain-list .mastery-line {
+  color: var(--mastery);
+  font-weight: 600;
+}
+
 /* ---------- Toasts ---------- */
 
 .toasts {
@@ -687,6 +732,11 @@ textarea.code[hidden] {
 
 .toast.warn {
   border-color: var(--warn);
+}
+
+.toast.mastery {
+  border-color: var(--mastery);
+  color: var(--mastery);
 }
 
 .toast.leaving {

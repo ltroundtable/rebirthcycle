@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1 · 2026-12-12 · No game code yet.
+**Status:** Draft v1.1 · 2026-12-12 · Milestone 1 is live, plus Mastery and an action timer (v0.2.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -115,6 +115,25 @@ Crafted gear rolls a quality, and each step up raises the item's stats:
 
 Dexterity raises the chance of a better quality, and Luck adds a small chance of a Masterwork.
 
+### Mastery
+*(Added 2026-12-12; built for Woodcutting in v0.2.0.)*
+
+- **Per action:** every action has its own Mastery level: each tree now, and later each ore, fish, recipe and so on.
+- **0 to 100:** Mastery starts at **0**, caps at **100**, and is shown as its own XP bar.
+- **Earning it:** doing an action earns Mastery XP for that action. You get 1 Mastery XP per second of the action's base time, so every action takes about the same real time to master.
+- **Bonus:** each Mastery level makes that action **0.25% faster**, so Mastery 100 is 25% faster.
+- **Never resets,** not even on rebirth.
+- **No "mastered" perk for now.**
+- **First-guess curve** (time spent doing that one action):
+
+| Mastery | Time |
+|---|---|
+| 1 | about 30 seconds |
+| 10 | about 10 minutes |
+| 25 | about 1 hour |
+| 50 | about 6 hours |
+| 100 | about 34 hours |
+
 ---
 
 ## 6. Combat
@@ -191,7 +210,7 @@ Dexterity raises the chance of a better quality, and Luck adds a small chance of
 | Skill levels | Lucky Coins (and the Luck they give) |
 | Attribute levels (STR, DEX, CON, INT, WIS) | Everything bought in the rebirth shop |
 | Items and gold | Achievements |
-| Map discoveries | |
+| Map discoveries | **Mastery** (every action's Mastery level) |
 
 ### Rebirth shop
 - **Open only during rebirth.** Saving coins up and cashing them in is the reason to be reborn.

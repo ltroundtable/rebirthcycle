@@ -25,7 +25,8 @@ export function advance(state: GameState, ms: number, summary: Summary): void {
       summary.stopped = info.blockedReason;
       return;
     }
-    const needed = info.durationMs - state.action.progressMs;
+    // Max(0) because a mastery level-up can make the action shorter than the progress already made.
+    const needed = Math.max(0, info.durationMs - state.action.progressMs);
     if (remaining < needed) {
       state.action.progressMs += remaining;
       return;

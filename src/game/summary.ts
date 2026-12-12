@@ -6,20 +6,28 @@ export interface LevelUp {
   to: number;
 }
 
+export interface MasteryUp {
+  /** Mastery key, e.g. "woodcutting:pine" */
+  key: string;
+  from: number;
+  to: number;
+}
+
 /** What happened during a stretch of simulated time. */
 export interface Summary {
   actions: number;
   items: Record<string, number>;
   xp: Partial<Record<SkillId, number>>;
   levelUps: LevelUp[];
+  masteryUps: MasteryUp[];
   /** Set when the current action had to stop, with the reason to show the player. */
   stopped: string | null;
 }
 
 export function emptySummary(): Summary {
-  return { actions: 0, items: {}, xp: {}, levelUps: [], stopped: null };
+  return { actions: 0, items: {}, xp: {}, levelUps: [], masteryUps: [], stopped: null };
 }
 
 export function hasNews(s: Summary): boolean {
-  return s.actions > 0 || s.levelUps.length > 0 || s.stopped !== null;
+  return s.actions > 0 || s.levelUps.length > 0 || s.masteryUps.length > 0 || s.stopped !== null;
 }

@@ -4,7 +4,9 @@ import type { Game, TickResult } from '../game/game';
 import { SKILLS } from '../game/data/skills';
 import { TREES } from '../game/data/woodcutting';
 import { hasNews, type Summary } from '../game/summary';
+import { describeMasteryKey } from '../game/actions';
 import { bar, h, setText } from './dom';
+import { fmtCountdown } from './format';
 import { showOfflineReport } from './offline';
 import { createToaster, type ToastKind } from './toast';
 import type { AppContext, TabId, View } from './types';
@@ -134,6 +136,10 @@ export class App implements AppContext {
         }
       }
     }
+    for (const up of summary.masteryUps) {
+      const target = describeMasteryKey(up.key);
+      if (target) this.toast(`${target.name} mastery ${up.to}`, 'mastery');
+    }
     if (summary.stopped) this.toast(summary.stopped, 'warn');
     if (summary.levelUps.length > 0) this.refresh();
     else this.view?.onSummary?.(summary);
@@ -143,6 +149,7 @@ export class App implements AppContext {
   private createActionBar() {
     const icon = h('span', { class: 'ca-icon' });
     const label = h('span', { class: 'ca-label' });
+    const timer = h('span', { class: 'ca-timer', 'aria-label': 'Time left' });
     const progress = bar('action', 'ca-bar');
     const stop = h(
       'button',
@@ -167,7 +174,7 @@ export class App implements AppContext {
         },
       },
       icon,
-      h('div', { class: 'ca-main' }, label, progress.el),
+      h('div', { class: 'ca-main' }, h('div', { class: 'ca-row' }, label, timer), progress.el),
       stop,
     );
 
@@ -184,6 +191,7 @@ export class App implements AppContext {
           setText(label, current ? current.info.label : 'Idle: tap a tree to start chopping');
         }
         progress.set(current ? current.action.progressMs / current.info.durationMs : 0);
+        setText(timer, current ? fmtCountdown(current.info.durationMs - current.action.progressMs) : '');
       },
     };
   }

@@ -1,6 +1,6 @@
 import { h } from './dom';
 
-export type ToastKind = 'info' | 'level' | 'warn' | 'good';
+export type ToastKind = 'info' | 'level' | 'warn' | 'good' | 'mastery';
 
 const MAX_VISIBLE = 4;
 

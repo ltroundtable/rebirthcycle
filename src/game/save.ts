@@ -1,3 +1,4 @@
+import { describeMasteryKey } from './actions';
 import { ITEMS } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
 import { newGame, SAVE_VERSION, type GameState } from './state';
@@ -90,6 +91,13 @@ function sanitize(raw: unknown, now: number): GameState {
   for (const id of SKILL_IDS) {
     const skill = skills[id];
     state.skills[id].xp = isObject(skill) ? nonNegative(skill.xp) : 0;
+  }
+
+  // Added in save v2; v1 saves simply have no mastery yet.
+  const mastery = isObject(raw.mastery) ? raw.mastery : {};
+  for (const [key, value] of Object.entries(mastery)) {
+    const xp = nonNegative(value);
+    if (xp > 0 && describeMasteryKey(key)) state.mastery[key] = xp;
   }
 
   const inventory = isObject(raw.inventory) ? raw.inventory : {};

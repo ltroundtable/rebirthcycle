@@ -1,7 +1,10 @@
 import { SKILL_IDS, type SkillId } from './data/skills';
 
-/** Bump when the save format changes, and add a migration in save.ts. */
-export const SAVE_VERSION = 1;
+/**
+ * Bump when the save format changes, and handle older versions in save.ts.
+ * v2: added `mastery`.
+ */
+export const SAVE_VERSION = 2;
 
 export interface ActiveAction {
   skill: SkillId;
@@ -18,6 +21,8 @@ export interface GameState {
   lastTick: number;
   lastSaved: number;
   skills: Record<SkillId, { xp: number }>;
+  /** Mastery XP per action, keyed "skill:target" (e.g. "woodcutting:pine"). Survives rebirth. */
+  mastery: Record<string, number>;
   inventory: Record<string, number>;
   action: ActiveAction | null;
   stats: { actionsCompleted: number };
@@ -30,6 +35,7 @@ export function newGame(now: number): GameState {
     lastTick: now,
     lastSaved: now,
     skills: Object.fromEntries(SKILL_IDS.map((id) => [id, { xp: 0 }])) as Record<SkillId, { xp: number }>,
+    mastery: {},
     inventory: {},
     action: null,
     stats: { actionsCompleted: 0 },
