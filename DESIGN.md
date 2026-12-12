@@ -1,0 +1,263 @@
+# Rebirth Cycle — Design Document
+
+**Status:** Draft v1 · 2026-12-12 · No game code yet.
+**Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
+
+---
+
+## 1. Overview
+
+**Pitch:** An idle RPG where your hero gathers, crafts, fights and explores. Once the first boss falls, you can choose to be reborn: you start over at level 1, but the Lucky Coins you've found come with you and buy permanent upgrades. Each new life gets further than the last.
+
+| | |
+|---|---|
+| **Genre** | Idle RPG: skill-based progress, one action at a time, progress continues while the game is closed |
+| **Inspiration** | Melvor Idle, for the *genre* only. The world, names, items, enemies and art are all original. |
+| **Setting** | Fantasy. World name and story to be decided later. |
+| **Platforms** | Web browser on phone and computer |
+| **Art** | Original 16×16 pixel art |
+
+---
+
+## 2. Core loop
+
+```
+Gather → Craft → Fight / Explore → (drops feed crafting) → … → beat the boss → Rebirth → stronger start
+```
+
+- Gathering provides raw materials.
+- Crafting turns them into gear, tools and food.
+- Gear and food let you fight stronger enemies and explore further.
+- Combat drops rare materials that only fighting provides, and the best gear needs them.
+
+---
+
+## 3. Idle rules
+
+- **One action at a time.** For example: chopping trees, *or* smithing, *or* fighting, *or* exploring.
+- **Offline progress.** When you reopen the game, it works out what the hero did while you were away, up to **12 hours**. Rebirth shop upgrades can raise this cap.
+- **Saving.** The game autosaves every few seconds. A save code you can export and import works as a backup and lets you move a save between devices.
+
+---
+
+## 4. Attributes
+
+Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute starts at **1**.
+
+| Attribute | Combat effects | Other effects |
+|---|---|---|
+| **Strength (STR)** | Heavy weapon damage, critical hit damage | Faster woodcutting, mining and smithing |
+| **Dexterity (DEX)** | Accuracy, attack speed, evasion, light weapon damage | Faster fishing, better crafted-item quality, fewer burnt meals, faster exploring |
+| **Constitution (CON)** | Max HP, damage reduction, how much food heals | Chance of double ore, resisting traps while exploring |
+| **Intelligence (INT)** | Attack spell damage, max mana | Stronger enchantments |
+| **Wisdom (WIS)** | Healing spell power, mana refill speed | Extra fish, spotting hidden spots while exploring |
+| **Luck (LCK)** | Critical hit chance | Item drops, rare finds, gems, treasure, Masterworks, hearty meals, rare encounters |
+
+### How attributes grow
+- **STR, DEX, CON, INT and WIS** each have their own level and XP bar. They are trained **only by doing things** (there are no free points to assign), and they level more slowly than skills.
+- **Luck is different.** Luck is never trained. See **§9 Lucky Coins**.
+- All attributes except Luck reset to 1 when you're reborn.
+
+### What trains each attribute
+
+| Activity | Main | Minor |
+|---|---|---|
+| Woodcutting | STR | CON |
+| Mining | STR | CON |
+| Fishing | DEX | WIS |
+| Smithing | STR | INT |
+| Cooking | CON | DEX |
+| Enchanting | INT | WIS |
+| Exploring | WIS | DEX |
+| Combat: heavy weapons | STR | |
+| Combat: light weapons | DEX | |
+| Combat: taking hits | CON | |
+| Combat: attack spells | INT | |
+| Combat: healing spells | WIS | |
+
+### Weapon scaling
+Each weapon type gets more from certain attributes:
+- **Swords and axes:** STR
+- **Daggers:** DEX
+- **Maces:** STR + CON
+- **Staves and wands:** INT
+
+### Build examples
+- **Warrior:** STR + CON
+- **Rogue:** DEX + LCK
+- **Battle mage:** INT + DEX
+- **Warrior-priest:** STR + WIS
+
+---
+
+## 5. Skills
+
+All skills level from **1 to 50** for now, and a new material tier unlocks every 10 levels.
+
+### Gathering
+| Skill | Produces |
+|---|---|
+| **Woodcutting** | Logs |
+| **Mining** | Ore, plus gems (a Luck bonus) |
+| **Fishing** | Raw fish, plus treasure catches (a Luck bonus) |
+
+### Crafting
+| Skill | Makes |
+|---|---|
+| **Smithing** | Ore + logs → weapons, armor, better tools |
+| **Cooking** | Raw fish → food that heals in combat and while exploring |
+| **Enchanting** | Magic weapons (staves, wands) and enchantments on gear, e.g. a Fine Iron Sword with +2 STR. *(Details to be worked out at the Magic milestone.)* |
+
+### Item quality
+Crafted gear rolls a quality, and each step up raises the item's stats:
+
+**Common → Fine → Superior → Masterwork**
+
+Dexterity raises the chance of a better quality, and Luck adds a small chance of a Masterwork.
+
+---
+
+## 6. Combat
+
+- **Fight tab:** Pick a combat area and an enemy, and the hero battles automatically.
+- **Combat stats** come from your attributes plus your gear.
+- **Gear slots:** weapon, helmet, body, boots.
+- **Food:** The hero eats automatically when HP gets low.
+- **Losing a fight:** The hero **retreats to camp and loses nothing**.
+- **Drops:** gold, materials, and rare materials that only come from combat.
+- There's no separate Combat level. Fighting trains attributes directly (see §4).
+
+---
+
+## 7. Magic (available from the start)
+
+- **Spell slots:** one **attack spell** and one **support spell**.
+- **Mana:** Spells cost mana, which refills over time.
+- **Attack spells** are powered by **Intelligence**.
+- **Healing spells** are powered by **Wisdom**. They cast automatically when HP falls below a level you set (for example "heal below 50%"), and they work for any build.
+- **Example spells (names are placeholders):**
+  - **Mend:** an instant heal.
+  - **Renewal:** a cheaper heal over several turns.
+  - **Ward:** a damage shield (later).
+- **Food and spells together:** Spells are free to cast but limited by mana. Food heals more per use but runs out. Long fights and exploration runs use both.
+
+---
+
+## 8. Exploration
+
+- **The action:** Exploring is an action like any other. Every few seconds the hero moves forward and an encounter happens.
+- **Fully automatic:** Encounters resolve on their own. There's no stance setting and nothing pauses for input, so exploring works offline too.
+- **Supplies:** HP carries over between encounters. The hero eats food or casts healing spells when HP gets low, and retreats to camp when out of both.
+- **Training:** Exploring trains WIS (main) and DEX (minor).
+- **Display:** A small pixel-art strip shows the hero walking through the area, with an event journal below it.
+
+### Area 1: Emberwood (placeholder name)
+| Encounter | Examples | Result |
+|---|---|---|
+| **Gathering spots** | Fallen oak, exposed ore vein, hidden pond | Materials and XP for the matching skill. Some rich spots only appear while exploring. |
+| **Enemies** | Forest wolves, bandits, a corrupted treant | Uses the combat system and gives normal drops |
+| **Random events** | Treasure cache, wayside shrine (temporary XP boost), trap (lose HP), wandering trader, a glint in the grass (small chance of a Lucky Coin) | Variety and surprises |
+| **Landmarks** | Old watchtower, hidden grove, the boss's lair | Raise the area's discovery %. At **100%**, the **Emberwood boss** unlocks. |
+
+- **Discoveries reset** when you're reborn: you re-explore the map each life.
+- **Your past life's grave:** an event that only appears after your first rebirth and returns a small part of what your previous life left behind.
+- **Balance:** Gathering or fighting directly is faster for training one specific skill. Exploring is the only source of exploration-only finds, events, landmarks and the boss.
+- **Lucky Coins:** Exploring has a higher chance of finding them than other actions.
+
+---
+
+## 9. Lucky Coins and Luck
+
+- **Lucky Coins** are an extremely rare item, and the game's **only rebirth currency**.
+- **Your Luck equals the coins you're holding.** Luck starts at 1, and each coin you hold adds +1.
+- **Spending coins lowers your Luck.** At every rebirth you choose between spending coins on permanent upgrades and holding them to keep your Luck high.
+- **Coins survive rebirth.**
+- **Luck does not raise the chance of finding coins**, which keeps it from snowballing.
+- **Drops are pure chance:** every action has a tiny chance to drop a coin, and Exploring has a higher one. There's no bad-luck protection.
+- **Guaranteed coins:**
+  - **Bosses:** one coin the **first time ever** you beat each boss.
+  - **Achievements:** coins paid **once per save** (see §11).
+  - **Quests:** later (see §14).
+
+---
+
+## 10. Rebirth
+
+- **Unlocks** the first time you beat the **Emberwood boss**. After that, it's always available and always **your choice**. There's no timer and no aging.
+- **Time to first rebirth** is however long it takes to beat the first boss. We'll tune this through playtesting.
+
+| You lose | You keep |
+|---|---|
+| Skill levels | Lucky Coins (and the Luck they give) |
+| Attribute levels (STR, DEX, CON, INT, WIS) | Everything bought in the rebirth shop |
+| Items and gold | Achievements |
+| Map discoveries | |
+
+### Rebirth shop
+- **Open only during rebirth.** Saving coins up and cashing them in is the reason to be reborn.
+- **Prices** are small numbers, roughly 1–10 coins, so every coin matters.
+- **Possible upgrades** (the full list comes later):
+  - Faster actions.
+  - More XP.
+  - More offline time.
+  - Better starting tools.
+  - An **heirloom slot** that keeps one item through rebirth.
+  - Permanent starting attribute bonuses.
+  - New skills and areas that unlock after several rebirths.
+
+---
+
+## 11. Achievements
+
+- One-time goals that pay **Lucky Coins once per save**.
+- **Examples:**
+  - Reach level 25 in any skill.
+  - Forge your first Masterwork.
+  - Discover every landmark in Emberwood.
+  - Be reborn for the first time.
+
+---
+
+## 12. Art and sound
+
+- **Pixel art:** original 16×16 sprites for items, enemies, the hero and skill icons, in a small fixed color palette and scaled up crisply. They're drawn in code, so any of them can be replaced with hand-made art later.
+- **Sound:** simple retro sound effects generated in the browser, with a mute button. These come at the Polish milestone.
+
+---
+
+## 13. Tech and platform
+
+- **Web game:** TypeScript + Vite. Menus are HTML/CSS, which keeps text crisp on a phone, and pixel sprites provide the art.
+- **Layout:** built for phones first, with a bottom tab bar on phones and a sidebar on computers.
+- **Saves:** stored in the browser on each device, with an export/import save code to move them between devices.
+- **Hosting:** GitHub. The setup details are proposed separately and need approval.
+
+---
+
+## 14. Build order
+
+You approve each milestone's plan before it's built, and get a playable test build after each one.
+
+1. **Skeleton:** project setup, layout for phone and computer, save/load, offline progress, Woodcutting end to end
+2. **Gathering:** Mining, Fishing, the bank, the attribute system, Lucky Coin drops
+3. **Crafting:** Smithing, Cooking, equipment, item quality
+4. **Combat:** the Fight tab, combat areas, enemies, food, drops, combat stats from attributes
+5. **Magic:** attack spells (INT), healing spells (WIS), mana, Enchanting
+6. **Exploration:** Emberwood, encounters, landmarks, the boss
+7. **Rebirth:** the rebirth shop, achievements, the past-life grave event
+8. **Polish:** balance, sound, visual polish
+
+**Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses.
+
+---
+
+## 15. To decide later
+
+These don't block early milestones and will be proposed when we reach them:
+
+- **Gear requirements:** do items need attribute levels (e.g. STR 10), skill tiers, or both?
+- **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds.
+- **The full rebirth shop list** and prices.
+- **Enchanting details:** recipes and what enchantments can do.
+- **Spell list:** names and effects.
+- **World name, story** and the real name for Emberwood.
