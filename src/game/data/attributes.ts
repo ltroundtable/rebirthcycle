@@ -26,9 +26,9 @@ export const TRAINED_ATTRIBUTE_IDS: TrainedAttributeId[] = ['str', 'dex', 'con',
 
 /** Training sources that don't exist yet, shown on the Hero screen. */
 export const FUTURE_TRAINING: Record<TrainedAttributeId, string> = {
-  str: 'Smithing, heavy weapons',
-  dex: 'Cooking, Exploring, light weapons',
-  con: 'Cooking, taking hits in combat',
-  int: 'Smithing, Enchanting, attack spells',
+  str: 'Heavy weapons in combat',
+  dex: 'Exploring, light weapons in combat',
+  con: 'Taking hits in combat',
+  int: 'Enchanting, attack spells',
   wis: 'Exploring, Enchanting, healing spells',
 };

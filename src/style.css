@@ -599,6 +599,189 @@ h3 {
   color: var(--muted);
 }
 
+/* ---------- Quality colors ---------- */
+
+:root {
+  --q-common: #b8b0c6;
+  --q-fine: #7ad37a;
+  --q-superior: #6cc4ff;
+  --q-masterwork: #ffcf6b;
+}
+
+.q-text-common { color: var(--text); }
+.q-text-fine { color: var(--q-fine); }
+.q-text-superior { color: var(--q-superior); }
+.q-text-masterwork { color: var(--q-masterwork); }
+
+.inv-slot.q-border-fine,
+.gear-slot.q-border-fine { border-color: color-mix(in srgb, var(--q-fine) 70%, transparent); }
+.inv-slot.q-border-superior,
+.gear-slot.q-border-superior { border-color: color-mix(in srgb, var(--q-superior) 70%, transparent); }
+.inv-slot.q-border-masterwork,
+.gear-slot.q-border-masterwork {
+  border-color: var(--q-masterwork);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--q-masterwork) 35%, transparent);
+}
+
+/* ---------- Crafting ---------- */
+
+.tier-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tier-tab {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tier-tab.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tier-tab.locked {
+  opacity: 0.6;
+}
+
+.tier-tab-level {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.recipe-inputs {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recipe-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.recipe-input .have {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.recipe-input.short {
+  color: var(--danger);
+}
+
+.recipe-effect {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-chip {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--well);
+  font-weight: 700;
+}
+
+.q-chip.q-common { color: var(--q-common); }
+.q-chip.q-fine { color: var(--q-fine); }
+.q-chip.q-superior { color: var(--q-superior); }
+.q-chip.q-masterwork { color: var(--q-masterwork); }
+
+.recipe-effect .burn {
+  color: var(--warn);
+}
+
+.recipe-effect .heal {
+  color: var(--good);
+}
+
+/* ---------- Equipment ---------- */
+
+.section-title {
+  margin: 18px 0 6px;
+  font-size: 16px;
+}
+
+.page-title + .section-title,
+.page-title + .equipment .section-title {
+  margin-top: 4px;
+}
+
+.gear-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.gear-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.gear-slot.empty {
+  border-style: dashed;
+}
+
+.gear-slot-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.gear-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.gear-empty {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.stat-line {
+  margin: 0;
+  font-size: 13px;
+}
+
+.btn.small {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.detail-actions {
+  margin-top: 8px;
+}
+
 /* ---------- Skills page ---------- */
 
 .back-link {
@@ -974,6 +1157,15 @@ textarea.code[hidden] {
 .gain-list .plus {
   color: var(--good);
   font-weight: 700;
+}
+
+.gain-list .minus {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.gain-list .used-line {
+  color: var(--muted);
 }
 
 .gain-list .level-line {

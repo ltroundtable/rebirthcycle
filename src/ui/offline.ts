@@ -1,9 +1,10 @@
 import { sprite } from '../art/sprites';
 import { describeMasteryKey } from '../game/actions';
 import { ATTRIBUTES } from '../game/data/attributes';
-import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
+import { LUCKY_COIN_ID } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
 import { OFFLINE_CAP_HOURS, type OfflineReport } from '../game/game';
+import { itemView } from '../game/itemInfo';
 import { h, type Child } from './dom';
 import { fmt, fmtDuration, lowerFirst } from './format';
 import { openModal } from './modal';
@@ -22,10 +23,23 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
       ),
     );
   }
-  for (const [id, qty] of Object.entries(s.items)) {
-    const item = ITEMS[id];
-    if (!item || id === LUCKY_COIN_ID) continue;
-    gains.push(h('li', null, sprite(item.sprite, 24), h('span', { class: 'plus' }, `+${fmt(qty)}`), item.name));
+  for (const [key, qty] of Object.entries(s.items)) {
+    const item = itemView(key);
+    if (!item || key === LUCKY_COIN_ID) continue;
+    gains.push(
+      h(
+        'li',
+        null,
+        sprite(item.sprite, 24),
+        h('span', { class: 'plus' }, `+${fmt(qty)}`),
+        h('span', { class: item.def.gear ? `q-text-${item.quality}` : '' }, item.name),
+      ),
+    );
+  }
+  for (const [key, qty] of Object.entries(s.consumed)) {
+    const item = itemView(key);
+    if (!item) continue;
+    gains.push(h('li', { class: 'used-line' }, sprite(item.sprite, 24), h('span', { class: 'minus' }, `−${fmt(qty)}`), `${item.name} used`));
   }
   for (const [skill, amount] of Object.entries(s.xp) as [SkillId, number][]) {
     const def = SKILLS[skill];

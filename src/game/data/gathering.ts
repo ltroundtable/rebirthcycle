@@ -1,6 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
-import type { SkillId } from './skills';
+import type { GatheringSkillId } from './skills';
 
 /** One thing you can gather: a tree, a rock, a fishing spot. */
 export interface GatherNode {
@@ -24,7 +24,7 @@ export interface RareFindTable {
 }
 
 export interface GatheringDef {
-  skill: SkillId;
+  skill: GatheringSkillId;
   /** Plural noun for the cards, e.g. "trees". */
   noun: string;
   nodes: GatherNode[];
@@ -37,7 +37,7 @@ export interface GatheringDef {
 
 // Tiers every 20 levels. All three skills share the same times and XP so they level
 // at the same pace. First-guess numbers for playtesting; tune after play.
-const TIER_STATS = [
+export const TIER_STATS = [
   { level: 1, durationMs: 3000, xp: 10 },
   { level: 20, durationMs: 4000, xp: 25 },
   { level: 40, durationMs: 5000, xp: 60 },
@@ -49,7 +49,7 @@ function tiers(defs: Omit<GatherNode, 'level' | 'durationMs' | 'xp'>[]): GatherN
   return defs.map((d, i) => ({ ...d, ...TIER_STATS[i] }));
 }
 
-export const GATHERING: Record<SkillId, GatheringDef> = {
+export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
   woodcutting: {
     skill: 'woodcutting',
     noun: 'trees',
@@ -112,7 +112,7 @@ export const GATHERING: Record<SkillId, GatheringDef> = {
   },
 };
 
-export function findNode(skill: SkillId, nodeId: string): GatherNode | undefined {
+export function findNode(skill: GatheringSkillId, nodeId: string): GatherNode | undefined {
   return GATHERING[skill].nodes.find((n) => n.id === nodeId);
 }
 

@@ -1,4 +1,5 @@
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
+import type { GearSlot } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
 
 /**
@@ -7,8 +8,11 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v3: skills go to level 100 on a new XP curve (old skill XP is converted).
  * v4: added `attributes`; Mining and Fishing.
  * v5: added `attributeMastery` and `stats.luckyCoinsFound`.
+ * v6: added `equipment`; inventory keys can carry a quality ("copper_sword@fine").
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
+
+export const GEAR_SLOTS: GearSlot[] = ['weapon', 'helmet', 'body', 'boots'];
 
 export interface ActiveAction {
   skill: SkillId;
@@ -31,7 +35,10 @@ export interface GameState {
   attributeMastery: Record<TrainedAttributeId, number>;
   /** Mastery XP per action, keyed "skill:target" (e.g. "woodcutting:pine"). Survives rebirth. */
   mastery: Record<string, number>;
+  /** Keyed by item key, which may include a quality ("copper_sword@fine"). */
   inventory: Record<string, number>;
+  /** Equipped item key per slot (the item is taken out of the inventory while equipped). */
+  equipment: Record<GearSlot, string | null>;
   action: ActiveAction | null;
   stats: {
     actionsCompleted: number;
@@ -54,6 +61,7 @@ export function newGame(now: number): GameState {
     attributeMastery: Object.fromEntries(TRAINED_ATTRIBUTE_IDS.map((id) => [id, 0])) as Record<TrainedAttributeId, number>,
     mastery: {},
     inventory: {},
+    equipment: { weapon: null, helmet: null, body: null, boots: null },
     action: null,
     stats: { actionsCompleted: 0, luckyCoinsFound: 0 },
   };

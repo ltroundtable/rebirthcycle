@@ -3,10 +3,12 @@ import { sprite } from '../art/sprites';
 import { describeMasteryKey } from '../game/actions';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
+import { CRAFTING } from '../game/data/crafting';
 import { GATHERING } from '../game/data/gathering';
 import { ITEMS } from '../game/data/items';
-import { SKILL_IDS, SKILLS, type SkillId } from '../game/data/skills';
+import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, isGatheringSkill, SKILL_IDS, SKILLS, type SkillId } from '../game/data/skills';
 import type { Game, TickResult } from '../game/game';
+import { itemView } from '../game/itemInfo';
 import { hasNews, type Summary } from '../game/summary';
 import { bar, h, setText } from './dom';
 import { fmtCountdown } from './format';
@@ -15,6 +17,7 @@ import { showOfflineReport } from './offline';
 import { createToaster, type ToastKind } from './toast';
 import type { AppContext, TabId, View } from './types';
 import { bankView } from './views/bank';
+import { craftingView } from './views/crafting';
 import { gatheringView } from './views/gathering';
 import { heroView } from './views/hero';
 import { settingsView } from './views/settings';
@@ -27,7 +30,7 @@ function isSkill(tab: string): tab is SkillId {
 }
 
 function makeView(ctx: AppContext, tab: TabId): View {
-  if (isSkill(tab)) return gatheringView(ctx, tab);
+  if (isSkill(tab)) return isGatheringSkill(tab) ? gatheringView(ctx, tab) : craftingView(ctx, tab);
   switch (tab) {
     case 'bank':
       return bankView(ctx);
@@ -99,16 +102,20 @@ export class App implements AppContext {
       btn: addButton('Skills', 'icon_book', 'skills', (t) => t === 'skills' || isSkill(t), 'phone-only', h('span', { class: 'work-dot' })),
       isWorking: (skill) => skill !== null,
     });
-    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Skills'));
-    for (const id of SKILL_IDS) {
-      const badge = h('span', { class: 'badge' });
-      this.levelBadges.set(id, badge);
-      const end = h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Working on this now' }), badge);
-      this.workIndicators.push({
-        btn: addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', end),
-        isWorking: (skill) => skill === id,
-      });
-    }
+    const addSkillButtons = (title: string, ids: SkillId[]) => {
+      nav.append(h('div', { class: 'nav-section desktop-only' }, title));
+      for (const id of ids) {
+        const badge = h('span', { class: 'badge' });
+        this.levelBadges.set(id, badge);
+        const end = h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Working on this now' }), badge);
+        this.workIndicators.push({
+          btn: addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', end),
+          isWorking: (skill) => skill === id,
+        });
+      }
+    };
+    addSkillButtons('Gathering', GATHERING_SKILL_IDS);
+    addSkillButtons('Crafting', CRAFTING_SKILL_IDS);
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Character'));
     addButton('Bank', 'icon_chest', 'bank', (t) => t === 'bank');
     addButton('Hero', 'icon_helmet', 'hero', (t) => t === 'hero');
@@ -178,9 +185,16 @@ export class App implements AppContext {
   private handleSummary(summary: Summary): void {
     for (const up of summary.levelUps) {
       this.toast(`${SKILLS[up.skill].name} level ${up.to}!`, 'level');
-      for (const node of GATHERING[up.skill].nodes) {
-        if (node.level > up.from && node.level <= up.to) this.toast(`Unlocked: ${node.name}`, 'good');
+      const unlocks = isGatheringSkill(up.skill)
+        ? GATHERING[up.skill].nodes.map((n) => ({ level: n.level, name: n.name }))
+        : CRAFTING[up.skill].recipes.map((r) => ({ level: r.level, name: ITEMS[r.outputId]?.name ?? r.name }));
+      for (const u of unlocks) {
+        if (u.level > up.from && u.level <= up.to) this.toast(`Unlocked: ${u.name}`, 'good');
       }
+    }
+    for (const key of summary.notableCrafts) {
+      const made = itemView(key);
+      if (made) this.toast(`${made.name}!`, made.quality === 'masterwork' ? 'level' : 'good');
     }
     for (const up of summary.masteryUps) {
       const target = describeMasteryKey(up.key);

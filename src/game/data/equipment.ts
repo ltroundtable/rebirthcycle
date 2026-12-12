@@ -1,0 +1,87 @@
+// Smithed gear: 5 metals x 6 gear types. Builds both the items and their Smithing recipes.
+// Stats are first guesses; combat (Milestone 4) will use and balance them.
+
+import type { SpriteId } from '../../art/spriteData';
+import type { Recipe } from './crafting';
+import { TIER_STATS } from './gathering';
+import type { GearSlot, ItemDef } from './items';
+
+export const METALS = [
+  { id: 'copper', name: 'Copper', oreId: 'copper_ore', logId: 'pine_log' },
+  { id: 'iron', name: 'Iron', oreId: 'iron_ore', logId: 'birch_log' },
+  { id: 'cobalt', name: 'Cobalt', oreId: 'cobalt_ore', logId: 'oak_log' },
+  { id: 'moonsilver', name: 'Moonsilver', oreId: 'moonsilver_ore', logId: 'ashwood_log' },
+  { id: 'emberite', name: 'Emberite', oreId: 'emberite_ore', logId: 'ironbark_log' },
+];
+
+/** Damage/armor multiplier per metal tier. */
+const TIER_POWER = [1, 2, 3.5, 5.5, 8];
+
+interface GearType {
+  id: string;
+  name: string;
+  slot: GearSlot;
+  /** Levels after the metal's tier level that this recipe unlocks. */
+  levelOffset: number;
+  ore: number;
+  logs: number;
+  damage?: number;
+  speedMs?: number;
+  armor?: number;
+  /** Which attributes the weapon will scale with in combat. */
+  scales?: string;
+  blurb: string;
+}
+
+const GEAR_TYPES: GearType[] = [
+  { id: 'dagger', name: 'Dagger', slot: 'weapon', levelOffset: 0, ore: 1, logs: 1, damage: 3, speedMs: 1800, scales: 'Dexterity', blurb: 'Light and quick.' },
+  { id: 'helmet', name: 'Helmet', slot: 'helmet', levelOffset: 2, ore: 2, logs: 0, armor: 2, blurb: 'Keeps your head attached.' },
+  { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 5, ore: 2, logs: 0, armor: 2, blurb: 'Metal-capped and sturdy.' },
+  { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 8, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', blurb: 'A well-balanced blade.' },
+  { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 11, ore: 3, logs: 1, damage: 8, speedMs: 3200, scales: 'Strength and Constitution', blurb: 'Slow, heavy and crushing.' },
+  { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 14, ore: 4, logs: 0, armor: 5, blurb: 'Heavy plate for the chest.' },
+];
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export const GEAR_ITEMS: ItemDef[] = [];
+export const SMITHING_RECIPES: Recipe[] = [];
+
+METALS.forEach((metal, tier) => {
+  const stats = TIER_STATS[tier];
+  const power = TIER_POWER[tier];
+  for (const g of GEAR_TYPES) {
+    const id = `${metal.id}_${g.id}`;
+    const sprite = `${g.id}_${metal.id}` as SpriteId;
+    const name = `${metal.name} ${g.name}`;
+    const materials = g.ore + g.logs;
+
+    GEAR_ITEMS.push({
+      id,
+      name,
+      description: g.blurb,
+      sprite,
+      category: g.slot === 'weapon' ? 'weapons' : 'armor',
+      gear: {
+        slot: g.slot,
+        damage: g.damage !== undefined ? round1(g.damage * power) : undefined,
+        speedMs: g.speedMs,
+        armor: g.armor !== undefined ? round1(g.armor * power) : undefined,
+        scales: g.scales,
+      },
+    });
+
+    SMITHING_RECIPES.push({
+      id,
+      name,
+      level: stats.level + g.levelOffset,
+      // Bigger items take a bit longer; XP is about 3/4 of what gathering the materials gave.
+      durationMs: Math.round(stats.durationMs * (0.5 + 0.25 * materials)),
+      xp: Math.round(stats.xp * materials * 0.75),
+      inputs: [{ itemId: metal.oreId, qty: g.ore }, ...(g.logs ? [{ itemId: metal.logId, qty: g.logs }] : [])],
+      outputId: id,
+      sprite,
+      group: metal.name,
+    });
+  }
+});

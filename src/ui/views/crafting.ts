@@ -1,0 +1,177 @@
+import { sprite } from '../../art/sprites';
+import { ATTRIBUTES } from '../../game/data/attributes';
+import { burnChance, COOKING_HEAL_BONUS_PER_LEVEL, CRAFTING, type Recipe } from '../../game/data/crafting';
+import { ITEMS } from '../../game/data/items';
+import type { CraftingSkillId } from '../../game/data/skills';
+import { MAX_MASTERY, masteryKey, masteryProgress } from '../../game/mastery';
+import { QUALITIES, QUALITY_INFO, qualityOdds } from '../../game/quality';
+import { bar, h, setText } from '../dom';
+import { fmt, fmtSeconds } from '../format';
+import type { AppContext, View } from '../types';
+import { skillHeader } from './skillHeader';
+
+/** Remembers which metal tab was open per skill while the page is rebuilt. */
+const selectedGroup: Partial<Record<CraftingSkillId, string>> = {};
+
+function attributeName(id: string): string {
+  return ATTRIBUTES.find((a) => a.id === id)?.name ?? id;
+}
+
+const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
+
+/** A crafting skill page (Smithing, Cooking): one card per recipe, optionally split into tabs. */
+export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
+  const { game } = ctx;
+  const def = CRAFTING[skill];
+  const header = skillHeader(game, skill);
+  const level = game.level(skill);
+
+  // Tabs (e.g. metals for Smithing). Default to the highest tab you can use.
+  const groups = [...new Set(def.recipes.map((r) => r.group).filter((g): g is string => g !== null))];
+  if (groups.length && !selectedGroup[skill]) {
+    selectedGroup[skill] = [...groups].reverse().find((g) => def.recipes.some((r) => r.group === g && r.level <= level)) ?? groups[0];
+  }
+
+  const tabs = h('div', { class: 'tier-tabs' });
+  const grid = h('div', { class: 'card-grid' });
+  let cards: { recipe: Recipe; update: (active: number | null) => void }[] = [];
+
+  function renderTabs() {
+    tabs.replaceChildren(
+      ...groups.map((g) => {
+        const first = def.recipes.find((r) => r.group === g);
+        const locked = first ? first.level > level : false;
+        return h(
+          'button',
+          {
+            type: 'button',
+            class: `tier-tab${g === selectedGroup[skill] ? ' active' : ''}${locked ? ' locked' : ''}`,
+            onClick: () => {
+              selectedGroup[skill] = g;
+              renderTabs();
+              renderCards();
+            },
+          },
+          g,
+          first ? h('span', { class: 'tier-tab-level' }, `Lv ${first.level}`) : null,
+        );
+      }),
+    );
+  }
+
+  function makeCard(recipe: Recipe) {
+    const unlocked = level >= recipe.level;
+    const key = masteryKey(skill, recipe.id);
+    const output = ITEMS[recipe.outputId];
+    const meta = unlocked
+      ? h('div', { class: 'card-meta' }, `${fmtSeconds(recipe.durationMs)} · ${recipe.xp} XP`)
+      : h('div', { class: 'card-meta lock' }, `Requires level ${recipe.level}`);
+
+    const inputRows = recipe.inputs.map((input) => {
+      const item = ITEMS[input.itemId];
+      const have = h('span', { class: 'have' });
+      const row = h('div', { class: 'recipe-input' }, sprite(item.sprite, 16), `${input.qty}× ${item.name}`, have);
+      return { input, row, have };
+    });
+
+    const effect = h('div', { class: 'recipe-effect' });
+    const masteryText = h('span', { class: 'card-mastery-text' });
+    const masteryBar = bar('mastery');
+    const progress = bar('action');
+
+    const card = h(
+      'button',
+      {
+        type: 'button',
+        class: `card${unlocked ? '' : ' locked'}`,
+        'aria-label': unlocked ? output.name : `${output.name}, requires level ${recipe.level}`,
+        onClick: () => {
+          if (!unlocked) {
+            ctx.toast(`Reach level ${recipe.level} to unlock ${output.name}.`, 'warn');
+            return;
+          }
+          const current = game.state.action;
+          if (current?.skill === skill && current.target === recipe.id) {
+            game.stopAction();
+            return;
+          }
+          const error = game.startAction(skill, recipe.id);
+          if (error) ctx.toast(error, 'warn');
+        },
+      },
+      h('div', { class: 'card-art' }, sprite(recipe.sprite, 64)),
+      h('div', { class: 'card-title' }, output.name),
+      meta,
+      h('div', { class: 'recipe-inputs' }, ...inputRows.map((r) => r.row)),
+      effect,
+      h('div', { class: 'card-mastery' }, masteryText, masteryBar.el),
+      progress.el,
+    );
+
+    let shownMastery = -1;
+    function update(active: number | null) {
+      for (const { input, row, have } of inputRows) {
+        const owned = game.state.inventory[input.itemId] ?? 0;
+        setText(have, `(${fmt(owned)})`);
+        row.classList.toggle('short', owned < input.qty);
+      }
+      const mastery = masteryProgress(game.state.mastery[key] ?? 0);
+      masteryBar.set(mastery.fraction);
+      if (mastery.level !== shownMastery) {
+        shownMastery = mastery.level;
+        setText(masteryText, `Mastery ${mastery.level} / ${MAX_MASTERY}`);
+        if (def.masteryEffect === 'quality') {
+          const odds = qualityOdds(mastery.level);
+          effect.replaceChildren(
+            ...QUALITIES.map((q) => h('span', { class: `q-chip q-${q}`, title: QUALITY_INFO[q].name }, pct(odds[q]))),
+          );
+        } else {
+          const burn = burnChance(game.level(skill), recipe.level);
+          effect.replaceChildren(
+            h('span', { class: 'burn' }, `Burn ${pct(burn)}`),
+            h('span', { class: 'heal' }, `Heals +${pct(mastery.level * COOKING_HEAL_BONUS_PER_LEVEL)}`),
+          );
+        }
+      }
+      card.classList.toggle('active', active !== null);
+      progress.set(active ?? 0);
+    }
+    return { recipe, card, update };
+  }
+
+  function renderCards() {
+    const list = groups.length ? def.recipes.filter((r) => r.group === selectedGroup[skill]) : def.recipes;
+    const made = list.map(makeCard);
+    cards = made;
+    grid.replaceChildren(...made.map((c) => c.card));
+    update();
+  }
+
+  const hint =
+    def.masteryEffect === 'quality'
+      ? `Tap a recipe to start, and tap it again to stop. It uses materials from your Bank and stops when you run out. Each item rolls a quality: ${QUALITIES.map((q) => QUALITY_INFO[q].name).join(', ')}. A recipe's mastery raises the odds of better quality. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
+      : `Tap a recipe to start, and tap it again to stop. It uses fish from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
+
+  const el = h(
+    'section',
+    { class: 'page' },
+    h('button', { type: 'button', class: 'back-link phone-only', onClick: () => ctx.navigate('skills') }, '← All skills'),
+    header.el,
+    h('p', { class: 'hint' }, hint),
+    groups.length ? tabs : null,
+    grid,
+  );
+
+  function update() {
+    header.update();
+    const current = game.currentAction();
+    for (const c of cards) {
+      const active = current?.action.skill === skill && current.action.target === c.recipe.id;
+      c.update(active ? current.action.progressMs / current.info.durationMs : null);
+    }
+  }
+
+  renderTabs();
+  renderCards();
+  return { el, update };
+}

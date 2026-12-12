@@ -1,6 +1,8 @@
 import { describeAction, type ActionInfo } from './actions';
 import type { SkillId } from './data/skills';
+import type { GearSlot } from './data/items';
 import { advance } from './engine';
+import { itemView } from './itemInfo';
 import { decodeSave, encodeSave, loadFromStorage, writeToStorage } from './save';
 import { newGame, type ActiveAction, type GameState } from './state';
 import { emptySummary, type Summary } from './summary';
@@ -90,6 +92,29 @@ export class Game {
 
   stopAction(): void {
     this.state.action = null;
+    this.save();
+  }
+
+  /** Equips an item from the inventory, putting any item already in that slot back. Returns an error or null. */
+  equip(key: string): string | null {
+    const gear = itemView(key)?.def.gear;
+    if (!gear) return "That can't be equipped.";
+    if ((this.state.inventory[key] ?? 0) < 1) return "You don't have that item.";
+    const inv = this.state.inventory;
+    inv[key] -= 1;
+    if (inv[key] <= 0) delete inv[key];
+    const previous = this.state.equipment[gear.slot];
+    if (previous) inv[previous] = (inv[previous] ?? 0) + 1;
+    this.state.equipment[gear.slot] = key;
+    this.save();
+    return null;
+  }
+
+  unequip(slot: GearSlot): void {
+    const key = this.state.equipment[slot];
+    if (!key) return;
+    this.state.inventory[key] = (this.state.inventory[key] ?? 0) + 1;
+    this.state.equipment[slot] = null;
     this.save();
   }
 

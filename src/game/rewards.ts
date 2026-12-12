@@ -11,6 +11,13 @@ export function addItem(state: GameState, itemId: string, qty: number, summary: 
   summary.items[itemId] = (summary.items[itemId] ?? 0) + qty;
 }
 
+export function removeItem(state: GameState, itemKey: string, qty: number, summary: Summary): void {
+  const left = (state.inventory[itemKey] ?? 0) - qty;
+  if (left > 0) state.inventory[itemKey] = left;
+  else delete state.inventory[itemKey];
+  summary.consumed[itemKey] = (summary.consumed[itemKey] ?? 0) + qty;
+}
+
 export function addXp(state: GameState, skill: SkillId, amount: number, summary: Summary): void {
   const before = levelForXp(state.skills[skill].xp);
   state.skills[skill].xp += amount;

@@ -2,7 +2,7 @@ import { sprite } from '../../art/sprites';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { GATHERING } from '../../game/data/gathering';
 import { ITEMS } from '../../game/data/items';
-import type { SkillId } from '../../game/data/skills';
+import type { GatheringSkillId } from '../../game/data/skills';
 import { OFFLINE_CAP_HOURS } from '../../game/game';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
 import { bar, h, setText } from '../dom';
@@ -15,7 +15,7 @@ function attributeName(id: string): string {
 }
 
 /** A gathering skill page (Woodcutting, Mining, Fishing): one card per tree/rock/spot. */
-export function gatheringView(ctx: AppContext, skill: SkillId): View {
+export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
   const { game } = ctx;
   const def = GATHERING[skill];
   const header = skillHeader(game, skill);

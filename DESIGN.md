@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.4 · 2026-12-12 · Milestones 1 and 2 are live, plus attribute mastery and themes (v0.5.0).
+**Status:** Draft v1.5 · 2026-12-12 · Milestones 1–3 are live (v0.6.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -123,18 +123,75 @@ All skills level from **1 to 100**, and a new material tier unlocks every **20 l
   - These chances are flat, and attributes don't change them.
 
 ### Crafting
-| Skill | Makes |
-|---|---|
-| **Smithing** | Ore + logs → weapons, armor, better tools |
-| **Cooking** | Raw fish → food that heals in combat and while exploring |
-| **Enchanting** | Magic weapons (staves, wands) and enchantments on gear, e.g. a Fine Iron Sword with +2 STR. *(Details to be worked out at the Magic milestone.)* |
+*(Smithing and Cooking built in v0.6.0, Milestone 3.)*
+
+| Skill | Makes | Trains |
+|---|---|---|
+| **Smithing** | Ore + logs → weapons and armor | STR / INT |
+| **Cooking** | Raw fish → cooked food that heals in combat and while exploring | CON / DEX |
+| **Enchanting** | Magic weapons (staves, wands) and enchantments on gear, e.g. a Fine Iron Sword with +2 STR. *(Details to be worked out at the Magic milestone.)* | INT / WIS |
+
+**Crafting rules:**
+- Crafting uses materials from the Bank and stops with a message when you run out, offline too.
+- **Recipe mastery does not make crafting faster.** It improves the result instead (see below).
+- **Tools** (better axes and pickaxes) come **later**.
+
+**Smithing:**
+- **One step:** ore and logs go straight into an item, with no smelting.
+- **Each metal uses its matching log:**
+
+| Level | Metal | Log |
+|---|---|---|
+| 1 | Copper | Pine |
+| 20 | Iron | Birch |
+| 40 | Cobalt | Oak |
+| 60 | Moonsilver | Ashwood |
+| 80 | Emberite | Ironbark |
+
+- **Six items per metal,** unlocking a few levels apart (+0, +2, +5, +8, +11, +14 levels after the metal's tier):
+
+| Item | Materials | First-guess stats (Copper) |
+|---|---|---|
+| Dagger | 1 ore + 1 log | 3 damage, attacks every 1.8s, scales with DEX |
+| Helmet | 2 ore | 2 armor |
+| Boots | 2 ore | 2 armor |
+| Sword | 2 ore + 1 log | 5 damage, every 2.4s, scales with STR |
+| Mace | 3 ore + 1 log | 8 damage, every 3.2s, scales with STR + CON |
+| Chestplate | 4 ore | 5 armor |
+
+- **Higher metals:** damage and armor are multiplied by ×2 (Iron), ×3.5 (Cobalt), ×5.5 (Moonsilver) and ×8 (Emberite).
+- **Time and XP:** smithing gives about ¾ of the XP that gathering its materials gave. Bigger items take a little longer.
+
+**Cooking:**
+- Each fish tier has one recipe: 1 raw fish → 1 cooked fish, with the same time and XP as catching it.
+- **Burning:** a fresh recipe burns **40%** of the time (no Cooking XP, and it makes Burnt Fish). The chance drops 2% per level above the recipe, reaching **0% after 20 levels**.
+- **Cooking mastery** makes that food **heal 0.2% more per level** (+20% at mastery 100). The heal amounts themselves get set in Milestone 4.
 
 ### Item quality
-Crafted gear rolls a quality, and each step up raises the item's stats:
+Smithed gear rolls a quality, and each step up raises the item's damage or armor:
 
-**Common → Fine → Superior → Masterwork**
+| Quality | Stats |
+|---|---|
+| Common | ×1 |
+| Fine | ×1.15 |
+| Superior | ×1.3 |
+| Masterwork | ×1.5 |
 
-*How quality is rolled is to be decided in Milestone 3.* The original plan was that Dexterity and Luck raise the odds, but attributes no longer boost skills.
+- **The recipe's mastery raises the odds** (decided 2026-12-12):
+
+| Mastery | Common | Fine | Superior | Masterwork |
+|---|---|---|---|---|
+| 0 | 90% | 9% | 1% | 0% |
+| 100 | 30% | 40% | 20% | 10% |
+
+  Odds change smoothly in between.
+- **Bank:** each quality is its own stack, shown with a colored border: grey, green, blue or gold.
+
+### Equipment
+*(Built in v0.6.0.)*
+- **Four slots** on the Hero screen: weapon, helmet, chestplate and boots.
+- **Equipping:** equip from the Bank, and unequip on the Hero screen. An equipped item leaves the Bank while it's worn.
+- **Gear requirements** (for example, Iron gear needing STR 20) will be **decided in Milestone 4** with combat.
 
 ### Mastery
 *(Added 2026-12-12; built for Woodcutting in v0.2.0.)*
@@ -142,7 +199,10 @@ Crafted gear rolls a quality, and each step up raises the item's stats:
 - **Per action:** every action has its own Mastery level: each tree now, and later each ore, fish, recipe and so on.
 - **0 to 100:** Mastery starts at **0**, caps at **100**, and is shown as its own XP bar.
 - **Earning it:** doing an action earns Mastery XP for that action. You get 1 Mastery XP per second of the action's base time, so every action takes about the same real time to master.
-- **Bonus:** each Mastery level makes that action **0.25% faster**, so Mastery 100 is 25% faster.
+- **Bonus:** depends on the skill:
+  - **Gathering:** each Mastery level makes that action **0.25% faster**, so Mastery 100 is 25% faster.
+  - **Smithing:** better quality odds instead of speed (see Item quality).
+  - **Cooking:** that food heals **0.2% more per level** instead of speed (+20% at 100).
 - **Never resets,** not even on rebirth.
 - **No "mastered" perk for now.**
 - **First-guess curve** (time spent doing that one action):
@@ -289,7 +349,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 
 1. ✅ **Skeleton:** project setup, layout for phone and computer, save/load, offline progress, Woodcutting end to end
 2. ✅ **Gathering:** Mining, Fishing, the Bank, the attribute system (Hero screen), Lucky Coin drops, gem and treasure collectibles
-3. **Crafting:** Smithing, Cooking, equipment, item quality
+3. ✅ **Crafting:** Smithing, Cooking, equipment, item quality (mastery-driven), burnt food
 4. **Combat:** the Fight tab, combat areas, enemies, food, drops, combat stats from attributes
 5. **Magic:** attack spells (INT), healing spells (WIS), mana, Enchanting
 6. **Exploration:** Emberwood, encounters, landmarks, the boss
@@ -304,7 +364,8 @@ You approve each milestone's plan before it's built, and get a playable test bui
 
 These don't block early milestones and will be proposed when we reach them:
 
-- **Gear requirements:** do items need attribute levels (e.g. STR 10), skill tiers, or both?
+- **Gear requirements** (decide in Milestone 4): do items need attribute levels (e.g. STR 10), skill tiers, or both?
+- **Tools:** better axes and pickaxes for gathering, added in a later milestone.
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds.
 - **The full rebirth shop list** and prices.
 - **Enchanting details:** recipes and what enchantments can do.

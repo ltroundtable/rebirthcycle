@@ -1,6 +1,18 @@
 import type { SpriteId } from '../../art/spriteData';
+import { GEAR_ITEMS } from './equipment';
 
-export type ItemCategory = 'logs' | 'ores' | 'fish' | 'gems' | 'treasure' | 'special';
+export type ItemCategory = 'weapons' | 'armor' | 'food' | 'logs' | 'ores' | 'fish' | 'gems' | 'treasure' | 'special';
+
+export type GearSlot = 'weapon' | 'helmet' | 'body' | 'boots';
+
+export interface GearInfo {
+  slot: GearSlot;
+  damage?: number;
+  /** Time between attacks. */
+  speedMs?: number;
+  armor?: number;
+  scales?: string;
+}
 
 export interface ItemDef {
   id: string;
@@ -8,9 +20,16 @@ export interface ItemDef {
   description: string;
   sprite: SpriteId;
   category: ItemCategory;
+  /** Equippable gear (rolls a quality when smithed). */
+  gear?: GearInfo;
+  /** Cooked food: the Cooking recipe whose mastery boosts its healing. */
+  food?: { recipeId: string };
 }
 
 export const CATEGORY_NAMES: Record<ItemCategory, string> = {
+  weapons: 'Weapons',
+  armor: 'Armor',
+  food: 'Food',
   logs: 'Logs',
   ores: 'Ores',
   fish: 'Fish',
@@ -19,9 +38,20 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   special: 'Special',
 };
 
-export const CATEGORY_ORDER: ItemCategory[] = ['special', 'logs', 'ores', 'fish', 'gems', 'treasure'];
+export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'food', 'logs', 'ores', 'fish', 'gems', 'treasure'];
+
+const COOKED: ItemDef[] = [
+  { id: 'cooked_shiner', name: 'Cooked Shiner', description: 'Crispy and small. A quick bite between fights.', sprite: 'cooked_shiner', category: 'food', food: { recipeId: 'shiner' } },
+  { id: 'cooked_trout', name: 'Cooked Trout', description: 'Flaky and filling.', sprite: 'cooked_trout', category: 'food', food: { recipeId: 'trout' } },
+  { id: 'cooked_pike', name: 'Cooked Pike', description: 'Rich, firm meat. Mind the bones.', sprite: 'cooked_pike', category: 'food', food: { recipeId: 'pike' } },
+  { id: 'cooked_glass_eel', name: 'Cooked Glass Eel', description: 'Turns golden when cooked. Surprisingly hearty.', sprite: 'cooked_glass_eel', category: 'food', food: { recipeId: 'glass_eel' } },
+  { id: 'cooked_ember_koi', name: 'Cooked Ember Koi', description: 'Still warm long after it leaves the fire.', sprite: 'cooked_ember_koi', category: 'food', food: { recipeId: 'ember_koi' } },
+  { id: 'burnt_fish', name: 'Burnt Fish', description: 'Charred beyond saving. Inedible. Better luck next time.', sprite: 'burnt_fish', category: 'food' },
+];
 
 const ITEM_LIST: ItemDef[] = [
+  ...GEAR_ITEMS,
+  ...COOKED,
   // Special
   {
     id: 'lucky_coin',

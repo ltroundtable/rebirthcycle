@@ -1,8 +1,9 @@
 import { describeMasteryKey } from './actions';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
-import { ITEMS, LUCKY_COIN_ID } from './data/items';
+import { LUCKY_COIN_ID } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
-import { newGame, SAVE_VERSION, type GameState } from './state';
+import { itemView } from './itemInfo';
+import { GEAR_SLOTS, newGame, SAVE_VERSION, type GameState } from './state';
 import { xpForLevel } from './xp';
 
 const STORAGE_KEY = 'rebirthcycle.save';
@@ -150,10 +151,18 @@ function sanitize(raw: unknown, now: number): GameState {
     if (xp > 0 && describeMasteryKey(key)) state.mastery[key] = xp;
   }
 
+  // Keys may carry a quality since v6 ("copper_sword@fine"); unknown items are dropped.
   const inventory = isObject(raw.inventory) ? raw.inventory : {};
-  for (const id of Object.keys(ITEMS)) {
-    const qty = Math.floor(nonNegative(inventory[id]));
-    if (qty > 0) state.inventory[id] = qty;
+  for (const [key, value] of Object.entries(inventory)) {
+    const qty = Math.floor(nonNegative(value));
+    if (qty > 0 && itemView(key)) state.inventory[key] = qty;
+  }
+
+  // Added in save v6. An equipped item must exist and fit its slot.
+  const equipment = isObject(raw.equipment) ? raw.equipment : {};
+  for (const slot of GEAR_SLOTS) {
+    const key = equipment[slot];
+    if (typeof key === 'string' && itemView(key)?.def.gear?.slot === slot) state.equipment[slot] = key;
   }
 
   const action = raw.action;

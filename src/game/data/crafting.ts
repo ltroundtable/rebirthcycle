@@ -1,0 +1,93 @@
+import type { SpriteId } from '../../art/spriteData';
+import type { TrainedAttributeId } from './attributes';
+import { SMITHING_RECIPES } from './equipment';
+import { TIER_STATS } from './gathering';
+import type { CraftingSkillId } from './skills';
+
+export interface RecipeInput {
+  itemId: string;
+  qty: number;
+}
+
+/** Something a crafting skill makes from materials. */
+export interface Recipe {
+  id: string;
+  /** Used in "Smithing Copper Sword" / "Cooking Shiner". */
+  name: string;
+  level: number;
+  durationMs: number;
+  xp: number;
+  inputs: RecipeInput[];
+  /** Base item id made (smithed gear also rolls a quality). */
+  outputId: string;
+  sprite: SpriteId;
+  /** Tab the recipe is listed under, e.g. the metal for Smithing. */
+  group: string | null;
+}
+
+export interface CraftingDef {
+  skill: CraftingSkillId;
+  recipes: Recipe[];
+  /** Attributes trained: main gets 1 XP per base second, minor gets half. */
+  trains: { main: TrainedAttributeId; minor: TrainedAttributeId };
+  /**
+   * What recipe mastery does here (instead of speed):
+   * - quality: better odds of Fine/Superior/Masterwork (Smithing)
+   * - healing: the food heals more, up to +20% at mastery 100 (Cooking)
+   */
+  masteryEffect: 'quality' | 'healing';
+  /** Whether a recipe can fail into Burnt Fish (Cooking). */
+  burns: boolean;
+}
+
+const FISH: [string, string][] = [
+  ['shiner', 'Shiner'],
+  ['trout', 'Trout'],
+  ['pike', 'Pike'],
+  ['glass_eel', 'Glass Eel'],
+  ['ember_koi', 'Ember Koi'],
+];
+
+const COOKING_RECIPES: Recipe[] = FISH.map(([id, name], tier) => ({
+  id,
+  name,
+  level: TIER_STATS[tier].level,
+  durationMs: TIER_STATS[tier].durationMs,
+  xp: TIER_STATS[tier].xp,
+  inputs: [{ itemId: `raw_${id}`, qty: 1 }],
+  outputId: `cooked_${id}`,
+  sprite: `cooked_${id}` as SpriteId,
+  group: null,
+}));
+
+export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
+  smithing: {
+    skill: 'smithing',
+    recipes: SMITHING_RECIPES,
+    trains: { main: 'str', minor: 'int' },
+    masteryEffect: 'quality',
+    burns: false,
+  },
+  cooking: {
+    skill: 'cooking',
+    recipes: COOKING_RECIPES,
+    trains: { main: 'con', minor: 'dex' },
+    masteryEffect: 'healing',
+    burns: true,
+  },
+};
+
+export function findRecipe(skill: CraftingSkillId, recipeId: string): Recipe | undefined {
+  return CRAFTING[skill].recipes.find((r) => r.id === recipeId);
+}
+
+export const BURNT_FISH_ID = 'burnt_fish';
+
+/** 40% at (or below) the recipe's level, 2% less per level above it, gone 20 levels later. */
+export function burnChance(cookingLevel: number, recipeLevel: number): number {
+  const above = Math.max(0, cookingLevel - recipeLevel);
+  return Math.max(0, 0.4 - 0.02 * above);
+}
+
+/** Cooking mastery: each level makes that food heal 0.2% more (+20% at mastery 100). */
+export const COOKING_HEAL_BONUS_PER_LEVEL = 0.002;

@@ -298,7 +298,142 @@ const COIN = [
   '................',
 ];
 
+// ---- Smithed gear: L/M/D = metal light/mid/dark, H/h = handle wood ----
+
+const SWORD = [
+  '................',
+  '.............oo.',
+  '............oLMo',
+  '...........oLMDo',
+  '..........oLMDo.',
+  '.........oLMDo..',
+  '........oLMDo...',
+  '.......oLMDo....',
+  '..oo..oLMDo.....',
+  '..oDooLMDo......',
+  '...oDDMDo.......',
+  '....oHDDo.......',
+  '...oHhoDDo......',
+  '..oHho..oo......',
+  '.oMho...........',
+  '.oo.............',
+];
+
+const DAGGER = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '.........oo.....',
+  '........oLMo....',
+  '.......oLMDo....',
+  '..oo..oLMDo.....',
+  '..oDooLMDo......',
+  '...oDDMDo.......',
+  '....oHDDo.......',
+  '...oHhoDDo......',
+  '..oHho..oo......',
+  '.oMho...........',
+  '.oo.............',
+];
+
+const MACE = [
+  '...........o....',
+  '.........ooMoo..',
+  '........oLLMMDo.',
+  '.......oMLMMMDDo',
+  '........oMMMDDo.',
+  '.........oDDDo..',
+  '........oHoo....',
+  '.......oHho.....',
+  '......oHho......',
+  '.....oHho.......',
+  '....oHho........',
+  '...oHho.........',
+  '..oHho..........',
+  '.oDDo...........',
+  '.ooo............',
+  '................',
+];
+
+const CHESTPLATE = [
+  '................',
+  '................',
+  '..ooo......ooo..',
+  '.oLMMoooooooMMDo',
+  '.oLMMMLLLLMMMDo.',
+  '.oLMMMLMMLMMMDo.',
+  '..oLMMMMMMMMDo..',
+  '..oLMMMMMMMMDo..',
+  '..oLMMMDDMMMDo..',
+  '..oLMMMMMMMMDo..',
+  '..oLMMMMMMMDDo..',
+  '..oDDDDDDDDDDo..',
+  '..oLMMMMMMMMDo..',
+  '...oDDDDDDDDo...',
+  '....oooooooo....',
+  '................',
+];
+
+const BOOTS = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '..oooo..oooo....',
+  '..oLDo..oLDo....',
+  '..oLDo..oLDo....',
+  '..oMDo..oMDo....',
+  '..oMDo..oMDo....',
+  '..oMDoo.oMDoo...',
+  '..oMMMDooMMMDo..',
+  '..oLLLLDoLLLLDo.',
+  '..ooooooooooooo.',
+  '................',
+  '................',
+  '................',
+];
+
 // ---- Icons ----
+
+const ANVIL = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '.oooooooooooo...',
+  'oWSSSSSSSSSSSo..',
+  '.ooSSSSSSSSSSo..',
+  '...ooSSSSSSoo...',
+  '.....oSSSSo.....',
+  '.....osSSso.....',
+  '....osSSSSso....',
+  '...oooooooooo...',
+  '................',
+  '................',
+  '................',
+];
+
+const POT = [
+  '................',
+  '......w..w......',
+  '.....w..w.......',
+  '......w..w......',
+  '...oooooooooo...',
+  '.ooMMMMMMMMMMoo.',
+  '..oMLMMMMMMMDo..',
+  '..oMLMMMMMMMDo..',
+  '..oMMMMMMMMMDo..',
+  '..oMMMMMMMMDDo..',
+  '...oDDDDDDDDo...',
+  '....oooooooo....',
+  '................',
+  '................',
+  '................',
+  '................',
+];
 
 const PICKAXE = [
   '................',
@@ -454,6 +589,36 @@ const GEAR = [
 
 const ROCK_GREY = { g: '#8d8790', G: '#6c6670', d: '#4a4550' };
 const FISH_EYE = { W: '#ffffff', k: OUTLINE };
+const HANDLE = { H: '#a0703f', h: '#6e4a28' };
+
+/** Metal colors for smithed gear, one per tier. */
+const METAL_PALETTES = {
+  copper: { L: '#ffc08a', M: '#e08a3c', D: '#a5582a' },
+  iron: { L: '#e3edf6', M: '#9fb0bf', D: '#66778a' },
+  cobalt: { L: '#8fb3ff', M: '#3d6fe0', D: '#24459a' },
+  moonsilver: { L: '#f5f0ff', M: '#c9b8ff', D: '#8f7fc8' },
+  emberite: { L: '#ffd166', M: '#ff5a1f', D: '#b8360f' },
+};
+type Metal = keyof typeof METAL_PALETTES;
+
+/** One sprite per metal for a gear shape, named like "sword_copper". */
+function gearSet<T extends string>(prefix: T, rows: readonly string[], extra: Record<string, string> = {}) {
+  const out = {} as Record<`${T}_${Metal}`, SpriteDef>;
+  for (const metal of Object.keys(METAL_PALETTES) as Metal[]) {
+    out[`${prefix}_${metal}`] = make(rows, { ...METAL_PALETTES[metal], ...extra });
+  }
+  return out;
+}
+
+/** Helmets reuse the helmet icon shape: S = mid, s = dark, W = shine. */
+function helmetSet() {
+  const out = {} as Record<`helmet_${Metal}`, SpriteDef>;
+  for (const metal of Object.keys(METAL_PALETTES) as Metal[]) {
+    const p = METAL_PALETTES[metal];
+    out[`helmet_${metal}`] = make(HELMET, { S: p.M, s: p.D, W: p.L });
+  }
+  return out;
+}
 
 export const SPRITES = {
   // Trees
@@ -503,6 +668,22 @@ export const SPRITES = {
   treasure_ring: make(RING, { Y: '#e0b040', b: '#d8d0c0', R: '#e04a5a' }),
   treasure_compass: make(COMPASS, { Y: '#b08a3c', W: '#efe6cf', R: '#d23a2a', N: '#3a3a4a', k: OUTLINE }),
 
+  // Smithed gear (one per metal)
+  ...gearSet('dagger', DAGGER, HANDLE),
+  ...gearSet('sword', SWORD, HANDLE),
+  ...gearSet('mace', MACE, HANDLE),
+  ...helmetSet(),
+  ...gearSet('chestplate', CHESTPLATE),
+  ...gearSet('boots', BOOTS),
+
+  // Cooked fish
+  cooked_shiner: make(FISH, { ...FISH_EYE, B: '#c8a070', L: '#e8cfa0', F: '#9a7048' }),
+  cooked_trout: make(FISH, { ...FISH_EYE, B: '#b07a48', L: '#e0b080', F: '#8a5a30' }),
+  cooked_pike: make(FISH, { ...FISH_EYE, B: '#9a6a3a', L: '#d0a070', F: '#7a4e28' }),
+  cooked_glass_eel: make(FISH, { ...FISH_EYE, B: '#d0b088', L: '#f0dcb8', F: '#a88860' }),
+  cooked_ember_koi: make(FISH, { ...FISH_EYE, B: '#e07a3a', L: '#f8c890', F: '#b05020' }),
+  burnt_fish: make(FISH, { W: '#6a5a58', k: OUTLINE, B: '#3a3030', L: '#5a4a48', F: '#2a2222' }),
+
   // Special
   lucky_coin: make(COIN, { Y: '#f2c14e', y: '#ffd866', C: '#d49a20' }),
 
@@ -510,6 +691,8 @@ export const SPRITES = {
   icon_axe: make(AXE, { S: '#c9d3de', s: '#8a97a8', E: '#ffffff', H: '#a0703f', h: '#6e4a28' }),
   icon_pickaxe: make(PICKAXE, { S: '#c9d3de', s: '#8a97a8', H: '#a0703f', h: '#6e4a28' }),
   icon_rod: make(ROD, { R: '#a0703f', H: '#5a3a24', Q: '#b7bfcc', l: '#d8d0c0', b: '#e5534b', w: '#ffffff' }),
+  icon_anvil: make(ANVIL, { S: '#9aa3b2', s: '#5f6876', W: '#d8dee8' }),
+  icon_pot: make(POT, { M: '#5a5f6b', L: '#8a90a0', D: '#3a3e48', w: '#d8dde6' }),
   icon_bag: make(BAG, { B: '#a87543', L: '#d29a5e', D: '#73502c', C: '#efcf98' }),
   icon_chest: make(CHEST, { W: '#a0703f', w: '#7a5230', M: '#b7bfcc', Y: '#f2c14e', d: '#6e4a28' }),
   icon_helmet: make(HELMET, { S: '#b7bfcc', s: '#7d8696', W: '#ffffff' }),

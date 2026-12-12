@@ -31,6 +31,11 @@ export interface Summary {
   attributeMasteryUps: AttributeUp[];
   /** Collectibles (gems, treasure) found, in order. */
   rareFinds: string[];
+  /** Materials used up by crafting. */
+  consumed: Record<string, number>;
+  /** Superior or Masterwork items crafted (item keys), in order. */
+  notableCrafts: string[];
+  burnt: number;
   luckyCoins: number;
   /** Set when the current action had to stop, with the reason to show the player. */
   stopped: string | null;
@@ -46,6 +51,9 @@ export function emptySummary(): Summary {
     attributeUps: [],
     attributeMasteryUps: [],
     rareFinds: [],
+    consumed: {},
+    notableCrafts: [],
+    burnt: 0,
     luckyCoins: 0,
     stopped: null,
   };

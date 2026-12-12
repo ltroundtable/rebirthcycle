@@ -1,14 +1,14 @@
 import { sprite } from '../../art/sprites';
-import { SKILL_IDS, SKILLS } from '../../game/data/skills';
+import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, SKILLS, type SkillId } from '../../game/data/skills';
 import { levelProgress, MAX_LEVEL } from '../../game/xp';
 import { bar, h, setText } from '../dom';
 import type { AppContext, View } from '../types';
 
-/** The Skills page: every skill with its level. Tap one to open it. */
+/** The Skills page: every skill with its level, grouped. Tap one to open it. */
 export function skillsView(ctx: AppContext): View {
   const { game } = ctx;
 
-  const rows = SKILL_IDS.map((id) => {
+  function makeRow(id: SkillId) {
     const skill = SKILLS[id];
     const levelText = h('span', { class: 'skill-row-level' });
     const status = h('span', { class: 'skill-row-status' });
@@ -37,7 +37,11 @@ export function skillsView(ctx: AppContext): View {
       setText(status, active ? current.info.label : '');
     }
     return { row, update };
-  });
+  }
+
+  const gathering = GATHERING_SKILL_IDS.map(makeRow);
+  const crafting = CRAFTING_SKILL_IDS.map(makeRow);
+  const rows = [...gathering, ...crafting];
 
   function update() {
     for (const r of rows) r.update();
@@ -45,7 +49,15 @@ export function skillsView(ctx: AppContext): View {
   update();
 
   return {
-    el: h('section', { class: 'page' }, h('h1', { class: 'page-title' }, 'Skills'), h('div', { class: 'skill-list' }, ...rows.map((r) => r.row))),
+    el: h(
+      'section',
+      { class: 'page' },
+      h('h1', { class: 'page-title' }, 'Skills'),
+      h('h2', { class: 'section-title' }, 'Gathering'),
+      h('div', { class: 'skill-list' }, ...gathering.map((r) => r.row)),
+      h('h2', { class: 'section-title' }, 'Crafting'),
+      h('div', { class: 'skill-list' }, ...crafting.map((r) => r.row)),
+    ),
     update,
   };
 }

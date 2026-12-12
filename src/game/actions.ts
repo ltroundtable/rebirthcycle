@@ -1,16 +1,26 @@
 import type { SpriteId } from '../art/spriteData';
+import type { TrainedAttributeId } from './data/attributes';
+import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe } from './data/crafting';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type RareFindTable } from './data/gathering';
-import { LUCKY_COIN_ID } from './data/items';
-import { SKILL_IDS, SKILLS, type SkillId } from './data/skills';
+import { ITEMS, LUCKY_COIN_ID } from './data/items';
+import {
+  isGatheringSkill,
+  SKILL_IDS,
+  SKILLS,
+  type CraftingSkillId,
+  type GatheringSkillId,
+  type SkillId,
+} from './data/skills';
 import { LUCK_MASTERY_BONUS_PER_COIN, masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
-import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
+import { itemKey, rollQuality } from './quality';
+import { addAttributeXp, addItem, addMasteryXp, addXp, removeItem } from './rewards';
 import type { ActiveAction, GameState } from './state';
 import type { Summary } from './summary';
 import { levelForXp } from './xp';
 
 /** Everything the engine and UI need to know about a repeatable action. */
 export interface ActionInfo {
-  /** Time for one repetition, after mastery speed-ups. */
+  /** Time for one repetition (gathering: after mastery speed-ups). */
   durationMs: number;
   /** e.g. "Chopping Pine" */
   label: string;
@@ -41,31 +51,44 @@ export function luckyCoinChance(state: GameState): number {
   return LUCKY_COIN_CHANCE * (1 + LUCK_MASTERY_BONUS_PER_COIN * state.stats.luckyCoinsFound);
 }
 
-export function describeAction(state: GameState, action: ActiveAction): ActionInfo | null {
-  const def = GATHERING[action.skill];
-  const node = def ? findNode(action.skill, action.target) : undefined;
-  if (!def || !node) return null;
+/**
+ * The part every action shares: mastery, attributes and the Lucky Coin roll.
+ * Mastery and attribute XP are per second of BASE time, so slow and fast actions train at the same pace.
+ */
+function finishAction(
+  st: GameState,
+  summary: Summary,
+  key: string,
+  baseSeconds: number,
+  trains: { main: TrainedAttributeId; minor: TrainedAttributeId },
+): void {
+  addMasteryXp(st, key, baseSeconds, summary);
+  addAttributeXp(st, trains.main, baseSeconds, summary);
+  addAttributeXp(st, trains.minor, baseSeconds * MINOR_ATTRIBUTE_SHARE, summary);
+  if (Math.random() < luckyCoinChance(st)) {
+    addItem(st, LUCKY_COIN_ID, 1, summary);
+    st.stats.luckyCoinsFound++;
+    summary.luckyCoins++;
+  }
+}
 
-  const skill = SKILLS[action.skill];
-  const key = masteryKey(action.skill, node.id);
-  const level = levelForXp(state.skills[action.skill].xp);
-  // Mastery XP and attribute XP are per second of BASE time, so slow and fast actions train at the same pace.
-  const baseSeconds = node.durationMs / 1000;
+function describeGathering(state: GameState, skillId: GatheringSkillId, target: string): ActionInfo | null {
+  const def = GATHERING[skillId];
+  const node = findNode(skillId, target);
+  if (!node) return null;
+  const skill = SKILLS[skillId];
+  const key = masteryKey(skillId, node.id);
+  const level = levelForXp(state.skills[skillId].xp);
 
   return {
     durationMs: node.durationMs * masterySpeedMultiplier(masteryLevel(state.mastery[key] ?? 0)),
     label: `${skill.verb} ${node.name}`,
     sprite: node.sprite,
     masteryKey: key,
-    blockedReason:
-      level < node.level ? `You need ${skill.name} level ${node.level} for ${node.name}.` : null,
+    blockedReason: level < node.level ? `You need ${skill.name} level ${node.level} for ${node.name}.` : null,
     complete(st, summary) {
       addItem(st, node.itemId, 1, summary);
-      addXp(st, action.skill, node.xp, summary);
-      addMasteryXp(st, key, baseSeconds, summary);
-      addAttributeXp(st, def.trains.main, baseSeconds, summary);
-      addAttributeXp(st, def.trains.minor, baseSeconds * MINOR_ATTRIBUTE_SHARE, summary);
-
+      addXp(st, skillId, node.xp, summary);
       if (def.rareFinds) {
         const found = rollRareFind(def.rareFinds);
         if (found) {
@@ -73,19 +96,70 @@ export function describeAction(state: GameState, action: ActiveAction): ActionIn
           summary.rareFinds.push(found);
         }
       }
-      if (Math.random() < luckyCoinChance(st)) {
-        addItem(st, LUCKY_COIN_ID, 1, summary);
-        st.stats.luckyCoinsFound++;
-        summary.luckyCoins++;
-      }
+      finishAction(st, summary, key, node.durationMs / 1000, def.trains);
     },
   };
+}
+
+function describeCrafting(state: GameState, skillId: CraftingSkillId, target: string): ActionInfo | null {
+  const def = CRAFTING[skillId];
+  const recipe = findRecipe(skillId, target);
+  if (!recipe) return null;
+  const skill = SKILLS[skillId];
+  const key = masteryKey(skillId, recipe.id);
+  const level = levelForXp(state.skills[skillId].xp);
+  const missing = recipe.inputs.find((input) => (state.inventory[input.itemId] ?? 0) < input.qty);
+
+  let blockedReason: string | null = null;
+  if (level < recipe.level) blockedReason = `You need ${skill.name} level ${recipe.level} for ${recipe.name}.`;
+  else if (missing) {
+    blockedReason = `Out of ${ITEMS[missing.itemId]?.name ?? missing.itemId}: ${recipe.name} needs ${missing.qty}.`;
+  }
+
+  return {
+    // Crafting mastery improves quality or healing instead of speed.
+    durationMs: recipe.durationMs,
+    label: `${skill.verb} ${recipe.name}`,
+    sprite: recipe.sprite,
+    masteryKey: key,
+    blockedReason,
+    complete(st, summary) {
+      const masteryNow = masteryLevel(st.mastery[key] ?? 0);
+      const levelNow = levelForXp(st.skills[skillId].xp);
+      for (const input of recipe.inputs) removeItem(st, input.itemId, input.qty, summary);
+
+      if (def.burns && Math.random() < burnChance(levelNow, recipe.level)) {
+        addItem(st, BURNT_FISH_ID, 1, summary);
+        summary.burnt++;
+      } else {
+        const quality = def.masteryEffect === 'quality' ? rollQuality(masteryNow) : 'common';
+        const made = itemKey(recipe.outputId, quality);
+        addItem(st, made, 1, summary);
+        addXp(st, skillId, recipe.xp, summary);
+        if (quality === 'superior' || quality === 'masterwork') summary.notableCrafts.push(made);
+      }
+      finishAction(st, summary, key, recipe.durationMs / 1000, def.trains);
+    },
+  };
+}
+
+export function describeAction(state: GameState, action: ActiveAction): ActionInfo | null {
+  if (!(SKILL_IDS as string[]).includes(action.skill)) return null;
+  return isGatheringSkill(action.skill)
+    ? describeGathering(state, action.skill, action.target)
+    : describeCrafting(state, action.skill, action.target);
 }
 
 /** Display name and sprite for a mastery key, or null if the key is unknown. */
 export function describeMasteryKey(key: string): { name: string; sprite: SpriteId } | null {
   const [skill, target] = key.split(':');
   if (!target || !(SKILL_IDS as string[]).includes(skill)) return null;
-  const node = findNode(skill as SkillId, target);
-  return node ? { name: node.name, sprite: node.sprite } : null;
+  const id = skill as SkillId;
+  if (isGatheringSkill(id)) {
+    const node = findNode(id, target);
+    return node ? { name: node.name, sprite: node.sprite } : null;
+  }
+  const recipe = findRecipe(id, target);
+  if (!recipe) return null;
+  return { name: ITEMS[recipe.outputId]?.name ?? recipe.name, sprite: recipe.sprite };
 }

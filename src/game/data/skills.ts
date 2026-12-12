@@ -1,6 +1,8 @@
 import type { SpriteId } from '../../art/spriteData';
 
-export type SkillId = 'woodcutting' | 'mining' | 'fishing';
+export type GatheringSkillId = 'woodcutting' | 'mining' | 'fishing';
+export type CraftingSkillId = 'smithing' | 'cooking';
+export type SkillId = GatheringSkillId | CraftingSkillId;
 
 export interface SkillDef {
   id: SkillId;
@@ -8,12 +10,21 @@ export interface SkillDef {
   icon: SpriteId;
   /** e.g. "Chopping" in "Chopping Pine" */
   verb: string;
+  kind: 'gathering' | 'crafting';
 }
 
 export const SKILLS: Record<SkillId, SkillDef> = {
-  woodcutting: { id: 'woodcutting', name: 'Woodcutting', icon: 'icon_axe', verb: 'Chopping' },
-  mining: { id: 'mining', name: 'Mining', icon: 'icon_pickaxe', verb: 'Mining' },
-  fishing: { id: 'fishing', name: 'Fishing', icon: 'icon_rod', verb: 'Fishing' },
+  woodcutting: { id: 'woodcutting', name: 'Woodcutting', icon: 'icon_axe', verb: 'Chopping', kind: 'gathering' },
+  mining: { id: 'mining', name: 'Mining', icon: 'icon_pickaxe', verb: 'Mining', kind: 'gathering' },
+  fishing: { id: 'fishing', name: 'Fishing', icon: 'icon_rod', verb: 'Fishing', kind: 'gathering' },
+  smithing: { id: 'smithing', name: 'Smithing', icon: 'icon_anvil', verb: 'Smithing', kind: 'crafting' },
+  cooking: { id: 'cooking', name: 'Cooking', icon: 'icon_pot', verb: 'Cooking', kind: 'crafting' },
 };
 
-export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
+export const GATHERING_SKILL_IDS: GatheringSkillId[] = ['woodcutting', 'mining', 'fishing'];
+export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking'];
+export const SKILL_IDS: SkillId[] = [...GATHERING_SKILL_IDS, ...CRAFTING_SKILL_IDS];
+
+export function isGatheringSkill(id: SkillId): id is GatheringSkillId {
+  return SKILLS[id].kind === 'gathering';
+}

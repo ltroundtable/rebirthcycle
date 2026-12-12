@@ -1,8 +1,38 @@
 import { sprite } from '../../art/sprites';
-import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER, ITEMS } from '../../game/data/items';
-import { h } from '../dom';
-import { fmt } from '../format';
+import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER } from '../../game/data/items';
+import { foodHealBonus, gearStats, itemView, type ItemView } from '../../game/itemInfo';
+import { itemKey, QUALITIES } from '../../game/quality';
+import { h, type Child } from '../dom';
+import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
+
+/** Stat lines for a piece of gear, shared with the Hero screen. */
+export function gearLines(key: string): Child[] {
+  const view = itemView(key);
+  const stats = gearStats(key);
+  if (!view?.def.gear || !stats) return [];
+  const lines: Child[] = [];
+  if (stats.damage !== null) lines.push(h('p', { class: 'stat-line' }, `Damage ${stats.damage}`));
+  if (stats.speedMs !== null) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
+  if (stats.armor !== null) lines.push(h('p', { class: 'stat-line' }, `Armor ${stats.armor}`));
+  if (view.def.gear.scales) lines.push(h('p', { class: 'stat-line muted' }, `Scales with ${view.def.gear.scales} in combat`));
+  return lines;
+}
+
+/** Every inventory key you own, in display order (each quality is its own stack). */
+function ownedKeys(inventory: Record<string, number>): ItemView[] {
+  const out: ItemView[] = [];
+  for (const baseId of ITEM_ORDER) {
+    for (const q of QUALITIES) {
+      const key = itemKey(baseId, q);
+      if ((inventory[key] ?? 0) > 0) {
+        const view = itemView(key);
+        if (view) out.push(view);
+      }
+    }
+  }
+  return out;
+}
 
 /** The Bank: everything you own, grouped by category. Unlimited space. */
 export function bankView(ctx: AppContext): View {
@@ -13,53 +43,91 @@ export function bankView(ctx: AppContext): View {
 
   function render() {
     const inv = game.state.inventory;
-    const owned = ITEM_ORDER.filter((id) => (inv[id] ?? 0) > 0);
+    const owned = ownedKeys(inv);
     sections.replaceChildren();
     detail.replaceChildren();
     if (owned.length === 0) {
       sections.append(h('p', { class: 'empty' }, 'Your bank is empty. Go gather something!'));
       return;
     }
-    if (!selected || !owned.includes(selected)) selected = owned[0];
+    if (!selected || !owned.some((v) => v.key === selected)) selected = owned[0].key;
 
     for (const category of CATEGORY_ORDER) {
-      const items = owned.filter((id) => ITEMS[id].category === category);
+      const items = owned.filter((v) => v.def.category === category);
       if (items.length === 0) continue;
       const grid = h('div', { class: 'inv-grid' });
-      for (const id of items) {
-        const item = ITEMS[id];
+      for (const v of items) {
         grid.append(
           h(
             'button',
             {
               type: 'button',
-              class: `inv-slot${id === selected ? ' selected' : ''}${category === 'special' ? ' special' : ''}`,
-              'aria-label': `${item.name}, ${fmt(inv[id])}`,
+              class: `inv-slot${v.key === selected ? ' selected' : ''}${category === 'special' ? ' special' : ''}${v.def.gear ? ` q-border-${v.quality}` : ''}`,
+              'aria-label': `${v.name}, ${fmt(inv[v.key])}`,
+              title: v.name,
               onClick: () => {
-                selected = id;
+                selected = v.key;
                 render();
               },
             },
-            sprite(item.sprite, 32),
-            h('span', { class: 'inv-count' }, fmt(inv[id])),
+            sprite(v.sprite, 32),
+            h('span', { class: 'inv-count' }, fmt(inv[v.key])),
           ),
         );
       }
       sections.append(h('h2', { class: 'bank-heading' }, CATEGORY_NAMES[category]), grid);
     }
 
-    const item = ITEMS[selected];
+    const v = itemView(selected);
+    if (!v) return;
+    const extra: Child[] = [];
+    if (v.def.gear) {
+      extra.push(...gearLines(v.key));
+      const slot = v.def.gear.slot;
+      const current = game.state.equipment[slot];
+      const currentName = current ? itemView(current)?.name : null;
+      extra.push(
+        h(
+          'div',
+          { class: 'btn-row detail-actions' },
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn primary',
+              onClick: () => {
+                const error = game.equip(v.key);
+                if (error) ctx.toast(error, 'warn');
+                else ctx.toast(`Equipped ${v.name}${currentName ? ` (${currentName} went back to the Bank)` : ''}.`, 'good');
+                render();
+              },
+            },
+            'Equip',
+          ),
+        ),
+      );
+    } else if (v.def.food) {
+      extra.push(
+        h(
+          'p',
+          { class: 'stat-line' },
+          `Heals +${Math.round(foodHealBonus(game.state, v.def) * 1000) / 10}% more from Cooking mastery. Healing amounts arrive with combat (Milestone 4).`,
+        ),
+      );
+    }
+
     detail.append(
       h(
         'div',
         { class: 'inv-detail' },
-        sprite(item.sprite, 48),
+        sprite(v.sprite, 48),
         h(
           'div',
           null,
-          h('h2', null, item.name),
-          h('p', { class: 'inv-owned' }, `You have ${fmt(inv[selected])}`),
-          h('p', null, item.description),
+          h('h2', { class: v.def.gear ? `q-text-${v.quality}` : '' }, v.name),
+          h('p', { class: 'inv-owned' }, `You have ${fmt(inv[v.key])}`),
+          h('p', null, v.def.description),
+          ...extra,
         ),
       ),
     );
@@ -71,7 +139,7 @@ export function bankView(ctx: AppContext): View {
     el: h('section', { class: 'page' }, h('h1', { class: 'page-title' }, 'Bank'), detail, sections),
     update() {},
     onSummary(summary) {
-      if (Object.keys(summary.items).length > 0) render();
+      if (Object.keys(summary.items).length > 0 || Object.keys(summary.consumed).length > 0) render();
     },
   };
 }
