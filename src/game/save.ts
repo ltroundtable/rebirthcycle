@@ -6,7 +6,7 @@ import { LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { SKILL_IDS, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
-import { GEAR_SLOTS, newGame, SAVE_VERSION, type GameState } from './state';
+import { GEAR_SLOTS, newGame, SAVE_VERSION, type CombatState, type GameState, type HeroAction } from './state';
 import { xpForLevel } from './xp';
 
 const STORAGE_KEY = 'rebirthcycle.save';
@@ -113,6 +113,34 @@ function nonNegative(v: unknown, fallback = 0): number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
 }
 
+/** Longest any action on the bar can take (the slowest weapon or cast is a few seconds). */
+const MAX_ACTION_MS = 60_000;
+
+/** The hero's action in progress (save v9+), or null if it isn't valid. */
+function sanitizeHeroAction(v: unknown): HeroAction | null {
+  if (!isObject(v)) return null;
+  const durationMs = nonNegative(v.durationMs);
+  if (durationMs <= 0 || durationMs > MAX_ACTION_MS) return null;
+  const progressMs = Math.min(durationMs, nonNegative(v.progressMs));
+  if (v.kind === 'weapon') return { kind: 'weapon', durationMs, progressMs };
+  if (v.kind === 'spell' && typeof v.spellId === 'string' && SPELL_BY_ID[v.spellId]) {
+    return { kind: 'spell', spellId: v.spellId, durationMs, progressMs };
+  }
+  return null;
+}
+
+/** Spell cooldowns (save v9+): known spells only, never longer than the spell's own cooldown. */
+function sanitizeCooldowns(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!isObject(v)) return out;
+  for (const [id, left] of Object.entries(v)) {
+    const spell = SPELL_BY_ID[id];
+    const ms = nonNegative(left);
+    if (spell && ms > 0) out[id] = Math.min(spell.cooldownMs, ms);
+  }
+  return out;
+}
+
 /** Builds a clean GameState from untrusted data, dropping anything unknown or invalid. */
 function sanitize(raw: unknown, now: number): GameState {
   if (!isObject(raw)) throw new Error('That save data is not valid.');
@@ -217,19 +245,21 @@ function sanitize(raw: unknown, now: number): GameState {
   const combat = raw.combat;
   if (isObject(combat) && typeof combat.enemyId === 'string' && ENEMIES[combat.enemyId]) {
     const enemy = ENEMIES[combat.enemyId];
-    state.combat = {
+    const fight: CombatState = {
       enemyId: combat.enemyId,
       enemyHp: Math.min(enemy.maxHp, nonNegative(combat.enemyHp, enemy.maxHp)),
-      heroTimerMs: nonNegative(combat.heroTimerMs),
+      // Saves before v9 had separate weapon and spell timers: the fight just starts a fresh action bar.
+      heroAction: version >= 9 ? sanitizeHeroAction(combat.heroAction) : null,
       enemyTimerMs: nonNegative(combat.enemyTimerMs),
       respawnMs: nonNegative(combat.respawnMs),
-      spellTimerMs: nonNegative(combat.spellTimerMs),
+      cooldowns: version >= 9 ? sanitizeCooldowns(combat.cooldowns) : {},
       healOverTime: null,
     };
     const hot = combat.healOverTime;
     if (isObject(hot) && nonNegative(hot.perMs) > 0 && nonNegative(hot.msLeft) > 0) {
-      state.combat.healOverTime = { perMs: nonNegative(hot.perMs), msLeft: nonNegative(hot.msLeft) };
+      fight.healOverTime = { perMs: nonNegative(hot.perMs), msLeft: nonNegative(hot.msLeft) };
     }
+    state.combat = fight;
     state.action = null; // one thing at a time
   }
 

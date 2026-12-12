@@ -1,4 +1,5 @@
 import { sprite } from '../../art/sprites';
+import type { Summary } from '../../game/summary';
 import { luckyCoinChance } from '../../game/actions';
 import { attributeProgress, luck, MAX_ATTRIBUTE_LEVEL } from '../../game/attributes';
 import { ATTRIBUTES, FUTURE_TRAINING, type TrainedAttributeId } from '../../game/data/attributes';
@@ -7,10 +8,11 @@ import { WEAPON_TYPES } from '../../game/data/equipment';
 import { GATHERING } from '../../game/data/gathering';
 import { LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
 import { isGatheringSkill, SKILL_IDS, SKILLS } from '../../game/data/skills';
-import { heroStats } from '../../game/combat';
-import { itemView } from '../../game/itemInfo';
+import { heroStats, type HeroStats } from '../../game/combat';
+import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
-import { gearLines } from './bank';
+import { gearLines, ownedKeys } from './bank';
+import { spellbookSection } from './spellbook';
 import {
   ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL,
   LUCK_MASTERY_BONUS_PER_COIN,
@@ -22,64 +24,182 @@ import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
 const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', helmet: 'Helmet', body: 'Chestplate', boots: 'Boots' };
+const SLOT_CHOOSE: Record<GearSlot, string> = { weapon: 'a weapon', helmet: 'a helmet', body: 'a chestplate', boots: 'boots' };
+const SLOT_EMPTY: Record<GearSlot, string> = {
+  weapon: 'No weapons in the Bank. Smith one, or make a wand or staff with Enchanting.',
+  helmet: 'No helmets in the Bank. Smith one first.',
+  body: 'No chestplates in the Bank. Smith one first.',
+  boots: 'No boots in the Bank. Smith some first.',
+};
 
-/** The four gear slots plus totals. Tap Unequip to send an item back to the Bank. */
-function equipmentSection(ctx: AppContext): HTMLElement {
+/** The slot whose Bank items are listed under the slots (kept while the page is rebuilt). */
+let pickingSlot: GearSlot | null = null;
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const pctOf = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
+
+/** How an item would change the hero's combat stats, as short good/bad chips. */
+function diffChips(before: HeroStats, after: HeroStats, slot: GearSlot): HTMLElement[] {
+  const chips: HTMLElement[] = [];
+  const chip = (text: string, good: boolean) => chips.push(h('span', { class: `diff-chip ${good ? 'up' : 'down'}` }, text));
+  if (slot === 'weapon') {
+    const dmg = r1(after.damage - before.damage);
+    if (dmg !== 0) chip(`${dmg > 0 ? '+' : '−'}${Math.abs(dmg)} damage`, dmg > 0);
+    const speed = Math.round(after.intervalMs - before.intervalMs) / 1000;
+    if (Math.abs(speed) >= 0.05) chip(`${r1(Math.abs(speed))}s ${speed < 0 ? 'faster' : 'slower'}`, speed < 0);
+    const spells = after.spellPower / before.spellPower - 1;
+    if (Math.abs(spells) >= 0.001) chip(`${spells > 0 ? '+' : '−'}${pctOf(Math.abs(spells))} spell damage`, spells > 0);
+    if (after.magicWeapon !== before.magicWeapon) {
+      chips.push(h('span', { class: 'diff-chip' }, after.magicWeapon ? 'Magic damage' : 'Physical damage'));
+    }
+  } else {
+    const armor = r1(after.armor - before.armor);
+    if (armor !== 0) chip(`${armor > 0 ? '+' : '−'}${Math.abs(armor)} armor`, armor > 0);
+  }
+  if (!chips.length) chips.push(h('span', { class: 'diff-chip' }, 'Same as now'));
+  return chips;
+}
+
+/** The four gear slots plus combat totals. Change opens a list of that slot's items in the Bank. */
+function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => void } {
   const { game } = ctx;
   const el = h('div', { class: 'equipment' });
 
+  function picker(slot: GearSlot): HTMLElement {
+    const s = game.state;
+    const before = heroStats(s);
+    const options = ownedKeys(s.inventory).filter((v) => v.def.gear?.slot === slot);
+    const rows = options.map((v) => {
+      const usable = game.meetsRequirement(v.key);
+      const after = heroStats({ ...s, equipment: { ...s.equipment, [slot]: v.key } });
+      const stats = gearStats(v.key);
+      const gear = v.def.gear;
+      const req = gear?.requires;
+      const statText =
+        slot === 'weapon'
+          ? `Hits for ${r1(after.damage)}${after.magicWeapon ? ' magic' : ''} every ${fmtSeconds(Math.round(after.intervalMs))}${stats?.spellBonus ? ` · attack spells +${pctOf(stats.spellBonus)}` : ''}`
+          : `Armor ${stats?.armor ?? 0}`;
+      return h(
+        'button',
+        {
+          type: 'button',
+          class: `pick-row q-border-${v.quality}${usable ? '' : ' locked'}`,
+          'aria-label': `Equip ${v.name}`,
+          onClick: () => {
+            const previous = game.state.equipment[slot];
+            const previousName = previous ? itemView(previous)?.name : null;
+            const error = game.equip(v.key);
+            if (error) {
+              ctx.toast(error, 'warn');
+              return;
+            }
+            ctx.toast(`Equipped ${v.name}${previousName ? ` (${previousName} went back to the Bank)` : ''}.`, 'good');
+            pickingSlot = null;
+            render();
+          },
+        },
+        sprite(v.sprite, 32),
+        h(
+          'div',
+          { class: 'pick-info' },
+          h('div', { class: 'pick-name' }, h('span', { class: `q-text-${v.quality}` }, v.name), h('span', { class: 'pick-count' }, `×${fmt(s.inventory[v.key] ?? 0)}`)),
+          h('div', { class: 'pick-stats' }, statText),
+          h('div', { class: 'diff-row' }, ...diffChips(before, after, slot)),
+          !usable && req
+            ? h('div', { class: 'pick-req unmet' }, `Requires ${ATTRIBUTES.find((a) => a.id === req.attribute)?.name ?? req.attribute} ${req.level}`)
+            : gear?.scales
+              ? h('div', { class: 'pick-req' }, `Grows with ${gear.scales}`)
+              : null,
+        ),
+      );
+    });
+    return h(
+      'div',
+      { class: 'gear-picker' },
+      h('h3', { class: 'gear-picker-title' }, `Choose ${SLOT_CHOOSE[slot]} from the Bank`),
+      rows.length ? h('div', { class: 'pick-list' }, ...rows) : h('p', { class: 'hint' }, SLOT_EMPTY[slot]),
+    );
+  }
+
   function render() {
-    const eq = game.state.equipment;
-    const hero = heroStats(game.state);
-    const r1 = (n: number) => Math.round(n * 10) / 10;
+    const s = game.state;
+    const eq = s.equipment;
+    const hero = heroStats(s);
 
     const slots = GEAR_SLOTS.map((slot) => {
       const key = eq[slot];
       const view = key ? itemView(key) : null;
+      const picking = pickingSlot === slot;
+      const changeBtn = h(
+        'button',
+        {
+          type: 'button',
+          class: `btn small${picking ? ' primary' : ''}`,
+          'aria-expanded': picking ? 'true' : 'false',
+          onClick: () => {
+            pickingSlot = picking ? null : slot;
+            render();
+          },
+        },
+        picking ? 'Close' : view ? 'Change' : 'Choose',
+      );
+      const label = h('div', { class: 'gear-slot-label' }, SLOT_NAMES[slot]);
       if (!key || !view) {
         return h(
           'div',
-          { class: 'gear-slot empty' },
-          h('div', { class: 'gear-slot-label' }, SLOT_NAMES[slot]),
+          { class: `gear-slot empty${picking ? ' picking' : ''}` },
+          label,
           h('div', { class: 'gear-empty' }, 'Empty'),
-          h('p', { class: 'stat-line muted' }, 'Smith one, then equip it from the Bank.'),
+          h('div', { class: 'gear-actions' }, changeBtn),
         );
       }
       return h(
         'div',
-        { class: `gear-slot q-border-${view.quality}` },
-        h('div', { class: 'gear-slot-label' }, SLOT_NAMES[slot]),
+        { class: `gear-slot q-border-${view.quality}${picking ? ' picking' : ''}` },
+        label,
         h('div', { class: 'gear-item' }, sprite(view.sprite, 40), h('span', { class: `q-text-${view.quality}` }, view.name)),
         ...gearLines(key, game),
         h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn small',
-            onClick: () => {
-              game.unequip(slot);
-              ctx.toast(`${view.name} went back to the Bank.`);
-              render();
+          'div',
+          { class: 'gear-actions' },
+          changeBtn,
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn small',
+              onClick: () => {
+                game.unequip(slot);
+                ctx.toast(`${view.name} went back to the Bank.`);
+                render();
+              },
             },
-          },
-          'Unequip',
+            'Unequip',
+          ),
         ),
       );
     });
 
     el.replaceChildren(
-      h('h2', { class: 'section-title' }, 'Equipment'),
       h(
         'p',
         { class: 'hint' },
-        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))} · armor ${r1(hero.armor)} (${Math.round(hero.damageReduction * 1000) / 10}% less damage taken) · ${Math.round(hero.critChance * 1000) / 10}% crit chance.`,
+        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage) · ${pctOf(hero.critChance)} crit chance.`,
       ),
-      h('div', { class: 'gear-grid' }, ...slots),
+      h('div', { class: 'gear-grid' }, ...slots, ...(pickingSlot ? [placedPicker(pickingSlot)] : [])),
     );
+    // Slots keep their order; on phones the picker sits right under the slot it's for (see style.css).
+    slots.forEach((slotEl, i) => (slotEl.style.order = String(i * 2)));
+  }
+
+  function placedPicker(slot: GearSlot): HTMLElement {
+    const el = picker(slot);
+    el.style.setProperty('--pick-order', String(GEAR_SLOTS.indexOf(slot) * 2 + 1));
+    return el;
   }
 
   render();
-  return el;
+  return { el, render };
 }
 
 /** "a, b or c" */
@@ -187,18 +307,14 @@ export function heroView(ctx: AppContext): View {
     );
   });
 
-  function update() {
-    for (const u of updaters) u();
-  }
-  update();
-
-  return {
-    el: h(
-      'section',
-      { class: 'page' },
-      h('h1', { class: 'page-title' }, 'Hero'),
-      equipmentSection(ctx),
-      h('h2', { class: 'section-title' }, 'Attributes'),
+  const equipment = equipmentSection(ctx);
+  const book = spellbookSection(ctx);
+  const panels: Record<HeroTab, HTMLElement> = {
+    equipment: h('div', { class: 'hero-panel' }, equipment.el),
+    spellbook: h('div', { class: 'hero-panel' }, book.el),
+    attributes: h(
+      'div',
+      { class: 'hero-panel' },
       h(
         'p',
         { class: 'hint' },
@@ -206,6 +322,68 @@ export function heroView(ctx: AppContext): View {
       ),
       h('div', { class: 'attr-grid' }, ...cards),
     ),
+  };
+
+  const tabs = h('div', { class: 'tier-tabs hero-tabs', role: 'tablist' });
+  function showTab() {
+    tabs.replaceChildren(
+      ...HERO_TABS.map((tab) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            'aria-selected': tab.id === heroTab ? 'true' : 'false',
+            class: `tier-tab hero-tab${tab.id === heroTab ? ' active' : ''}`,
+            onClick: () => {
+              heroTab = tab.id;
+              showTab();
+            },
+          },
+          tab.label,
+        ),
+      ),
+    );
+    for (const tab of HERO_TABS) panels[tab.id].hidden = tab.id !== heroTab;
+    if (heroTab === 'equipment') equipment.render();
+    update();
+  }
+
+  function update() {
+    if (heroTab === 'attributes') for (const u of updaters) u();
+    if (heroTab === 'spellbook') book.update();
+  }
+  showTab();
+
+  return {
+    el: h(
+      'section',
+      { class: 'page' },
+      h('h1', { class: 'page-title' }, 'Hero'),
+      tabs,
+      panels.equipment,
+      panels.spellbook,
+      panels.attributes,
+    ),
     update,
+    onSummary(summary: Summary) {
+      // Only new or used-up gear, or a level that meets a requirement or changes combat totals.
+      // (Rebuilding on every drop would swallow taps in the picker mid-fight.)
+      const isGear = (key: string) => !!itemView(key)?.def.gear;
+      const changed =
+        Object.keys(summary.items).some(isGear) ||
+        Object.keys(summary.consumed).some(isGear) ||
+        summary.attributeUps.length > 0;
+      if (changed && heroTab === 'equipment') equipment.render();
+    },
   };
 }
+
+type HeroTab = 'equipment' | 'spellbook' | 'attributes';
+const HERO_TABS: { id: HeroTab; label: string }[] = [
+  { id: 'equipment', label: 'Equipment' },
+  { id: 'spellbook', label: 'Spellbook' },
+  { id: 'attributes', label: 'Attributes' },
+];
+/** The open Hero tab (kept while the page is rebuilt). */
+let heroTab: HeroTab = 'equipment';

@@ -9,7 +9,6 @@ import { h, type Child } from '../dom';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
-/** Stat lines for a piece of gear, shared with the Hero screen. */
 /** Stat lines for a piece of gear (and its requirement, if a game is given), shared with the Hero screen. */
 export function gearLines(key: string, game?: Game): Child[] {
   const view = itemView(key);
@@ -35,7 +34,7 @@ export function gearLines(key: string, game?: Game): Child[] {
 }
 
 /** Every inventory key you own, in display order (each quality is its own stack). */
-function ownedKeys(inventory: Record<string, number>): ItemView[] {
+export function ownedKeys(inventory: Record<string, number>): ItemView[] {
   const out: ItemView[] = [];
   for (const baseId of ITEM_ORDER) {
     for (const q of QUALITIES) {

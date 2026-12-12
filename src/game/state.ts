@@ -13,19 +13,32 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v7: combat: `hero`, `combat`, `combatSettings`, `stats.kills`, `stats.bossCoinsClaimed`.
  * v8: magic: `hero.mana`, spell slots and "heal below" in `combatSettings`, spell timer and
  *     heal-over-time in `combat`; Enchanting skill.
+ * v9: one action bar: `combat.heroAction` (weapon attack or spell cast) and `combat.cooldowns`
+ *     replace the separate weapon and spell timers.
  */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
+
+/** What the hero's action bar is doing: a weapon attack or a spell cast. */
+export interface HeroAction {
+  kind: 'weapon' | 'spell';
+  /** The spell being cast (kind 'spell'). Its mana is paid when the cast starts. */
+  spellId?: string;
+  /** Set when the action starts: the weapon's attack time or the spell's cast time. */
+  durationMs: number;
+  progressMs: number;
+}
 
 /** A fight in progress. While fighting, `action` is null (one thing at a time). */
 export interface CombatState {
   enemyId: string;
   enemyHp: number;
-  heroTimerMs: number;
+  /** The hero's current action, or null when idle (between enemies with nothing to cast). */
+  heroAction: HeroAction | null;
   enemyTimerMs: number;
   /** Counting down to the next enemy after a kill; 0 while fighting. */
   respawnMs: number;
-  /** Time charged toward the next attack spell cast (waits at full while short on mana). */
-  spellTimerMs: number;
+  /** Time left on each spell's cooldown, by spell id. Spells not listed are ready. */
+  cooldowns: Record<string, number>;
   /** A heal-over-time spell in progress (Renewal, Verdant Tide). */
   healOverTime: { perMs: number; msLeft: number } | null;
 }

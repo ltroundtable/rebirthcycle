@@ -810,7 +810,7 @@ h3 {
   height: 3px;
 }
 
-.spell-bar .bar-fill {
+.atk-bar.spell-bar .bar-fill {
   background: #b98cff;
 }
 
@@ -1638,25 +1638,8 @@ textarea.code[hidden] {
 }
 
 /* ---- Spellbook (Milestone 5) ---- */
-.spellbook-tab {
-  align-items: center;
-}
-
-.spellbook-tab .sprite {
-  align-self: center;
-}
-
 .spellbook > .hint {
   margin-top: 0;
-}
-
-.heal-label {
-  max-width: 360px;
-  margin-bottom: 12px;
-}
-
-.heal-label input[type='range'] {
-  accent-color: var(--accent);
 }
 
 .spellbook-heading {
@@ -1688,8 +1671,147 @@ textarea.code[hidden] {
   color: var(--accent);
 }
 
-/* The Fight page swaps between the enemy grid and the Spellbook. */
-.enemy-grid[hidden],
-.spellbook[hidden] {
+/* ---- Hero tabs, equip picker, one action bar ---- */
+.hero-panel[hidden] {
   display: none;
+}
+
+.gear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.gear-slot.picking {
+  border-color: var(--accent);
+}
+
+/* The picker spans the gear grid: below all four slots, or (on phones) right under its slot. */
+.gear-grid > .gear-picker {
+  grid-column: 1 / -1;
+  order: 99;
+}
+
+@media (max-width: 520px) {
+  .gear-grid > .gear-picker {
+    order: var(--pick-order, 99);
+  }
+}
+
+.gear-picker {
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.gear-picker-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.gear-picker .hint {
+  margin: 0;
+}
+
+.pick-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.pick-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  background: var(--well);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pick-row:hover {
+  border-color: var(--border-hover);
+}
+
+.pick-row.q-border-fine { border-color: color-mix(in srgb, var(--q-fine) 60%, transparent); }
+.pick-row.q-border-superior { border-color: color-mix(in srgb, var(--q-superior) 60%, transparent); }
+.pick-row.q-border-masterwork { border-color: var(--q-masterwork); }
+
+.pick-row.locked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pick-row.locked .sprite {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.pick-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pick-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.pick-count,
+.pick-stats,
+.pick-req {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-stats {
+  color: var(--text);
+}
+
+.pick-req.unmet {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.diff-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.diff-chip {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.diff-chip.up {
+  color: var(--good);
+}
+
+.diff-chip.down {
+  color: var(--danger);
+}
+
+.action-text {
+  min-height: 1.2em;
+}
+
+.card-meta.magic-attack {
+  color: #b98cff;
 }

@@ -99,10 +99,10 @@ export class Game {
     this.state.combat = {
       enemyId,
       enemyHp: enemy.maxHp,
-      heroTimerMs: 0,
+      heroAction: null,
       enemyTimerMs: 0,
       respawnMs: 0,
-      spellTimerMs: 0,
+      cooldowns: {},
       healOverTime: null,
     };
     this.save();

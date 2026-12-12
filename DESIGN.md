@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.9 · 2026-12-12 · Milestones 1–5 are live (v0.8.0).
+**Status:** Draft v2.0 · 2026-12-12 · Milestones 1–5 are live (v0.8.1).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -52,7 +52,7 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 | **Dexterity (DEX)** | Accuracy, attack speed, evasion, light weapon damage |
 | **Constitution (CON)** | Max HP, damage reduction, how much food heals |
 | **Intelligence (INT)** | Attack spell damage, max mana |
-| **Wisdom (WIS)** | Healing spell power, mana refill speed |
+| **Wisdom (WIS)** | Healing spell power, mana refill speed, magic resistance |
 | **Luck (LCK)** | Critical hit chance, item drops *(whether Luck affects exploration or other finds is still to be decided)* |
 
 ### How attributes grow
@@ -205,8 +205,8 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 
 ### Equipment
 *(Built in v0.6.0.)*
-- **Four slots** on the Hero screen: weapon, helmet, chestplate and boots.
-- **Equipping:** equip from the Bank, and unequip on the Hero screen. An equipped item leaves the Bank while it's worn.
+- **Four slots** on the Hero screen's **Equipment** tab: weapon, helmet, chestplate and boots.
+- **Equipping** (v0.8.1): on the Equipment tab, each slot has **Change** (lists that slot's items in the Bank, with stats, what changes compared with what you wear, and any unmet requirement; tap one to equip it) and **Unequip**. The Bank's Equip button works too. An equipped item leaves the Bank while it's worn.
 - **Gear requirements** (for example, Iron gear needing STR 20) will be **decided in Milestone 4** with combat.
 
 ### Mastery
@@ -239,7 +239,8 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 **How a fight works:**
 - **Fight tab:** pick an area and an enemy, and the hero battles it automatically and repeatedly. A new enemy appears 3 seconds after each kill.
 - **One thing at a time:** fighting replaces any skill action, and starting a skill ends the fight.
-- **Food slot:** choose a cooked food, and the hero eats it automatically below a HP level you set (10–90%; default 40% for new games since v0.8.0).
+- **Food slot:** choose a cooked food, and the hero eats it automatically below a HP level you set (10–90%; default 40% for new games since v0.8.0). Eating is **instant** and doesn't use the action bar.
+- **One action bar** (v0.8.1): the hero does one thing at a time: a weapon attack or a spell cast (see §7). The enemy attacks on its own timer.
 - **Losing:** at 0 HP the hero **retreats to camp and loses nothing**.
 - **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, food and support spells heal (see §7).
 - **Offline:** fights run offline too. The summary shows kills, food eaten and drops.
@@ -266,9 +267,10 @@ Attributes train from fight events, not from time spent:
 | Max HP | 50 + 5 × CON |
 | Damage per hit | Weapon damage × (1 + 2% per level of its attribute). Sword: STR; Dagger: DEX; Rapier: average of STR and DEX; Mace: average of STR and CON; bare hands: 1 damage, STR |
 | Attack speed | Weapon speed, 0.2% faster per DEX (20% at 100) |
-| Hit chance | 80% + 0.4% per DEX above the enemy's level (30–98%) |
-| Enemy hit chance | 80% + 0.4% per enemy level above your DEX (20–95%) |
-| Damage taken | × (1 − armor ÷ (armor + 40)) |
+| Hit chance | 80% + 0.4% per DEX above the enemy's level (30–98%), for weapon attacks and attack spells alike |
+| Enemy hit chance | 80% + 0.4% per enemy level above your DEX (20–95%), for physical and magic attacks alike |
+| Physical damage taken | × (1 − armor ÷ (armor + 40)) |
+| Magic resist (v0.8.1) | 0.5 × WIS (50 at WIS 100); magic damage taken × (1 − magic resist ÷ (magic resist + 40)), so 56% less at WIS 100. Armor doesn't apply to magic |
 | Magic damage taken by enemies | × (1 − magic resist ÷ (magic resist + 40)); armor doesn't apply to magic |
 | Critical hits | 1% chance per Luck (max 50%), dealing ×1.5 plus 0.5% per STR |
 | Variance | Every hit rolls 85–115% |
@@ -301,6 +303,7 @@ Cooking mastery adds up to +20% on top.
 | Cinder Caves | Cobalt | Cave Bat (42), Rock Golem (50), Ember Imp (56) | Cinder Drake (65) |
 
 - **Magic resistance** (v0.8.0): every enemy has armor and magic resistance, so some are better fought with spells and some with weapons. Rock Golem: 40 armor, 5 magic resist. Fen Witch: 8 armor, 25 magic resist. Ember Imp: 15 armor, 35 magic resist.
+- **Attack types** (v0.8.1): each enemy's attack is **physical** (reduced by your armor) or **magic** (reduced by your magic resist). Both can be dodged. Every current enemy is physical; magic enemies come later.
 - **Bosses** unlock after you defeat **25** of that area's regular enemies.
 - **Moonsilver and Emberite areas** come later, with Exploration.
 
@@ -314,35 +317,46 @@ Cooking mastery adds up to +20% on top.
 ---
 
 ## 7. Magic (available from the start)
-*(Built in v0.8.0, Milestone 5. All numbers are first guesses.)*
+*(Built in v0.8.0, Milestone 5; one action bar and cooldowns in v0.8.1. All numbers are first guesses.)*
 
-- **Spell slots:** one **attack spell** and one **support spell**, picked in the **Spellbook** on the Fight tab. New saves start with Ember Dart and Mend slotted.
+- **Spell slots:** one **attack spell** and one **support spell**, picked in the **Spellbook** tab on the Hero screen (moved there from the Fight tab in v0.8.1). New saves start with Ember Dart and Mend slotted.
 - **Unlocking:** attack spells unlock with **Intelligence** levels and support spells with **Wisdom** levels (decided 2026-12-12).
 - **Mana:** max mana = **20 + 2 × INT**. Mana refills at **0.3 + 0.01 × WIS per second**, in and out of combat.
 
-### Attack spells (INT)
-Cast on their own timer, alongside weapon hits, whenever they're ready and there's enough mana. They always **keep enough mana for one support spell**, so healing gets the first claim on mana (added during testing, 2026-12-12). They **always hit**, and **magic resistance** (not armor) reduces their damage. Crits work as usual.
+### One action bar (decided 2026-12-12, v0.8.1)
+Spells and weapon attacks share the hero's single action bar, so they never happen at the same time. Each time the bar is free, the hero picks:
+1. **The support spell,** if HP is below "Heal below", it's off cooldown and there's enough mana.
+2. **The attack spell,** if it's off cooldown and there's enough mana (keeping the reserve below).
+3. **Otherwise a weapon attack.**
 
-| Spell | Needs INT | Damage | Every | Mana |
-|---|---|---|---|---|
-| Ember Dart | 1 | 5 | 3s | 3 |
-| Frost Needle | 20 | 10 | 3s | 5 |
-| Stone Spear | 40 | 17.5 | 3s | 8 |
-| Storm Lance | 60 | 27.5 | 3s | 12 |
-| Starfall | 80 | 40 | 3s | 16 |
+- The bar fills over the weapon's attack time or the spell's **cast time**. DEX speeds up weapon attacks only, not casting.
+- Mana is paid when the cast starts. The **cooldown** starts when the spell goes off.
+- Between enemies, the hero can still cast the support spell.
+- Food is instant and doesn't use the bar.
+
+### Attack spells (INT)
+Attack spells always **keep enough mana for one support spell**, so healing gets the first claim on mana (added during testing, 2026-12-12). They **roll to hit like weapon attacks** (decided 2026-12-12, v0.8.1; before that they always hit), and **magic resistance** (not armor) reduces their damage. Crits work as usual. Since a spell takes the place of a weapon attack, they hit about twice as hard as in v0.8.0.
+
+| Spell | Needs INT | Damage | Cast | Cooldown | Mana |
+|---|---|---|---|---|---|
+| Ember Dart | 1 | 10 | 2s | 4s | 3 |
+| Frost Needle | 20 | 20 | 2s | 5s | 5 |
+| Stone Spear | 40 | 35 | 2.5s | 6s | 8 |
+| Storm Lance | 60 | 55 | 2.5s | 7s | 12 |
+| Starfall | 80 | 80 | 3s | 8s | 16 |
 
 Damage × (1 + 2% per INT) × (1 + wand or staff bonus).
 
 ### Support spells (WIS)
-Cast automatically when HP falls below **"Heal below"** (default 60%), before any food. Food has its own "Eat below" (default 40%).
+Cast on the action bar when HP is below **"Heal below"** (default 60%, set on the Fight page next to "Eat below"). Food has its own "Eat below" (default 40%) and is eaten instantly.
 
-| Spell | Needs WIS | Heals | Mana |
-|---|---|---|---|
-| Mend | 1 | 12 at once | 4 |
-| Renewal | 20 | 30 over 5s | 6 |
-| Restore | 40 | 50 at once | 10 |
-| Verdant Tide | 60 | 80 over 5s | 14 |
-| Dawnlight | 80 | 120 at once | 20 |
+| Spell | Needs WIS | Heals | Cast | Cooldown | Mana |
+|---|---|---|---|---|---|
+| Mend | 1 | 12 at once | 1.5s | 6s | 4 |
+| Renewal | 20 | 30 over 5s | 1.5s | 10s | 6 |
+| Restore | 40 | 50 at once | 2s | 8s | 10 |
+| Verdant Tide | 60 | 80 over 5s | 2s | 12s | 14 |
+| Dawnlight | 80 | 120 at once | 2.5s | 10s | 20 |
 
 Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited only by mana.
 

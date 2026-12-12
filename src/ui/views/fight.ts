@@ -2,6 +2,7 @@ import { sprite } from '../../art/sprites';
 import {
   areaKills,
   bossUnlocked,
+  cooldownLeft,
   enemyMasteryBonus,
   enemyMasteryKey,
   foodHeal,
@@ -9,13 +10,10 @@ import {
   slottedSpell,
   spellDamage,
   spellHeal,
-  spellMasteryBonus,
-  spellUnlocked,
   type HeroStats,
 } from '../../game/combat';
-import { ATTRIBUTES } from '../../game/data/attributes';
 import { AREAS, BOSS_UNLOCK_KILLS, ENEMIES, heroHitChance, type EnemyDef } from '../../game/data/combat';
-import { ATTACK_SPELLS, spellMasteryKey, SUPPORT_SPELLS, type SpellDef } from '../../game/data/spells';
+import { SPELL_BY_ID, type SpellDef } from '../../game/data/spells';
 import type { GameState } from '../../game/state';
 import { ITEM_ORDER, ITEMS } from '../../game/data/items';
 import { MAX_MASTERY, masteryProgress } from '../../game/mastery';
@@ -24,8 +22,7 @@ import { bar, h, setText } from '../dom';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
-/** Remembers the open area (or the Spellbook) while the page is rebuilt. */
-const SPELLBOOK = 'spellbook';
+/** Remembers the open area while the page is rebuilt. */
 let selectedAreaId = AREAS[0].id;
 /** Combat log lines survive page rebuilds during a session. */
 const logLines: string[] = [];
@@ -42,8 +39,9 @@ export function fightView(ctx: AppContext): View {
   const heroHpText = h('span', { class: 'hp-text' });
   const heroMana = bar('mana');
   const heroManaText = h('span', { class: 'hp-text' });
+  // One action bar: weapon attacks and spell casts take turns on it.
   const heroAtk = bar('action', 'atk-bar');
-  const heroSpell = bar('action', 'atk-bar spell-bar');
+  const heroActionText = h('span', { class: 'hp-text action-text' });
   const enemyArt = h('div', { class: 'battle-art' });
   const enemyName = h('div', { class: 'battle-name' });
   const enemyHp = bar('enemy');
@@ -98,6 +96,17 @@ export function fightView(ctx: AppContext): View {
   setText(eatLabel, `Eat below ${eatSlider.value}% HP`);
   renderFoodOptions();
 
+  // ---------- Heal below (support spell) ----------
+  const healSlider = h('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': 'Cast the support spell below this HP' });
+  const healLabel = h('span', { class: 'eat-label' });
+  healSlider.value = String(Math.round(game.state.combatSettings.healBelow * 100));
+  const showHeal = () => setText(healLabel, `Heal below ${healSlider.value}% HP`);
+  healSlider.addEventListener('input', () => {
+    game.setHealBelow(Number(healSlider.value) / 100);
+    showHeal();
+  });
+  showHeal();
+
   function renderLog() {
     logEl.replaceChildren(...logLines.map((line) => h('li', null, line)));
   }
@@ -119,7 +128,7 @@ export function fightView(ctx: AppContext): View {
         heroMana.el,
         heroManaText,
         heroAtk.el,
-        heroSpell.el,
+        heroActionText,
       ),
       h('div', { class: 'battle-vs' }, 'vs'),
       h('div', { class: 'battle-side' }, enemyArt, enemyName, enemyHp.el, enemyHpText, enemyAtk.el),
@@ -132,6 +141,7 @@ export function fightView(ctx: AppContext): View {
       { class: 'food-row' },
       h('label', { class: 'food-label' }, 'Food', foodSelect),
       h('label', { class: 'food-label' }, eatLabel, eatSlider),
+      h('label', { class: 'food-label' }, healLabel, healSlider),
     ),
     h('div', { class: 'btn-row' }, retreatBtn),
     logEl,
@@ -140,7 +150,6 @@ export function fightView(ctx: AppContext): View {
   // ---------- Areas and enemies ----------
   const tabs = h('div', { class: 'tier-tabs' });
   const grid = h('div', { class: 'card-grid enemy-grid' });
-  const book = spellbook(ctx);
   let cards: { enemy: EnemyDef; update: () => void }[] = [];
 
   function renderTabs() {
@@ -160,20 +169,6 @@ export function fightView(ctx: AppContext): View {
           area.name,
           h('span', { class: 'tier-tab-level' }, area.gearHint),
         ),
-      ),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: `tier-tab spellbook-tab${selectedAreaId === SPELLBOOK ? ' active' : ''}`,
-          onClick: () => {
-            selectedAreaId = SPELLBOOK;
-            renderTabs();
-            renderCards();
-          },
-        },
-        sprite('spell_ember_dart', 16),
-        'Spellbook',
       ),
     );
   }
@@ -213,7 +208,11 @@ export function fightView(ctx: AppContext): View {
       h('div', { class: 'card-art' }, sprite(enemy.sprite, 64)),
       h('div', { class: 'card-title' }, enemy.boss ? `${enemy.name} (Boss)` : enemy.name),
       h('div', { class: 'card-meta' }, `Level ${enemy.level} · ${fmt(enemy.maxHp)} HP`),
-      h('div', { class: 'card-meta' }, `Hits ${enemy.damage} every ${fmtSeconds(enemy.attackMs)}`),
+      h(
+        'div',
+        { class: `card-meta${enemy.attackType === 'magic' ? ' magic-attack' : ''}` },
+        `Hits ${enemy.damage}${enemy.attackType === 'magic' ? ' magic' : ''} every ${fmtSeconds(enemy.attackMs)}`,
+      ),
       h('div', { class: 'card-meta' }, `${enemy.armor} armor · ${enemy.magicResist} magic resist`),
       drops,
       lockText,
@@ -240,14 +239,6 @@ export function fightView(ctx: AppContext): View {
   }
 
   function renderCards() {
-    const showBook = selectedAreaId === SPELLBOOK;
-    grid.hidden = showBook;
-    book.el.hidden = !showBook;
-    if (showBook) {
-      cards = [];
-      book.update();
-      return;
-    }
     const area = AREAS.find((a) => a.id === selectedAreaId) ?? AREAS[0];
     const made = [...area.enemyIds, area.bossId].map((id) => makeCard(ENEMIES[id]));
     cards = made;
@@ -265,11 +256,13 @@ export function fightView(ctx: AppContext): View {
 
     heroHp.set(s.hero.hp / hero.maxHp);
     setText(heroHpText, `${r1(s.hero.hp)} / ${hero.maxHp} HP`);
-    heroAtk.set(c && !c.respawnMs ? c.heroTimerMs / hero.intervalMs : 0);
+    const act = c?.heroAction ?? null;
+    const casting = act?.kind === 'spell' ? SPELL_BY_ID[act.spellId ?? ''] : undefined;
+    heroAtk.set(act ? act.progressMs / act.durationMs : 0);
+    heroAtk.el.classList.toggle('spell-bar', !!casting);
+    setText(heroActionText, !c ? '' : casting ? `Casting ${casting.name}` : act ? `Attacking with ${hero.weaponName}` : 'Waiting');
     heroMana.set(hero.maxMana ? s.hero.mana / hero.maxMana : 0);
     setText(heroManaText, `${Math.floor(s.hero.mana)} / ${hero.maxMana} mana`);
-    const attackSpell = slottedSpell(s, 'attack');
-    heroSpell.set(c && !c.respawnMs && attackSpell?.intervalMs ? c.spellTimerMs / attackSpell.intervalMs : 0);
 
     const enemyKey = enemy ? enemy.id : '';
     if (enemyKey !== shownEnemy) {
@@ -296,11 +289,10 @@ export function fightView(ctx: AppContext): View {
     retreatBtn.hidden = !c;
     setText(
       statsLine,
-      `${hero.weaponName}: ${r1(hero.damage)} ${hero.magicWeapon ? 'magic ' : ''}damage every ${fmtSeconds(Math.round(hero.intervalMs))} · Armor ${r1(hero.armor)} (−${pct(hero.damageReduction)} damage taken) · Crit ${pct(hero.critChance)} (×${r1(hero.critMultiplier)})`,
+      `${hero.weaponName}: ${r1(hero.damage)} ${hero.magicWeapon ? 'magic ' : ''}damage every ${fmtSeconds(Math.round(hero.intervalMs))} · Armor ${r1(hero.armor)} (−${pct(hero.damageReduction)} physical) · Magic resist ${r1(hero.magicResist)} (−${pct(hero.magicReduction)} magic) · Crit ${pct(hero.critChance)} (×${r1(hero.critMultiplier)})`,
     );
     setText(spellLine, spellSummary(s, hero));
     for (const card of cards) card.update();
-    if (selectedAreaId === SPELLBOOK) book.update();
   }
 
   renderTabs();
@@ -315,12 +307,11 @@ export function fightView(ctx: AppContext): View {
       h(
         'p',
         { class: 'hint' },
-        'Pick an enemy to fight it automatically, again and again. Your hero casts the spells you pick in the Spellbook and eats the food you choose when HP gets low. If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level).',
+        'Pick an enemy to fight it automatically, again and again. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level).',
       ),
       battle,
       tabs,
       grid,
-      book.el,
     ),
     update,
     onSummary(summary: Summary) {
@@ -336,108 +327,23 @@ export function fightView(ctx: AppContext): View {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-function attributeName(id: string): string {
-  return ATTRIBUTES.find((a) => a.id === id)?.name ?? id;
+/** "ready", or the cooldown left in the current fight. */
+function readyText(s: GameState, spell: SpellDef): string {
+  const left = cooldownLeft(s, spell.id);
+  return left > 0 ? `${(Math.ceil(left / 100) / 10).toFixed(1)}s cooldown` : 'ready';
 }
 
-/** One line about the slotted spells and mana, under the weapon stats. */
+/** One line about the slotted spells, their cooldowns and mana, under the weapon stats. */
 function spellSummary(s: GameState, hero: HeroStats): string {
   const attack = slottedSpell(s, 'attack');
   const support = slottedSpell(s, 'support');
   return [
     attack
-      ? `${attack.name}: ${r1(spellDamage(s, hero, attack))} magic damage every ${fmtSeconds(attack.intervalMs ?? 0)} (${attack.mana} mana)`
+      ? `${attack.name}: ${r1(spellDamage(s, hero, attack))} magic damage, ${readyText(s, attack)} (${attack.mana} mana)`
       : 'No attack spell',
     support
-      ? `${support.name}: heals ${r1(spellHeal(s, hero, support))}${support.overMs ? ` over ${fmtSeconds(support.overMs)}` : ''} below ${Math.round(s.combatSettings.healBelow * 100)}% HP (${support.mana} mana)`
+      ? `${support.name}: heals ${r1(spellHeal(s, hero, support))}${support.overMs ? ` over ${fmtSeconds(support.overMs)}` : ''}, ${readyText(s, support)} (${support.mana} mana)`
       : 'No support spell',
     `Mana +${r2(hero.manaRegen)}/s`,
   ].join(' · ');
-}
-
-/** The Spellbook: pick the attack and support spells and set "Heal below". */
-function spellbook(ctx: AppContext): { el: HTMLElement; update: () => void } {
-  const { game } = ctx;
-
-  const healLabel = h('span', { class: 'eat-label' });
-  const healSlider = h('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': 'Cast the support spell below this HP' });
-  healSlider.value = String(Math.round(game.state.combatSettings.healBelow * 100));
-  const showHeal = () => setText(healLabel, `Heal below ${healSlider.value}% HP`);
-  healSlider.addEventListener('input', () => {
-    game.setHealBelow(Number(healSlider.value) / 100);
-    showHeal();
-  });
-  showHeal();
-
-  const refreshers: (() => void)[] = [];
-  const updateAll = () => {
-    for (const refresh of refreshers) refresh();
-  };
-
-  function makeCard(spell: SpellDef): HTMLElement {
-    const slot = () => (spell.kind === 'attack' ? game.state.combatSettings.attackSpell : game.state.combatSettings.supportSpell);
-    const req = h('div', { class: 'card-meta' });
-    const effect = h('div', { class: 'card-meta spell-effect' });
-    const slotText = h('div', { class: 'spell-slot-text' });
-    const masteryText = h('span', { class: 'card-mastery-text' });
-    const masteryBar = bar('mastery');
-    const card = h(
-      'button',
-      {
-        type: 'button',
-        class: 'card spell-card',
-        'aria-label': spell.name,
-        onClick: () => {
-          const error = game.setSpell(spell.kind, slot() === spell.id ? null : spell.id);
-          if (error) ctx.toast(error, 'warn');
-          updateAll();
-        },
-      },
-      h('div', { class: 'card-art' }, sprite(spell.sprite, 48)),
-      h('div', { class: 'card-title' }, spell.name),
-      req,
-      effect,
-      h('div', { class: 'card-meta spell-desc' }, spell.description),
-      slotText,
-      h('div', { class: 'card-mastery' }, masteryText, masteryBar.el),
-    );
-
-    refreshers.push(() => {
-      const s = game.state;
-      const hero = heroStats(s);
-      const unlocked = spellUnlocked(s, spell);
-      card.classList.toggle('locked', !unlocked);
-      req.classList.toggle('lock', !unlocked);
-      setText(req, unlocked ? `${spell.mana} mana` : `Needs ${attributeName(spell.requires.attribute)} ${spell.requires.level}`);
-      setText(
-        effect,
-        spell.kind === 'attack'
-          ? `${r1(spellDamage(s, hero, spell))} damage every ${fmtSeconds(spell.intervalMs ?? 0)}`
-          : `Heals ${r1(spellHeal(s, hero, spell))}${spell.overMs ? ` over ${fmtSeconds(spell.overMs)}` : ''}`,
-      );
-      const slotted = slot() === spell.id;
-      card.classList.toggle('active', slotted);
-      setText(slotText, slotted ? (unlocked ? 'In your spell slot' : 'In your slot, but locked') : '');
-      const m = masteryProgress(s.mastery[spellMasteryKey(spell.id)] ?? 0);
-      masteryBar.set(m.fraction);
-      setText(masteryText, `Mastery ${m.level} / ${MAX_MASTERY} · +${pct(spellMasteryBonus(s, spell.id))} power`);
-    });
-    return card;
-  }
-
-  const el = h(
-    'div',
-    { class: 'spellbook' },
-    h(
-      'p',
-      { class: 'hint' },
-      'Tap a spell to put it in its slot, and tap it again to take it out. Your attack spell casts whenever it is ready and you have the mana, always keeping enough for one support spell. Your support spell casts when HP falls below the line you set, before any food. Spells always hit, and enemy magic resistance (not armor) reduces their damage. Each spell has its own mastery: +0.1% power per level.',
-    ),
-    h('label', { class: 'food-label heal-label' }, healLabel, healSlider),
-    h('h2', { class: 'spellbook-heading' }, 'Attack spells', h('span', { class: 'spellbook-attr' }, 'Intelligence')),
-    h('div', { class: 'card-grid spell-grid' }, ...ATTACK_SPELLS.map(makeCard)),
-    h('h2', { class: 'spellbook-heading' }, 'Support spells', h('span', { class: 'spellbook-attr' }, 'Wisdom')),
-    h('div', { class: 'card-grid spell-grid' }, ...SUPPORT_SPELLS.map(makeCard)),
-  );
-  return { el, update: updateAll };
 }

@@ -24,6 +24,7 @@ import {
   HP_BASE,
   HP_PER_CON,
   magicReduction,
+  MAGIC_RESIST_PER_WIS,
   MANA_BASE,
   MANA_PER_INT,
   MANA_REGEN_BASE,
@@ -71,7 +72,11 @@ export interface HeroStats {
   damage: number;
   intervalMs: number;
   armor: number;
+  /** Share of physical damage taken that armor stops. */
   damageReduction: number;
+  /** From Wisdom. Reduces enemy magic attacks the way armor reduces physical ones. */
+  magicResist: number;
+  magicReduction: number;
   critChance: number;
   critMultiplier: number;
   dex: number;
@@ -103,12 +108,16 @@ export function heroStats(state: GameState): HeroStats {
     if (key) armor += gearStats(key)?.armor ?? 0;
   }
 
+  const magicResist = MAGIC_RESIST_PER_WIS * level(state, 'wis');
+
   return {
     maxHp: maxHp(state),
     damage: (weapon?.damage ?? UNARMED.damage) * (1 + DAMAGE_PER_ATTRIBUTE_LEVEL * scaleLevel),
     intervalMs: (weapon?.speedMs ?? UNARMED.speedMs) * (1 - SPEED_PER_DEX * dex),
     armor,
     damageReduction: armorReduction(armor),
+    magicResist,
+    magicReduction: magicReduction(magicResist),
     critChance: Math.min(CRIT_CHANCE_CAP, CRIT_CHANCE_PER_LUCK * luck(state)),
     critMultiplier: CRIT_BASE_MULTIPLIER + CRIT_MULTIPLIER_PER_STR * level(state, 'str'),
     dex,
@@ -257,10 +266,10 @@ function trainDamageDealt(
   if (crit) addAttributeXp(state, 'dex', landed * XP_PER_CRIT_DAMAGE, summary);
 }
 
-/** Small tolerance so floating-point leftovers never stall a cast. */
+/** Small tolerance so floating-point leftovers never stall an action. */
 const EPSILON = 1e-6;
 
-/** Pays for a spell: mana, mastery (2 XP per mana spent) and the cast count. */
+/** Pays for a spell when its cast starts: mana, mastery (2 XP per mana spent) and the cast count. */
 function payForSpell(state: GameState, spell: SpellDef, summary: Summary): void {
   state.hero.mana = Math.max(0, state.hero.mana - spell.mana);
   addMasteryXp(state, spellMasteryKey(spell.id), spell.mana * SPELL_MASTERY_XP_PER_MANA, summary);
@@ -277,36 +286,9 @@ function healHero(state: GameState, hero: HeroStats, amount: number, summary: Su
   return healed;
 }
 
-/** Casts the support spell once if HP is below "heal below" and there's enough mana. */
-function trySupportSpell(state: GameState, hero: HeroStats, summary: Summary): void {
-  const c = state.combat;
-  const spell = slottedSpell(state, 'support');
-  if (!c || !spell) return;
-  if (state.hero.hp >= state.combatSettings.healBelow * hero.maxHp) return;
-  if (state.hero.mana + EPSILON < spell.mana) return;
-  if (spell.overMs && c.healOverTime) return; // already healing over time
-  payForSpell(state, spell, summary);
-  const amount = spellHeal(state, hero, spell);
-  if (spell.overMs) {
-    c.healOverTime = { perMs: amount / spell.overMs, msLeft: spell.overMs };
-    log(summary, `You cast ${spell.name} (+${round1(amount)} HP over ${spell.overMs / 1000}s).`);
-  } else {
-    const healed = healHero(state, hero, amount, summary);
-    log(summary, `You cast ${spell.name} (+${round1(healed)} HP).`);
-  }
-}
-
-/** Time passes: mana refills and any heal-over-time ticks. */
-function passTime(state: GameState, hero: HeroStats, ms: number, summary: Summary): void {
-  state.hero.mana = Math.min(hero.maxMana, state.hero.mana + (hero.manaRegen * ms) / 1000);
-  const c = state.combat;
-  const hot = c?.healOverTime;
-  if (c && hot) {
-    const t = Math.min(ms, hot.msLeft);
-    healHero(state, hero, hot.perMs * t, summary);
-    hot.msLeft -= t;
-    if (hot.msLeft <= EPSILON) c.healOverTime = null;
-  }
+/** Time left on a spell's cooldown in the current fight (0 when ready). */
+export function cooldownLeft(state: GameState, spellId: string): number {
+  return state.combat?.cooldowns[spellId] ?? 0;
 }
 
 /**
@@ -320,17 +302,199 @@ export function attackSpellManaNeeded(state: GameState, hero: HeroStats, spell: 
   return withReserve <= hero.maxMana ? withReserve : spell.mana;
 }
 
-/** How long until the attack spell can be cast (timer charged and enough mana), or Infinity. */
-function spellWaitMs(state: GameState, hero: HeroStats, spell: SpellDef | null): number {
+/** Whether the support spell is needed (HP below "heal below") and ready (off cooldown, enough mana). */
+function supportReady(state: GameState, hero: HeroStats, spell: SpellDef): boolean {
   const c = state.combat;
-  if (!c || !spell?.intervalMs || spell.mana > hero.maxMana) return Infinity;
-  const timerWait = Math.max(0, spell.intervalMs - c.spellTimerMs);
-  const short = attackSpellManaNeeded(state, hero, spell) - state.hero.mana;
-  const manaWait = short > EPSILON ? (short / hero.manaRegen) * 1000 : 0;
-  return Math.max(timerWait, manaWait);
+  if (!c) return false;
+  if (state.hero.hp >= state.combatSettings.healBelow * hero.maxHp) return false;
+  if ((c.cooldowns[spell.id] ?? 0) > EPSILON) return false;
+  if (state.hero.mana + EPSILON < spell.mana) return false;
+  if (spell.overMs && c.healOverTime) return false; // already healing over time
+  return true;
 }
 
-/** Simulates `ms` of the current fight. Ends the fight (retreat) if the hero falls. */
+/** Whether the attack spell is off cooldown and there's enough mana (with the support reserve). */
+function attackReady(state: GameState, hero: HeroStats, spell: SpellDef): boolean {
+  const c = state.combat;
+  if (!c) return false;
+  if ((c.cooldowns[spell.id] ?? 0) > EPSILON) return false;
+  return state.hero.mana + EPSILON >= attackSpellManaNeeded(state, hero, spell);
+}
+
+/**
+ * Starts the hero's next action on the free action bar, in this order:
+ * 1. the support spell, if HP is below "heal below" and the spell is ready;
+ * 2. the attack spell, if it's ready (keeping mana for one support cast);
+ * 3. otherwise a weapon attack.
+ * Between enemies only the support spell can start; otherwise the bar stays idle.
+ */
+function startNextAction(state: GameState, hero: HeroStats, enemyPresent: boolean, summary: Summary): void {
+  const c = state.combat;
+  if (!c) return;
+  const support = slottedSpell(state, 'support');
+  if (support && supportReady(state, hero, support)) {
+    payForSpell(state, support, summary);
+    c.heroAction = { kind: 'spell', spellId: support.id, durationMs: support.castMs, progressMs: 0 };
+    return;
+  }
+  if (!enemyPresent) {
+    c.heroAction = null;
+    return;
+  }
+  const attack = slottedSpell(state, 'attack');
+  if (attack && attackReady(state, hero, attack)) {
+    payForSpell(state, attack, summary);
+    c.heroAction = { kind: 'spell', spellId: attack.id, durationMs: attack.castMs, progressMs: 0 };
+    return;
+  }
+  c.heroAction = { kind: 'weapon', durationMs: hero.intervalMs, progressMs: 0 };
+}
+
+/**
+ * While the bar is idle between enemies: how long until the support spell could start
+ * (cooldown, mana, a heal-over-time still running), or Infinity if it isn't needed.
+ */
+function supportWaitMs(state: GameState, hero: HeroStats): number {
+  const c = state.combat;
+  const spell = slottedSpell(state, 'support');
+  if (!c || !spell || spell.mana > hero.maxMana) return Infinity;
+  if (state.hero.hp >= state.combatSettings.healBelow * hero.maxHp) return Infinity;
+  const short = spell.mana - state.hero.mana;
+  const manaWait = short > EPSILON ? (short / hero.manaRegen) * 1000 : 0;
+  const hotWait = spell.overMs && c.healOverTime ? c.healOverTime.msLeft : 0;
+  return Math.max(c.cooldowns[spell.id] ?? 0, manaWait, hotWait);
+}
+
+/** Time passes: mana refills, cooldowns run down and any heal-over-time ticks. */
+function passTime(state: GameState, hero: HeroStats, ms: number, summary: Summary): void {
+  state.hero.mana = Math.min(hero.maxMana, state.hero.mana + (hero.manaRegen * ms) / 1000);
+  const c = state.combat;
+  if (!c) return;
+  for (const id of Object.keys(c.cooldowns)) {
+    const left = c.cooldowns[id] - ms;
+    if (left <= EPSILON) delete c.cooldowns[id];
+    else c.cooldowns[id] = left;
+  }
+  const hot = c.healOverTime;
+  if (hot) {
+    const t = Math.min(ms, hot.msLeft);
+    healHero(state, hero, hot.perMs * t, summary);
+    hot.msLeft -= t;
+    if (hot.msLeft <= EPSILON) c.healOverTime = null;
+  }
+}
+
+/** A support spell goes off: heals at once, or starts healing over time. */
+function castHeal(state: GameState, hero: HeroStats, spell: SpellDef, summary: Summary): void {
+  const c = state.combat;
+  if (!c) return;
+  const amount = spellHeal(state, hero, spell);
+  if (spell.overMs) {
+    c.healOverTime = { perMs: amount / spell.overMs, msLeft: spell.overMs };
+    log(summary, `You cast ${spell.name} (+${round1(amount)} HP over ${spell.overMs / 1000}s).`);
+  } else {
+    const healed = healHero(state, hero, amount, summary);
+    log(summary, `You cast ${spell.name} (+${round1(healed)} HP).`);
+  }
+}
+
+/** Damage dealt to the enemy; returns true if it was defeated. Only damage it had left trains attributes. */
+function hitEnemy(
+  state: GameState,
+  enemy: EnemyDef,
+  dmg: number,
+  trains: TrainedAttributeId[],
+  crit: boolean,
+  summary: Summary,
+): boolean {
+  const c = state.combat;
+  if (!c) return false;
+  trainDamageDealt(state, trains, Math.min(dmg, c.enemyHp), crit, summary);
+  c.enemyHp -= dmg;
+  if (c.enemyHp > 0) return false;
+  c.enemyHp = 0;
+  c.respawnMs = RESPAWN_MS;
+  onKill(state, enemy, summary);
+  return true;
+}
+
+/**
+ * The hero's action finishes: a weapon attack or a spell going off. Weapon attacks and attack
+ * spells both roll to hit (Dexterity vs the enemy's level). Returns true if the enemy was defeated.
+ */
+function finishHeroAction(state: GameState, hero: HeroStats, enemy: EnemyDef, summary: Summary): boolean {
+  const c = state.combat;
+  const act = c?.heroAction;
+  if (!c || !act) return false;
+  c.heroAction = null;
+
+  if (act.kind === 'spell') {
+    const spell = act.spellId ? SPELL_BY_ID[act.spellId] : undefined;
+    if (!spell) return false;
+    c.cooldowns[spell.id] = spell.cooldownMs;
+    if (spell.kind === 'support') {
+      castHeal(state, hero, spell, summary);
+      return false;
+    }
+    if (c.respawnMs > 0) return false; // no enemy to hit (attack spells only start with one there)
+    if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
+      log(summary, `The ${enemy.name} dodges your ${spell.name}.`);
+      return false;
+    }
+    // Magic damage: the enemy's magic resistance applies instead of armor.
+    const crit = Math.random() < hero.critChance;
+    let dmg =
+      spellDamage(state, hero, spell) *
+      variance() *
+      (1 + enemyMasteryBonus(state, enemy.id)) *
+      (1 - magicReduction(enemy.magicResist));
+    if (crit) dmg *= hero.critMultiplier;
+    dmg = Math.max(0.5, round1(dmg));
+    log(summary, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits the ${enemy.name} for ${dmg}.`);
+    return hitEnemy(state, enemy, dmg, ['int'], crit, summary);
+  }
+
+  if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
+    log(summary, `You miss the ${enemy.name}.`);
+    return false;
+  }
+  const crit = Math.random() < hero.critChance;
+  const reduction = hero.magicWeapon ? magicReduction(enemy.magicResist) : armorReduction(enemy.armor);
+  let dmg = hero.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction);
+  if (crit) dmg *= hero.critMultiplier;
+  dmg = Math.max(0.5, round1(dmg));
+  log(summary, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
+  return hitEnemy(state, enemy, dmg, hero.trains, crit, summary);
+}
+
+/** The enemy attacks. Physical hits are reduced by armor, magic hits by magic resistance; both can be dodged. */
+function enemyAttack(state: GameState, hero: HeroStats, enemy: EnemyDef, summary: Summary): void {
+  const raw = enemy.damage * variance();
+  const magic = enemy.attackType === 'magic';
+  if (Math.random() >= enemyHitChance(enemy.level, hero.dex)) {
+    addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
+    log(summary, magic ? `You dodge the ${enemy.name}'s spell.` : `You dodge the ${enemy.name}'s attack.`);
+    return;
+  }
+  const dmg = Math.max(0.5, round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction))));
+  state.hero.hp -= dmg;
+  addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
+  log(summary, magic ? `The ${enemy.name}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
+  if (state.hero.hp <= 0) {
+    state.hero.hp = 0;
+    state.combat = null;
+    summary.stopped = `Your hero was defeated by the ${enemy.name} and retreated to camp. Nothing was lost.`;
+    return;
+  }
+  // Food is instant and doesn't use the action bar.
+  autoEat(state, hero, summary);
+}
+
+/**
+ * Simulates `ms` of the current fight. The hero has one action bar: each action (a weapon attack
+ * or a spell cast) runs to the end before the next one is picked. Ends the fight (retreat) if the
+ * hero falls.
+ */
 export function advanceCombat(state: GameState, ms: number, summary: Summary): void {
   let remaining = ms;
   let guard = 0;
@@ -343,114 +507,49 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
       return;
     }
     const hero = heroStats(state);
+    const fighting = c.respawnMs <= 0;
 
-    if (c.respawnMs > 0) {
-      const step = Math.min(remaining, c.respawnMs);
-      c.respawnMs -= step;
-      remaining -= step;
-      passTime(state, hero, step, summary);
-      trySupportSpell(state, hero, summary);
-      if (c.respawnMs <= 0) {
-        c.respawnMs = 0;
-        c.enemyHp = enemy.maxHp;
-        c.heroTimerMs = 0;
-        c.enemyTimerMs = 0;
+    if (!c.heroAction) startNextAction(state, hero, fighting, summary);
+    const act = c.heroAction;
+
+    // Step to the next event: the hero's action ending, the enemy's attack, or the next enemy arriving.
+    let step = remaining;
+    if (act) step = Math.min(step, Math.max(0, act.durationMs - act.progressMs));
+    if (fighting) {
+      step = Math.min(step, Math.max(0, enemy.attackMs - c.enemyTimerMs));
+    } else {
+      step = Math.min(step, c.respawnMs);
+      if (!act) {
+        const wait = supportWaitMs(state, hero);
+        if (wait > EPSILON) step = Math.min(step, wait);
       }
-      continue;
     }
 
-    const spell = slottedSpell(state, 'attack');
-    const step = Math.min(
-      Math.max(0, hero.intervalMs - c.heroTimerMs),
-      Math.max(0, enemy.attackMs - c.enemyTimerMs),
-      spellWaitMs(state, hero, spell),
-      remaining,
-    );
-    c.heroTimerMs += step;
-    c.enemyTimerMs += step;
-    if (spell?.intervalMs) c.spellTimerMs = Math.min(spell.intervalMs, c.spellTimerMs + step);
+    if (act) act.progressMs += step;
+    if (fighting) c.enemyTimerMs += step;
+    else c.respawnMs -= step;
     remaining -= step;
     if (step > 0) {
-      addMasteryXp(state, enemyMasteryKey(enemy.id), (step / 1000) * ENEMY_MASTERY_XP_PER_SECOND, summary);
+      if (fighting) addMasteryXp(state, enemyMasteryKey(enemy.id), (step / 1000) * ENEMY_MASTERY_XP_PER_SECOND, summary);
       passTime(state, hero, step, summary);
     }
 
-    // Your weapon
-    if (c.heroTimerMs >= hero.intervalMs) {
-      c.heroTimerMs = 0;
-      if (Math.random() < heroHitChance(hero.dex, enemy.level)) {
-        const crit = Math.random() < hero.critChance;
-        const reduction = hero.magicWeapon ? magicReduction(enemy.magicResist) : armorReduction(enemy.armor);
-        let dmg = hero.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction);
-        if (crit) dmg *= hero.critMultiplier;
-        dmg = Math.max(0.5, round1(dmg));
-        // Only damage the enemy actually had left counts for training, so every kill is worth the same.
-        trainDamageDealt(state, hero.trains, Math.min(dmg, c.enemyHp), crit, summary);
-        c.enemyHp -= dmg;
-        log(summary, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
-      } else {
-        log(summary, `You miss the ${enemy.name}.`);
-      }
-      if (c.enemyHp <= 0) {
-        c.enemyHp = 0;
-        c.respawnMs = RESPAWN_MS;
-        onKill(state, enemy, summary);
-        continue;
-      }
-    }
-
-    // Your attack spell: always hits; magic resistance applies instead of armor.
-    if (
-      spell?.intervalMs &&
-      c.spellTimerMs >= spell.intervalMs &&
-      state.hero.mana + EPSILON >= attackSpellManaNeeded(state, hero, spell)
-    ) {
-      c.spellTimerMs = 0;
-      payForSpell(state, spell, summary);
-      const crit = Math.random() < hero.critChance;
-      let dmg =
-        spellDamage(state, hero, spell) *
-        variance() *
-        (1 + enemyMasteryBonus(state, enemy.id)) *
-        (1 - magicReduction(enemy.magicResist));
-      if (crit) dmg *= hero.critMultiplier;
-      dmg = Math.max(0.5, round1(dmg));
-      trainDamageDealt(state, ['int'], Math.min(dmg, c.enemyHp), crit, summary);
-      c.enemyHp -= dmg;
-      log(summary, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits the ${enemy.name} for ${dmg}.`);
-      if (c.enemyHp <= 0) {
-        c.enemyHp = 0;
-        c.respawnMs = RESPAWN_MS;
-        onKill(state, enemy, summary);
-        continue;
-      }
-    }
-
-    // The enemy
-    let wasHit = false;
-    if (c.enemyTimerMs >= enemy.attackMs) {
+    // The next enemy arrives.
+    if (!fighting && c.respawnMs <= EPSILON) {
+      c.respawnMs = 0;
+      c.enemyHp = enemy.maxHp;
       c.enemyTimerMs = 0;
-      const raw = enemy.damage * variance();
-      if (Math.random() < enemyHitChance(enemy.level, hero.dex)) {
-        const dmg = Math.max(0.5, round1(raw * (1 - hero.damageReduction)));
-        state.hero.hp -= dmg;
-        addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
-        log(summary, `${enemy.name} hits you for ${dmg}.`);
-        if (state.hero.hp <= 0) {
-          state.hero.hp = 0;
-          state.combat = null;
-          summary.stopped = `Your hero was defeated by the ${enemy.name} and retreated to camp. Nothing was lost.`;
-          return;
-        }
-        wasHit = true;
-      } else {
-        addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
-        log(summary, `You dodge the ${enemy.name}'s attack.`);
-      }
     }
 
-    // Healing: the support spell first, then food (food only right after a hit, as before).
-    trySupportSpell(state, hero, summary);
-    if (wasHit) autoEat(state, hero, summary);
+    // Your action finishes (before the enemy's attack, if both land together).
+    if (act && act.progressMs + EPSILON >= act.durationMs) {
+      if (finishHeroAction(state, hero, enemy, summary)) continue;
+    }
+
+    // The enemy attacks.
+    if (fighting && c.enemyTimerMs >= enemy.attackMs) {
+      c.enemyTimerMs = 0;
+      enemyAttack(state, hero, enemy, summary);
+    }
   }
 }
