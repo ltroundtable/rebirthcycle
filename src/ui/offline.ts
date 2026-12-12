@@ -1,0 +1,39 @@
+import { sprite } from '../art/sprites';
+import { ITEMS } from '../game/data/items';
+import { SKILLS, type SkillId } from '../game/data/skills';
+import { OFFLINE_CAP_HOURS, type OfflineReport } from '../game/game';
+import { h, type Child } from './dom';
+import { fmt, fmtDuration, lowerFirst } from './format';
+import { openModal } from './modal';
+
+export function showOfflineReport(report: OfflineReport): void {
+  const s = report.summary;
+  const gains: Child[] = [];
+
+  for (const [id, qty] of Object.entries(s.items)) {
+    const item = ITEMS[id];
+    if (!item) continue;
+    gains.push(h('li', null, sprite(item.sprite, 24), h('span', { class: 'plus' }, `+${fmt(qty)}`), item.name));
+  }
+  for (const [skill, amount] of Object.entries(s.xp) as [SkillId, number][]) {
+    const def = SKILLS[skill];
+    gains.push(h('li', null, sprite(def.icon, 24), h('span', { class: 'plus' }, `+${fmt(amount)}`), `${def.name} XP`));
+  }
+  for (const up of s.levelUps) {
+    const def = SKILLS[up.skill];
+    gains.push(h('li', { class: 'level-line' }, sprite(def.icon, 24), `${def.name} level ${up.from} → ${up.to}`));
+  }
+
+  openModal(
+    'While you were away',
+    [
+      h('p', null, `You were away for ${fmtDuration(report.awayMs)}. Your hero kept ${lowerFirst(report.label)}.`),
+      report.capped
+        ? h('p', { class: 'muted' }, `Offline progress is capped at ${OFFLINE_CAP_HOURS} hours, so only those hours counted.`)
+        : null,
+      h('ul', { class: 'gain-list' }, ...gains),
+      s.stopped ? h('p', { class: 'muted' }, s.stopped) : null,
+    ],
+    [{ label: 'Nice!', kind: 'primary' }],
+  );
+}

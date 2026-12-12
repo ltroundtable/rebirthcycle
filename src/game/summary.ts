@@ -1,0 +1,25 @@
+import type { SkillId } from './data/skills';
+
+export interface LevelUp {
+  skill: SkillId;
+  from: number;
+  to: number;
+}
+
+/** What happened during a stretch of simulated time. */
+export interface Summary {
+  actions: number;
+  items: Record<string, number>;
+  xp: Partial<Record<SkillId, number>>;
+  levelUps: LevelUp[];
+  /** Set when the current action had to stop, with the reason to show the player. */
+  stopped: string | null;
+}
+
+export function emptySummary(): Summary {
+  return { actions: 0, items: {}, xp: {}, levelUps: [], stopped: null };
+}
+
+export function hasNews(s: Summary): boolean {
+  return s.actions > 0 || s.levelUps.length > 0 || s.stopped !== null;
+}

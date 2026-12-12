@@ -1,0 +1,125 @@
+import { ITEMS } from './data/items';
+import { SKILL_IDS, type SkillId } from './data/skills';
+import { newGame, SAVE_VERSION, type GameState } from './state';
+
+const STORAGE_KEY = 'rebirthcycle.save';
+const BROKEN_SAVE_KEY = 'rebirthcycle.save.unreadable';
+const CODE_PREFIX = 'RC1.';
+
+export interface LoadResult {
+  state: GameState | null;
+  /** A message to show the player if something went wrong. */
+  warning: string | null;
+}
+
+export function loadFromStorage(now: number): LoadResult {
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return { state: null, warning: 'This browser is blocking storage, so your progress cannot be saved.' };
+  }
+  if (!raw) return { state: null, warning: null };
+  try {
+    return { state: sanitize(JSON.parse(raw), now), warning: null };
+  } catch {
+    try {
+      localStorage.setItem(BROKEN_SAVE_KEY, raw);
+    } catch {
+      // Nothing more we can do.
+    }
+    return {
+      state: null,
+      warning: 'Your save could not be read, so a new game was started. The old data was kept as a backup.',
+    };
+  }
+}
+
+export function writeToStorage(state: GameState): boolean {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A copy-pasteable code for backups and moving between devices. */
+export function encodeSave(state: GameState): string {
+  return CODE_PREFIX + toBase64(JSON.stringify(state));
+}
+
+/** Parses a save code. Throws an Error with a player-friendly message if it's invalid. */
+export function decodeSave(code: string, now: number): GameState {
+  const compact = code.replace(/\s+/g, '');
+  if (!compact.startsWith(CODE_PREFIX)) {
+    throw new Error("That doesn't look like a Rebirth Cycle save code.");
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(fromBase64(compact.slice(CODE_PREFIX.length)));
+  } catch {
+    throw new Error('That save code is damaged or incomplete. Make sure you copied all of it.');
+  }
+  return sanitize(data, now);
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function nonNegative(v: unknown, fallback = 0): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
+}
+
+/** Builds a clean GameState from untrusted data, dropping anything unknown or invalid. */
+function sanitize(raw: unknown, now: number): GameState {
+  if (!isObject(raw)) throw new Error('That save data is not valid.');
+  const version = nonNegative(raw.version);
+  if (version < 1) throw new Error('That save data is not valid.');
+  if (version > SAVE_VERSION) {
+    throw new Error('That save is from a newer version of the game. Refresh the page to update, then try again.');
+  }
+
+  const state = newGame(now);
+  state.createdAt = nonNegative(raw.createdAt, now);
+  state.lastTick = Math.min(nonNegative(raw.lastTick, now), now);
+  state.lastSaved = nonNegative(raw.lastSaved, now);
+
+  const skills = isObject(raw.skills) ? raw.skills : {};
+  for (const id of SKILL_IDS) {
+    const skill = skills[id];
+    state.skills[id].xp = isObject(skill) ? nonNegative(skill.xp) : 0;
+  }
+
+  const inventory = isObject(raw.inventory) ? raw.inventory : {};
+  for (const id of Object.keys(ITEMS)) {
+    const qty = Math.floor(nonNegative(inventory[id]));
+    if (qty > 0) state.inventory[id] = qty;
+  }
+
+  const action = raw.action;
+  if (
+    isObject(action) &&
+    typeof action.skill === 'string' &&
+    (SKILL_IDS as string[]).includes(action.skill) &&
+    typeof action.target === 'string'
+  ) {
+    state.action = { skill: action.skill as SkillId, target: action.target, progressMs: nonNegative(action.progressMs) };
+  }
+
+  const stats = isObject(raw.stats) ? raw.stats : {};
+  state.stats.actionsCompleted = Math.floor(nonNegative(stats.actionsCompleted));
+  return state;
+}
+
+function toBase64(text: string): string {
+  let binary = '';
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function fromBase64(b64: string): string {
+  const binary = atob(b64);
+  return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+}
