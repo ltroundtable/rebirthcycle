@@ -1,19 +1,30 @@
 import { sprite } from '../art/sprites';
 import { describeMasteryKey } from '../game/actions';
-import { ITEMS } from '../game/data/items';
+import { ATTRIBUTES } from '../game/data/attributes';
+import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
 import { OFFLINE_CAP_HOURS, type OfflineReport } from '../game/game';
 import { h, type Child } from './dom';
 import { fmt, fmtDuration, lowerFirst } from './format';
 import { openModal } from './modal';
 
-export function showOfflineReport(report: OfflineReport): void {
+export function showOfflineReport(report: OfflineReport, currentLuck: number): void {
   const s = report.summary;
   const gains: Child[] = [];
 
+  if (s.luckyCoins > 0) {
+    gains.push(
+      h(
+        'li',
+        { class: 'coin-line' },
+        sprite('lucky_coin', 24),
+        `${s.luckyCoins === 1 ? 'A Lucky Coin' : `${s.luckyCoins} Lucky Coins`}! Luck is now ${currentLuck}.`,
+      ),
+    );
+  }
   for (const [id, qty] of Object.entries(s.items)) {
     const item = ITEMS[id];
-    if (!item) continue;
+    if (!item || id === LUCKY_COIN_ID) continue;
     gains.push(h('li', null, sprite(item.sprite, 24), h('span', { class: 'plus' }, `+${fmt(qty)}`), item.name));
   }
   for (const [skill, amount] of Object.entries(s.xp) as [SkillId, number][]) {
@@ -28,6 +39,11 @@ export function showOfflineReport(report: OfflineReport): void {
     const target = describeMasteryKey(up.key);
     if (!target) continue;
     gains.push(h('li', { class: 'mastery-line' }, sprite(target.sprite, 24), `${target.name} mastery ${up.from} → ${up.to}`));
+  }
+  for (const up of s.attributeUps) {
+    const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
+    if (!attr) continue;
+    gains.push(h('li', { class: 'attribute-line' }, sprite('icon_helmet', 24), `${attr.name} ${up.from} → ${up.to}`));
   }
 
   openModal(

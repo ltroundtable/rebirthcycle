@@ -1,8 +1,9 @@
+import type { SkillId } from '../game/data/skills';
 import type { Game } from '../game/game';
 import type { Summary } from '../game/summary';
 import type { ToastKind } from './toast';
 
-export type TabId = 'woodcutting' | 'inventory' | 'settings';
+export type TabId = 'skills' | SkillId | 'bank' | 'hero' | 'settings';
 
 /** A screen shown in the main area. */
 export interface View {

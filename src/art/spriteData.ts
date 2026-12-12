@@ -98,7 +98,302 @@ const LOG = [
   '................',
 ];
 
+// ---- Mining: g/G/d = rock light/mid/dark, V/v = vein color/highlight ----
+
+const ROCK = [
+  '................',
+  '................',
+  '................',
+  '......oooo......',
+  '....oogggGoo....',
+  '...ogggVGGGGo...',
+  '..oggVvGGGGGGo..',
+  '..ogGGVGGGvVGo..',
+  '.ogGGGGGGVvGGdo.',
+  '.oGGVGGGGGVGGdo.',
+  '.oGvVGGGGGGGddo.',
+  '.oGGGGGVGGGdddo.',
+  '..oddGGvVGdddo..',
+  '...oooddddooo...',
+  '................',
+  '................',
+];
+
+const ORE = [
+  '................',
+  '................',
+  '................',
+  '.....oooo.......',
+  '...ooVgGGoo.....',
+  '..oVvGGVGGGo....',
+  '.oGGVGGGGvVGo...',
+  '.oGGGGGVvGGGGo..',
+  '.ogVvGGGGGGVdo..',
+  '.oGGGGVGGGGddo..',
+  '..odGGvVGGddo...',
+  '...oodddddoo....',
+  '.....ooooo......',
+  '................',
+  '................',
+  '................',
+];
+
+// ---- Fishing: B/L/F = body, belly, fins; W/k = eye ----
+
+const FISH = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '........ooo.....',
+  '.oo....oFFFo....',
+  'oFFo.ooBBBBBoo..',
+  'oFFFoBBBBBBBBBo.',
+  '.oFFBBBBBBBBWkBo',
+  '.oFFBLLLLLLLLBBo',
+  'oFFFoLLLLLLLLLo.',
+  'oFFo.ooLLLLLoo..',
+  '.oo....oFFo.....',
+  '.........oo.....',
+  '................',
+  '................',
+];
+
+// ---- Gems: W/L/M/D = shine, light, mid, dark ----
+
+const GEM = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '.....oooooo.....',
+  '....oWLLMMDo....',
+  '...oWLLLMMMDo...',
+  '..oLLLLMMMDDDo..',
+  '...oLLMMMMDDo...',
+  '....oLMMMDDo....',
+  '.....oMMDDo.....',
+  '......oMDo......',
+  '.......oo.......',
+  '................',
+  '................',
+  '................',
+];
+
+// ---- Fishing treasure (one-offs) ----
+
+const PEARL = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '......oooo......',
+  '.....oWLLMo.....',
+  '..oo.oLLLMo.oo..',
+  '.oSSooLMMDoosSo.',
+  '.oSSSSooooSSSSo.',
+  '.osSSSSSSSSSSso.',
+  '..osSSSSSSSSso..',
+  '...oossssssoo...',
+  '.....oooooo.....',
+  '................',
+  '................',
+];
+
+const SEA_GLASS = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '.......oo.......',
+  '......oWLo......',
+  '.....oWLLMo.....',
+  '....oLLLMMMo....',
+  '...oLLLMMMMDo...',
+  '....oLMMMMDDo...',
+  '.....oMMMDDo....',
+  '......ooooo.....',
+  '................',
+  '................',
+  '................',
+  '................',
+];
+
+const BOTTLE = [
+  '................',
+  '.......oo.......',
+  '......oCCo......',
+  '......oCCo......',
+  '......oGGo......',
+  '......oGGo......',
+  '.....oGGGGo.....',
+  '....oGWGGGGo....',
+  '...oGWGPPGGGo...',
+  '...oGWGPPPGGo...',
+  '...oGGGPPPGGo...',
+  '...oGGGGPPGGo...',
+  '...oGGGGGGGGo...',
+  '...odGGGGGGdo...',
+  '....oooooooo....',
+  '................',
+];
+
+const RING = [
+  '................',
+  '................',
+  '................',
+  '.......oo.......',
+  '......oRRo......',
+  '.....ooRRoo.....',
+  '....oYYooYYo....',
+  '...oYYo..oYYo...',
+  '...oYo....oYo...',
+  '...oYo....obo...',
+  '...obbo..oYYo...',
+  '....oYYoobYo....',
+  '.....oooooo.....',
+  '................',
+  '................',
+  '................',
+];
+
+const COMPASS = [
+  '................',
+  '................',
+  '................',
+  '......oooo......',
+  '....ooYYYYoo....',
+  '...oYoWWWWoYo...',
+  '..oYoWWWRWWoYo..',
+  '..oYWWWWRWWWYo..',
+  '..oYWWWWkWWWYo..',
+  '..oYWWWWNWWWYo..',
+  '..oYoWWWNWWoYo..',
+  '...oYoWWWWoYo...',
+  '....ooYYYYoo....',
+  '......oooo......',
+  '................',
+  '................',
+];
+
+// ---- Lucky Coin: Y/y = rim/face gold, C = embossed clover ----
+
+const COIN = [
+  '................',
+  '................',
+  '.....oooooo.....',
+  '...ooYYYYYYoo...',
+  '..oYYyyyyyyYYo..',
+  '.oYyyCCyyCCyyYo.',
+  '.oYyyCCCCCCyyYo.',
+  'oYYyyyCCCCyyyYYo',
+  'oYyyyCCCCCCyyyYo',
+  'oYYyyCCyyCCyyYYo',
+  '.oYyyyyyyCyyyYo.',
+  '.oYYyyyyyyCyYYo.',
+  '..oYYyyyyyyYYo..',
+  '...ooYYYYYYoo...',
+  '.....oooooo.....',
+  '................',
+];
+
 // ---- Icons ----
+
+const PICKAXE = [
+  '................',
+  '....oooooooo....',
+  '..ooSSSSSSSSoo..',
+  '.oSSsoooooosSSo.',
+  'oSso..oHHo..osSo',
+  'oso...oHHo...oso',
+  'oo....oHHo....oo',
+  '......oHho......',
+  '......oHHo......',
+  '......ohHo......',
+  '......oHHo......',
+  '......oHho......',
+  '......oHHo......',
+  '......ohHo......',
+  '......oHHo......',
+  '......oooo......',
+];
+
+const ROD = [
+  '................',
+  '................',
+  '.............R..',
+  '............R.l.',
+  '...........R..l.',
+  '..........R...l.',
+  '.........R....l.',
+  '........R.....l.',
+  '.......R......l.',
+  '......RQ......l.',
+  '.....H........l.',
+  '....H........obo',
+  '...H.........owo',
+  '..H...........o.',
+  '.H..............',
+  '................',
+];
+
+const CHEST = [
+  '................',
+  '................',
+  '................',
+  '..oooooooooooo..',
+  '.oWWWWWWWWWWWWo.',
+  '.oWwWWWWWWWWwWo.',
+  '.oMMMMMMMMMMMMo.',
+  '.ooooooYYoooooo.',
+  '.oWWWWoYYoWWWWo.',
+  '.oWwWWWooWWWwWo.',
+  '.oMMMMMMMMMMMMo.',
+  '.oWWWWWWWWWWWWo.',
+  '.oddddddddddddo.',
+  '.oooooooooooooo.',
+  '................',
+  '................',
+];
+
+const HELMET = [
+  '................',
+  '................',
+  '......oooo......',
+  '....ooSSSSoo....',
+  '...oSSSSSSSSo...',
+  '..oSSWSSSSSSSo..',
+  '..oSWSSSSSSSso..',
+  '..oSSSSSSSSSso..',
+  '..oSSooooooSso..',
+  '..oSSo....oSso..',
+  '..oSSo....oSso..',
+  '..oSSSo..oSSso..',
+  '..oSSSSooSSSso..',
+  '...oooo..oooo...',
+  '................',
+  '................',
+];
+
+const BOOK = [
+  '................',
+  '................',
+  '...oooooooooo...',
+  '..oBBBBBBBBBBo..',
+  '..oBYYYYYYYYBo..',
+  '..oBYBBBBBBYBo..',
+  '..oBYBBBBBBYBo..',
+  '..oBYYYYYYYYBo..',
+  '..oBBBBBBBBBBo..',
+  '..oBBBBBBBBBBo..',
+  '..oBBBBBBBBBBo..',
+  '..oBBBBBBBBBBo..',
+  '..oDPPPPPPPPPo..',
+  '...ooooooooooo..',
+  '................',
+  '................',
+];
 
 const AXE = [
   '.........ooo....',
@@ -157,6 +452,9 @@ const GEAR = [
   '................',
 ];
 
+const ROCK_GREY = { g: '#8d8790', G: '#6c6670', d: '#4a4550' };
+const FISH_EYE = { W: '#ffffff', k: OUTLINE };
+
 export const SPRITES = {
   // Trees
   tree_pine: make(CONIFER, { L: '#6fae4f', M: '#3f7d3a', D: '#25512c', T: '#8a5a3b', t: '#5e3b27' }),
@@ -172,9 +470,50 @@ export const SPRITES = {
   log_ashwood: make(LOG, { B: '#9a918c', b: '#5d5652', D: '#726a66', W: '#ffc27a', R: '#e0702e' }),
   log_ironbark: make(LOG, { B: '#5f6b7d', b: '#3a4352', D: '#465063', W: '#cdd6e1', R: '#8a97a8' }),
 
+  // Mining rocks (cards) and ores (items)
+  rock_copper: make(ROCK, { ...ROCK_GREY, V: '#e08a3c', v: '#ffc07a' }),
+  rock_iron: make(ROCK, { ...ROCK_GREY, V: '#9fb0bf', v: '#e3edf6' }),
+  rock_cobalt: make(ROCK, { ...ROCK_GREY, V: '#3d6fe0', v: '#8fb3ff' }),
+  rock_moonsilver: make(ROCK, { ...ROCK_GREY, V: '#c9b8ff', v: '#f5f0ff' }),
+  rock_emberite: make(ROCK, { ...ROCK_GREY, V: '#ff5a1f', v: '#ffd166' }),
+  ore_copper: make(ORE, { ...ROCK_GREY, V: '#e08a3c', v: '#ffc07a' }),
+  ore_iron: make(ORE, { ...ROCK_GREY, V: '#9fb0bf', v: '#e3edf6' }),
+  ore_cobalt: make(ORE, { ...ROCK_GREY, V: '#3d6fe0', v: '#8fb3ff' }),
+  ore_moonsilver: make(ORE, { ...ROCK_GREY, V: '#c9b8ff', v: '#f5f0ff' }),
+  ore_emberite: make(ORE, { ...ROCK_GREY, V: '#ff5a1f', v: '#ffd166' }),
+
+  // Fish
+  fish_shiner: make(FISH, { ...FISH_EYE, B: '#c0ccd8', L: '#eef3f8', F: '#8fa3b8' }),
+  fish_trout: make(FISH, { ...FISH_EYE, B: '#7a9a5a', L: '#e8c9a0', F: '#5f7a48' }),
+  fish_pike: make(FISH, { ...FISH_EYE, B: '#5d7a3a', L: '#c9d48a', F: '#3f5a28' }),
+  fish_glass_eel: make(FISH, { ...FISH_EYE, B: '#9fe0e8', L: '#e6fbff', F: '#6cbcc8' }),
+  fish_ember_koi: make(FISH, { ...FISH_EYE, B: '#ff7a2e', L: '#ffe0b0', F: '#d14a1e' }),
+
+  // Gems (Mining collectibles)
+  gem_quartz: make(GEM, { W: '#ffffff', L: '#f4f1ff', M: '#d6d0ea', D: '#a9a0c8' }),
+  gem_garnet: make(GEM, { W: '#ffd6dc', L: '#ff8a9a', M: '#c0283f', D: '#7a1426' }),
+  gem_topaz: make(GEM, { W: '#fff6d6', L: '#ffe08a', M: '#f2a93b', D: '#b86e14' }),
+  gem_sapphire: make(GEM, { W: '#e0ecff', L: '#8fb8ff', M: '#2f5fd0', D: '#1a3580' }),
+  gem_starstone: make(GEM, { W: '#ffffff', L: '#d9fff4', M: '#6fe0c8', D: '#2a9c8a' }),
+
+  // Treasure (Fishing collectibles)
+  treasure_pearl: make(PEARL, { W: '#ffffff', L: '#f3eee6', M: '#ddd3c6', D: '#b8ab9a', S: '#e8b4b8', s: '#b98088' }),
+  treasure_sea_glass: make(SEA_GLASS, { W: '#f0fff8', L: '#a8f0d0', M: '#6fcfae', D: '#3f9a7e' }),
+  treasure_bottle: make(BOTTLE, { C: '#b08050', G: '#5fb08a', W: '#d8fff0', P: '#f2e6c8', d: '#3f7a5e' }),
+  treasure_ring: make(RING, { Y: '#e0b040', b: '#d8d0c0', R: '#e04a5a' }),
+  treasure_compass: make(COMPASS, { Y: '#b08a3c', W: '#efe6cf', R: '#d23a2a', N: '#3a3a4a', k: OUTLINE }),
+
+  // Special
+  lucky_coin: make(COIN, { Y: '#f2c14e', y: '#ffd866', C: '#d49a20' }),
+
   // Icons
   icon_axe: make(AXE, { S: '#c9d3de', s: '#8a97a8', E: '#ffffff', H: '#a0703f', h: '#6e4a28' }),
+  icon_pickaxe: make(PICKAXE, { S: '#c9d3de', s: '#8a97a8', H: '#a0703f', h: '#6e4a28' }),
+  icon_rod: make(ROD, { R: '#a0703f', H: '#5a3a24', Q: '#b7bfcc', l: '#d8d0c0', b: '#e5534b', w: '#ffffff' }),
   icon_bag: make(BAG, { B: '#a87543', L: '#d29a5e', D: '#73502c', C: '#efcf98' }),
+  icon_chest: make(CHEST, { W: '#a0703f', w: '#7a5230', M: '#b7bfcc', Y: '#f2c14e', d: '#6e4a28' }),
+  icon_helmet: make(HELMET, { S: '#b7bfcc', s: '#7d8696', W: '#ffffff' }),
+  icon_book: make(BOOK, { B: '#5a6fb0', Y: '#f2c14e', D: '#3a4a80', P: '#efe6cf' }),
   icon_gear: make(GEAR, { G: '#b7bfcc', g: '#7d8696' }),
 } satisfies Record<string, SpriteDef>;
 

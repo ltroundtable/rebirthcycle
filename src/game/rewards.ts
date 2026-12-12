@@ -1,3 +1,5 @@
+import { attributeLevel } from './attributes';
+import type { TrainedAttributeId } from './data/attributes';
 import type { SkillId } from './data/skills';
 import { masteryLevel } from './mastery';
 import type { GameState } from './state';
@@ -29,5 +31,21 @@ export function addMasteryXp(state: GameState, key: string, amount: number, summ
     const existing = summary.masteryUps.find((m) => m.key === key);
     if (existing) existing.to = after;
     else summary.masteryUps.push({ key, from: before, to: after });
+  }
+}
+
+export function addAttributeXp(
+  state: GameState,
+  attribute: TrainedAttributeId,
+  amount: number,
+  summary: Summary,
+): void {
+  const before = attributeLevel(state.attributes[attribute].xp);
+  state.attributes[attribute].xp += amount;
+  const after = attributeLevel(state.attributes[attribute].xp);
+  if (after > before) {
+    const existing = summary.attributeUps.find((a) => a.attribute === attribute);
+    if (existing) existing.to = after;
+    else summary.attributeUps.push({ attribute, from: before, to: after });
   }
 }

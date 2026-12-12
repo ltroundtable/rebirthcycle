@@ -1,71 +1,101 @@
 import type { SpriteId } from '../art/spriteData';
 import { sprite } from '../art/sprites';
-import type { Game, TickResult } from '../game/game';
-import { SKILLS } from '../game/data/skills';
-import { TREES } from '../game/data/woodcutting';
-import { hasNews, type Summary } from '../game/summary';
 import { describeMasteryKey } from '../game/actions';
+import { luck } from '../game/attributes';
+import { ATTRIBUTES } from '../game/data/attributes';
+import { GATHERING } from '../game/data/gathering';
+import { ITEMS } from '../game/data/items';
+import { SKILL_IDS, SKILLS, type SkillId } from '../game/data/skills';
+import type { Game, TickResult } from '../game/game';
+import { hasNews, type Summary } from '../game/summary';
 import { bar, h, setText } from './dom';
 import { fmtCountdown } from './format';
+import { openModal } from './modal';
 import { showOfflineReport } from './offline';
 import { createToaster, type ToastKind } from './toast';
 import type { AppContext, TabId, View } from './types';
-import { inventoryView } from './views/inventory';
+import { bankView } from './views/bank';
+import { gatheringView } from './views/gathering';
+import { heroView } from './views/hero';
 import { settingsView } from './views/settings';
-import { woodcuttingView } from './views/woodcutting';
-
-interface TabDef {
-  id: TabId;
-  label: string;
-  icon: SpriteId;
-  make(ctx: AppContext): View;
-}
-
-const TABS: TabDef[] = [
-  { id: 'woodcutting', label: 'Woodcutting', icon: 'icon_axe', make: woodcuttingView },
-  { id: 'inventory', label: 'Inventory', icon: 'icon_bag', make: inventoryView },
-  { id: 'settings', label: 'Settings', icon: 'icon_gear', make: settingsView },
-];
+import { skillsView } from './views/skills';
 
 const TAB_STORAGE_KEY = 'rebirthcycle.tab';
+
+function isSkill(tab: string): tab is SkillId {
+  return (SKILL_IDS as string[]).includes(tab);
+}
+
+function makeView(ctx: AppContext, tab: TabId): View {
+  if (isSkill(tab)) return gatheringView(ctx, tab);
+  switch (tab) {
+    case 'bank':
+      return bankView(ctx);
+    case 'hero':
+      return heroView(ctx);
+    case 'settings':
+      return settingsView(ctx);
+    default:
+      return skillsView(ctx);
+  }
+}
+
+const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'bank', 'hero', 'settings'];
 
 export class App implements AppContext {
   readonly game: Game;
   private readonly root: HTMLElement;
   private readonly toaster = createToaster();
   private readonly viewEl = h('main', { class: 'view' });
-  private readonly navButtons = new Map<TabId, HTMLButtonElement>();
-  private readonly levelBadge = h('span', { class: 'badge' });
+  private readonly navButtons: { btn: HTMLButtonElement; isActive: (tab: TabId) => boolean }[] = [];
+  private readonly levelBadges = new Map<SkillId, HTMLElement>();
   private readonly actionBar = this.createActionBar();
-  private tab: TabId = 'woodcutting';
+  private tab: TabId = 'skills';
   private view: View | null = null;
 
   constructor(root: HTMLElement, game: Game) {
     this.root = root;
     this.game = game;
     try {
-      const saved = localStorage.getItem(TAB_STORAGE_KEY);
-      if (TABS.some((t) => t.id === saved)) this.tab = saved as TabId;
+      let saved = localStorage.getItem(TAB_STORAGE_KEY);
+      if (saved === 'inventory') saved = 'bank'; // renamed in v0.4.0
+      if (saved && (ALL_TABS as string[]).includes(saved)) this.tab = saved as TabId;
     } catch {
       // Storage blocked; start on the default tab.
     }
   }
 
   mount(): void {
-    const brand = () => h('div', { class: 'brand' }, sprite('tree_ashwood', 28), h('span', null, 'Rebirth Cycle'));
+    const nav = h(
+      'nav',
+      { class: 'nav', 'aria-label': 'Main' },
+      h('div', { class: 'nav-brand' }, h('div', { class: 'brand' }, sprite('tree_ashwood', 28), h('span', null, 'Rebirth Cycle'))),
+    );
 
-    const nav = h('nav', { class: 'nav', 'aria-label': 'Main' }, h('div', { class: 'nav-brand' }, brand()));
-    for (const tab of TABS) {
+    const addButton = (label: string, icon: SpriteId, target: TabId, isActive: (tab: TabId) => boolean, extra = '', badge?: HTMLElement) => {
       const btn = h(
         'button',
-        { type: 'button', class: 'nav-btn', onClick: () => this.navigate(tab.id) },
-        sprite(tab.icon, 24),
-        h('span', { class: 'nav-label' }, tab.label),
-        tab.id === 'woodcutting' ? this.levelBadge : null,
+        { type: 'button', class: `nav-btn ${extra}`, onClick: () => this.navigate(target) },
+        sprite(icon, 24),
+        h('span', { class: 'nav-label' }, label),
+        badge ?? null,
       );
-      this.navButtons.set(tab.id, btn);
+      this.navButtons.push({ btn, isActive });
       nav.append(btn);
+    };
+
+    // Phone: one "Skills" button. Computer: every skill listed.
+    addButton('Skills', 'icon_book', 'skills', (t) => t === 'skills' || isSkill(t), 'phone-only');
+    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Skills'));
+    for (const id of SKILL_IDS) {
+      const badge = h('span', { class: 'badge' });
+      this.levelBadges.set(id, badge);
+      addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', badge);
     }
+    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Character'));
+    addButton('Bank', 'icon_chest', 'bank', (t) => t === 'bank');
+    addButton('Hero', 'icon_helmet', 'hero', (t) => t === 'hero');
+    addButton('Settings', 'icon_gear', 'settings', (t) => t === 'settings');
 
     const topbar = h('header', { class: 'topbar' }, this.actionBar.el);
     this.root.replaceChildren(h('div', { class: 'shell' }, topbar, nav, this.viewEl));
@@ -94,7 +124,7 @@ export class App implements AppContext {
   handleTick(result: TickResult): void {
     if (result.offline) {
       this.refresh();
-      showOfflineReport(result.offline);
+      showOfflineReport(result.offline, luck(this.game.state));
       return;
     }
     if (hasNews(result.summary)) this.handleSummary(result.summary);
@@ -103,7 +133,7 @@ export class App implements AppContext {
   frame(now: number): void {
     this.actionBar.update();
     this.view?.update(now);
-    setText(this.levelBadge, String(this.game.level('woodcutting')));
+    for (const [id, badge] of this.levelBadges) setText(badge, String(this.game.level(id)));
   }
 
   // ---- Internals ----
@@ -115,34 +145,57 @@ export class App implements AppContext {
     } catch {
       // ignore
     }
-    for (const [id, btn] of this.navButtons) {
-      btn.classList.toggle('active', id === tab);
-      if (id === tab) btn.setAttribute('aria-current', 'page');
+    for (const { btn, isActive } of this.navButtons) {
+      const active = isActive(tab);
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
     }
-    const def = TABS.find((t) => t.id === tab) ?? TABS[0];
-    this.view = def.make(this);
+    this.view = makeView(this, tab);
     this.viewEl.replaceChildren(this.view.el);
     if (resetScroll) this.viewEl.scrollTop = 0;
   }
 
   private handleSummary(summary: Summary): void {
     for (const up of summary.levelUps) {
-      const skill = SKILLS[up.skill];
-      this.toast(`${skill.name} level ${up.to}!`, 'level');
-      if (up.skill === 'woodcutting') {
-        for (const tree of TREES) {
-          if (tree.level > up.from && tree.level <= up.to) this.toast(`New tree unlocked: ${tree.name}`, 'good');
-        }
+      this.toast(`${SKILLS[up.skill].name} level ${up.to}!`, 'level');
+      for (const node of GATHERING[up.skill].nodes) {
+        if (node.level > up.from && node.level <= up.to) this.toast(`Unlocked: ${node.name}`, 'good');
       }
     }
     for (const up of summary.masteryUps) {
       const target = describeMasteryKey(up.key);
       if (target) this.toast(`${target.name} mastery ${up.to}`, 'mastery');
     }
+    for (const up of summary.attributeUps) {
+      const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
+      if (attr) this.toast(`${attr.name} ${up.to}`, 'attribute');
+    }
+    for (const itemId of summary.rareFinds) {
+      const item = ITEMS[itemId];
+      if (item) this.toast(`Found: ${item.name}!`, 'good');
+    }
     if (summary.stopped) this.toast(summary.stopped, 'warn');
+    if (summary.luckyCoins > 0) this.showLuckyCoin(summary.luckyCoins);
+
     if (summary.levelUps.length > 0) this.refresh();
     else this.view?.onSummary?.(summary);
+  }
+
+  private showLuckyCoin(count: number): void {
+    openModal(
+      count === 1 ? 'You found a Lucky Coin!' : `You found ${count} Lucky Coins!`,
+      [
+        h('div', { class: 'coin-hero' }, sprite('lucky_coin', 96)),
+        h('p', { class: 'coin-luck' }, `Luck +${count}. Your Luck is now ${luck(this.game.state)}.`),
+        h(
+          'p',
+          { class: 'muted' },
+          'Lucky Coins survive rebirth. You can spend them in the rebirth shop, but every coin you spend lowers your Luck.',
+        ),
+      ],
+      [{ label: 'Lucky me!', kind: 'primary' }],
+    );
   }
 
   /** The "what am I doing" strip at the top of the screen. */
@@ -188,7 +241,7 @@ export class App implements AppContext {
           shownKey = key;
           el.classList.toggle('idle', !current);
           icon.replaceChildren(current ? sprite(current.info.sprite, 24) : '');
-          setText(label, current ? current.info.label : 'Idle: tap a tree to start chopping');
+          setText(label, current ? current.info.label : 'Idle: pick something to do in Skills');
         }
         progress.set(current ? current.action.progressMs / current.info.durationMs : 0);
         setText(timer, current ? fmtCountdown(current.info.durationMs - current.action.progressMs) : '');

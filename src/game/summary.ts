@@ -1,3 +1,4 @@
+import type { TrainedAttributeId } from './data/attributes';
 import type { SkillId } from './data/skills';
 
 export interface LevelUp {
@@ -13,6 +14,12 @@ export interface MasteryUp {
   to: number;
 }
 
+export interface AttributeUp {
+  attribute: TrainedAttributeId;
+  from: number;
+  to: number;
+}
+
 /** What happened during a stretch of simulated time. */
 export interface Summary {
   actions: number;
@@ -20,12 +27,26 @@ export interface Summary {
   xp: Partial<Record<SkillId, number>>;
   levelUps: LevelUp[];
   masteryUps: MasteryUp[];
+  attributeUps: AttributeUp[];
+  /** Collectibles (gems, treasure) found, in order. */
+  rareFinds: string[];
+  luckyCoins: number;
   /** Set when the current action had to stop, with the reason to show the player. */
   stopped: string | null;
 }
 
 export function emptySummary(): Summary {
-  return { actions: 0, items: {}, xp: {}, levelUps: [], masteryUps: [], stopped: null };
+  return {
+    actions: 0,
+    items: {},
+    xp: {},
+    levelUps: [],
+    masteryUps: [],
+    attributeUps: [],
+    rareFinds: [],
+    luckyCoins: 0,
+    stopped: null,
+  };
 }
 
 export function hasNews(s: Summary): boolean {

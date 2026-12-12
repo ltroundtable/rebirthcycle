@@ -1,8 +1,9 @@
 import type { SpriteId } from '../art/spriteData';
-import type { SkillId } from './data/skills';
-import { TREE_BY_ID } from './data/woodcutting';
+import { findNode, GATHERING, LUCKY_COIN_CHANCE, type RareFindTable } from './data/gathering';
+import { LUCKY_COIN_ID } from './data/items';
+import { SKILL_IDS, SKILLS, type SkillId } from './data/skills';
 import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
-import { addItem, addMasteryXp, addXp } from './rewards';
+import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
 import type { ActiveAction, GameState } from './state';
 import type { Summary } from './summary';
 import { levelForXp } from './xp';
@@ -21,45 +22,64 @@ export interface ActionInfo {
   complete(state: GameState, summary: Summary): void;
 }
 
-/**
- * Mastery XP is 1 per second of the action's BASE time, so every action
- * takes the same amount of time to master no matter how long one repetition is.
- */
-function masteryXpFor(baseDurationMs: number): number {
-  return baseDurationMs / 1000;
+/** Minor attribute gets this share of the main attribute's XP. */
+const MINOR_ATTRIBUTE_SHARE = 0.5;
+
+function rollRareFind(table: RareFindTable): string | null {
+  if (Math.random() >= table.chance) return null;
+  const total = table.entries.reduce((sum, e) => sum + e.weight, 0);
+  let roll = Math.random() * total;
+  for (const entry of table.entries) {
+    roll -= entry.weight;
+    if (roll < 0) return entry.itemId;
+  }
+  return table.entries[table.entries.length - 1].itemId;
 }
 
 export function describeAction(state: GameState, action: ActiveAction): ActionInfo | null {
-  switch (action.skill) {
-    case 'woodcutting': {
-      const tree = TREE_BY_ID[action.target];
-      if (!tree) return null;
-      const key = masteryKey('woodcutting', tree.id);
-      const level = levelForXp(state.skills.woodcutting.xp);
-      return {
-        durationMs: tree.durationMs * masterySpeedMultiplier(masteryLevel(state.mastery[key] ?? 0)),
-        label: `Chopping ${tree.name}`,
-        sprite: tree.sprite,
-        masteryKey: key,
-        blockedReason: level < tree.level ? `You need Woodcutting level ${tree.level} to chop ${tree.name}.` : null,
-        complete(st, summary) {
-          addItem(st, tree.logId, 1, summary);
-          addXp(st, 'woodcutting', tree.xp, summary);
-          addMasteryXp(st, key, masteryXpFor(tree.durationMs), summary);
-        },
-      };
-    }
-    default:
-      return null;
-  }
+  const def = GATHERING[action.skill];
+  const node = def ? findNode(action.skill, action.target) : undefined;
+  if (!def || !node) return null;
+
+  const skill = SKILLS[action.skill];
+  const key = masteryKey(action.skill, node.id);
+  const level = levelForXp(state.skills[action.skill].xp);
+  // Mastery XP and attribute XP are per second of BASE time, so slow and fast actions train at the same pace.
+  const baseSeconds = node.durationMs / 1000;
+
+  return {
+    durationMs: node.durationMs * masterySpeedMultiplier(masteryLevel(state.mastery[key] ?? 0)),
+    label: `${skill.verb} ${node.name}`,
+    sprite: node.sprite,
+    masteryKey: key,
+    blockedReason:
+      level < node.level ? `You need ${skill.name} level ${node.level} for ${node.name}.` : null,
+    complete(st, summary) {
+      addItem(st, node.itemId, 1, summary);
+      addXp(st, action.skill, node.xp, summary);
+      addMasteryXp(st, key, baseSeconds, summary);
+      addAttributeXp(st, def.trains.main, baseSeconds, summary);
+      addAttributeXp(st, def.trains.minor, baseSeconds * MINOR_ATTRIBUTE_SHARE, summary);
+
+      if (def.rareFinds) {
+        const found = rollRareFind(def.rareFinds);
+        if (found) {
+          addItem(st, found, 1, summary);
+          summary.rareFinds.push(found);
+        }
+      }
+      if (Math.random() < LUCKY_COIN_CHANCE) {
+        addItem(st, LUCKY_COIN_ID, 1, summary);
+        summary.luckyCoins++;
+      }
+    },
+  };
 }
 
 /** Display name and sprite for a mastery key, or null if the key is unknown. */
 export function describeMasteryKey(key: string): { name: string; sprite: SpriteId } | null {
-  const [skill, target] = key.split(':') as [SkillId | string, string | undefined];
-  if (skill === 'woodcutting' && target) {
-    const tree = TREE_BY_ID[target];
-    if (tree) return { name: tree.name, sprite: tree.sprite };
-  }
-  return null;
+  const [skill, target] = key.split(':');
+  if (!target || !(SKILL_IDS as string[]).includes(skill)) return null;
+  const node = findNode(skill as SkillId, target);
+  return node ? { name: node.name, sprite: node.sprite } : null;
 }

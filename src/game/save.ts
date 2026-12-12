@@ -1,4 +1,5 @@
 import { describeMasteryKey } from './actions';
+import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { ITEMS } from './data/items';
 import { SKILL_IDS, type SkillId } from './data/skills';
 import { newGame, SAVE_VERSION, type GameState } from './state';
@@ -93,6 +94,13 @@ function sanitize(raw: unknown, now: number): GameState {
     const skill = skills[id];
     const xp = isObject(skill) ? nonNegative(skill.xp) : 0;
     state.skills[id].xp = version < 3 ? convertV2SkillXp(xp) : xp;
+  }
+
+  // Added in save v4; older saves start every attribute at level 1.
+  const attributes = isObject(raw.attributes) ? raw.attributes : {};
+  for (const id of TRAINED_ATTRIBUTE_IDS) {
+    const attribute = attributes[id];
+    state.attributes[id].xp = isObject(attribute) ? nonNegative(attribute.xp) : 0;
   }
 
   // Added in save v2; v1 saves simply have no mastery yet.

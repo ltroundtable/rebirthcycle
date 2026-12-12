@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.2 · 2026-12-12 · Milestone 1 is live, plus Mastery, an action timer and skills to level 100 (v0.3.0).
+**Status:** Draft v1.3 · 2026-12-12 · Milestones 1 and 2 are live (v0.4.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -42,19 +42,22 @@ Gather → Craft → Fight / Explore → (drops feed crafting) → … → beat 
 
 ## 4. Attributes
 
-Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute starts at **1**.
+Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute starts at **1** and caps at **100**.
 
-| Attribute | Combat effects | Other effects |
-|---|---|---|
-| **Strength (STR)** | Heavy weapon damage, critical hit damage | Faster woodcutting, mining and smithing |
-| **Dexterity (DEX)** | Accuracy, attack speed, evasion, light weapon damage | Faster fishing, better crafted-item quality, fewer burnt meals, faster exploring |
-| **Constitution (CON)** | Max HP, damage reduction, how much food heals | Chance of double ore, resisting traps while exploring |
-| **Intelligence (INT)** | Attack spell damage, max mana | Stronger enchantments |
-| **Wisdom (WIS)** | Healing spell power, mana refill speed | Extra fish, spotting hidden spots while exploring |
-| **Luck (LCK)** | Critical hit chance | Item drops, rare finds, gems, treasure, Masterworks, hearty meals, rare encounters |
+**Attributes do not boost skills** (decided 2026-12-12). Skills train them, but their job is powering the hero in combat.
+
+| Attribute | Combat effects |
+|---|---|
+| **Strength (STR)** | Heavy weapon damage, critical hit damage |
+| **Dexterity (DEX)** | Accuracy, attack speed, evasion, light weapon damage |
+| **Constitution (CON)** | Max HP, damage reduction, how much food heals |
+| **Intelligence (INT)** | Attack spell damage, max mana |
+| **Wisdom (WIS)** | Healing spell power, mana refill speed |
+| **Luck (LCK)** | Critical hit chance, item drops *(whether Luck affects exploration or other finds is still to be decided)* |
 
 ### How attributes grow
 - **STR, DEX, CON, INT and WIS** each have their own level and XP bar. They are trained **only by doing things** (there are no free points to assign), and they level more slowly than skills.
+- **How much XP:** each action gives its main attribute 1 XP per second of the action's base time, and its minor attribute half that. First guess: about 4–5 hours of training an attribute as the main one reaches level 50.
 - **Luck is different.** Luck is never trained. See **§9 Lucky Coins**.
 - All attributes except Luck reset to 1 when you're reborn.
 
@@ -95,11 +98,21 @@ Each weapon type gets more from certain attributes:
 All skills level from **1 to 100**, and a new material tier unlocks every **20 levels** (1, 20, 40, 60, 80), so each skill has 5 tiers. In-between tiers can be added later. First-guess pace for Woodcutting: level 50 after about 2 hours of chopping, and level 100 after about 12 hours.
 
 ### Gathering
-| Skill | Produces |
-|---|---|
-| **Woodcutting** | Logs |
-| **Mining** | Ore, plus gems (a Luck bonus) |
-| **Fishing** | Raw fish, plus treasure catches (a Luck bonus) |
+*(Built in v0.4.0, Milestone 2.)* All three skills share the same times and XP so they level at the same pace:
+
+| Level | Time / XP | Woodcutting | Mining | Fishing |
+|---|---|---|---|---|
+| 1 | 3s / 10 | Pine | Copper | Shiner |
+| 20 | 4s / 25 | Birch | Iron | Trout |
+| 40 | 5s / 60 | Oak | Cobalt | Pike |
+| 60 | 6s / 140 | Ashwood | Moonsilver | Glass Eel |
+| 80 | 8s / 280 | Ironbark | Emberite | Ember Koi |
+
+- **Woodcutting** gives logs, **Mining** gives ore, and **Fishing** gives raw fish.
+- **Collectibles:** these have no use yet.
+  - **Mining:** about 1 in 100 actions finds a **gem**: Quartz, Garnet, Topaz, Sapphire, or the rare Starstone.
+  - **Fishing:** about 1 in 100 actions hooks **treasure**: Pearl, Sea Glass, Sealed Bottle, Barnacled Ring, or the rare Old Compass.
+  - These chances are flat, and attributes don't change them.
 
 ### Crafting
 | Skill | Makes |
@@ -113,7 +126,7 @@ Crafted gear rolls a quality, and each step up raises the item's stats:
 
 **Common → Fine → Superior → Masterwork**
 
-Dexterity raises the chance of a better quality, and Luck adds a small chance of a Masterwork.
+*How quality is rolled is to be decided in Milestone 3.* The original plan was that Dexterity and Luck raise the odds, but attributes no longer boost skills.
 
 ### Mastery
 *(Added 2026-12-12; built for Woodcutting in v0.2.0.)*
@@ -192,7 +205,7 @@ Dexterity raises the chance of a better quality, and Luck adds a small chance of
 - **Spending coins lowers your Luck.** At every rebirth you choose between spending coins on permanent upgrades and holding them to keep your Luck high.
 - **Coins survive rebirth.**
 - **Luck does not raise the chance of finding coins**, which keeps it from snowballing.
-- **Drops are pure chance:** every action has a tiny chance to drop a coin, and Exploring has a higher one. There's no bad-luck protection.
+- **Drops are pure chance:** every action has a **1 in 5,000** chance to drop a coin. That's about one every 4–6 hours of gathering. Exploring will have a higher chance. There's no bad-luck protection.
 - **Guaranteed coins:**
   - **Bosses:** one coin the **first time ever** you beat each boss.
   - **Achievements:** coins paid **once per save** (see §11).
@@ -247,7 +260,9 @@ Dexterity raises the chance of a better quality, and Luck adds a small chance of
 ## 13. Tech and platform
 
 - **Web game:** TypeScript + Vite. Menus are HTML/CSS, which keeps text crisp on a phone, and pixel sprites provide the art.
-- **Layout:** built for phones first, with a bottom tab bar on phones and a sidebar on computers.
+- **Layout:** built for phones first.
+  - **Phones:** the bottom bar is **Skills · Bank · Hero · Settings**. The Skills page lists every skill.
+  - **Computers:** a sidebar lists every skill directly.
 - **Saves:** stored in the browser on each device, with an export/import save code to move them between devices.
 - **Hosting:** GitHub. The setup details are proposed separately and need approval.
 
@@ -257,8 +272,8 @@ Dexterity raises the chance of a better quality, and Luck adds a small chance of
 
 You approve each milestone's plan before it's built, and get a playable test build after each one.
 
-1. **Skeleton:** project setup, layout for phone and computer, save/load, offline progress, Woodcutting end to end
-2. **Gathering:** Mining, Fishing, the bank, the attribute system, Lucky Coin drops
+1. ✅ **Skeleton:** project setup, layout for phone and computer, save/load, offline progress, Woodcutting end to end
+2. ✅ **Gathering:** Mining, Fishing, the Bank, the attribute system (Hero screen), Lucky Coin drops, gem and treasure collectibles
 3. **Crafting:** Smithing, Cooking, equipment, item quality
 4. **Combat:** the Fight tab, combat areas, enemies, food, drops, combat stats from attributes
 5. **Magic:** attack spells (INT), healing spells (WIS), mana, Enchanting

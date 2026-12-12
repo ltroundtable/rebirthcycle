@@ -5,7 +5,7 @@ import { fmtDuration } from '../format';
 import { confirmModal } from '../modal';
 import type { AppContext, View } from '../types';
 
-export const GAME_VERSION = '0.3.0';
+export const GAME_VERSION = '0.4.0';
 
 export function settingsView(ctx: AppContext): View {
   const { game } = ctx;
@@ -138,7 +138,7 @@ export function settingsView(ctx: AppContext): View {
       'div',
       { class: 'settings-section' },
       h('h2', null, 'About'),
-      h('p', null, `Rebirth Cycle v${GAME_VERSION} · Milestone 1 playtest`),
+      h('p', null, `Rebirth Cycle v${GAME_VERSION} · Milestone 2 playtest`),
       h('p', null, `Offline progress: up to ${OFFLINE_CAP_HOURS} hours while the game is closed.`),
     ),
   );

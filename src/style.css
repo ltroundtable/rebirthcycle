@@ -13,6 +13,7 @@
   --warn: #f2c14e;
   --danger: #e5534b;
   --mastery: #c39bff;
+  --attribute: #7fd6c2;
   --radius: 10px;
   --nav-height: 64px;
   color-scheme: dark;
@@ -97,8 +98,19 @@ h3 {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.nav-brand {
+.nav-brand,
+.nav-section,
+.desktop-only {
   display: none;
+}
+
+.nav-section {
+  padding: 14px 12px 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
 }
 
 .nav-btn {
@@ -119,6 +131,11 @@ h3 {
 
 .nav-btn.active {
   color: var(--accent);
+}
+
+/* Phone: the per-skill buttons live on the Skills page instead. */
+.nav-btn.desktop-only {
+  display: none;
 }
 
 .nav-btn .badge {
@@ -167,7 +184,20 @@ h3 {
 
   .nav-brand {
     display: block;
-    padding: 6px 8px 18px;
+    padding: 6px 8px 6px;
+  }
+
+  .nav-section {
+    display: block;
+  }
+
+  .nav-btn.desktop-only {
+    display: flex;
+  }
+
+  .phone-only,
+  .nav-btn.phone-only {
+    display: none;
   }
 
   .nav-btn {
@@ -521,6 +551,179 @@ h3 {
   color: var(--muted);
 }
 
+/* ---------- Skills page ---------- */
+
+.back-link {
+  margin: -4px 0 10px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.skill-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.skill-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill-row:hover {
+  border-color: var(--border-hover);
+}
+
+.skill-row.active {
+  border-color: var(--accent);
+}
+
+.skill-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skill-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.skill-row-name {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.skill-row-level {
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.skill-row-status {
+  min-height: 15px;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.skill-row-arrow {
+  color: var(--muted);
+  font-size: 24px;
+}
+
+/* ---------- Bank ---------- */
+
+.bank-heading {
+  margin: 18px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.bank-detail-slot .inv-detail {
+  margin-top: 0;
+}
+
+.inv-slot.special {
+  border-color: rgba(242, 193, 78, 0.55);
+  background: rgba(242, 193, 78, 0.08);
+}
+
+.inv-slot.special.selected {
+  border-color: var(--accent-2);
+}
+
+/* ---------- Hero ---------- */
+
+.attr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.attr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.attr-card.luck {
+  border-color: rgba(242, 193, 78, 0.55);
+}
+
+.attr-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.attr-card h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.attr-short {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.attr-level {
+  color: var(--attribute);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.attr-card.luck .attr-level {
+  color: var(--accent-2);
+  font-size: 20px;
+}
+
+.attr-xp {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.attr-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.attr-coin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar-attribute .bar-fill {
+  background: var(--attribute);
+}
+
 /* ---------- Settings ---------- */
 
 .settings-section {
@@ -685,6 +888,30 @@ textarea.code[hidden] {
   font-weight: 600;
 }
 
+.gain-list .attribute-line {
+  color: var(--attribute);
+  font-weight: 600;
+}
+
+.gain-list .coin-line {
+  color: var(--accent-2);
+  font-weight: 700;
+  background: rgba(242, 193, 78, 0.12);
+  border: 1px solid rgba(242, 193, 78, 0.5);
+}
+
+.coin-hero {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 12px;
+}
+
+.coin-luck {
+  color: var(--accent-2);
+  font-weight: 700;
+  text-align: center;
+}
+
 /* ---------- Toasts ---------- */
 
 .toasts {
@@ -737,6 +964,11 @@ textarea.code[hidden] {
 .toast.mastery {
   border-color: var(--mastery);
   color: var(--mastery);
+}
+
+.toast.attribute {
+  border-color: var(--attribute);
+  color: var(--attribute);
 }
 
 .toast.leaving {
