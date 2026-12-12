@@ -1,0 +1,311 @@
+// Exploring (Milestone 6): the hero walks through an area, and every few seconds something turns
+// up: an enemy, a gathering spot or an event. Finding spots and enemies enough times unlocks them
+// for idle play. Fights use the same action bar as the Fight page (see runBattle in combat.ts).
+
+import { gatherDurationMs, gatherRewards, rollLuckyCoin, rollRareFind } from './actions';
+import { luck } from './attributes';
+import { autoEat, heroStats, newBattle, runBattle, theName } from './combat';
+import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN } from './data/combat';
+import {
+  AREA_MASTERY_XP_PER_SECOND,
+  BOSS_SHARE,
+  CACHE_QTY,
+  CACHE_RARE_BASE,
+  CACHE_RARE_PER_LUCK,
+  CACHE_ROLLS,
+  ENCOUNTER_WEIGHTS,
+  enemyFindKey,
+  EXPLORE_COIN_MULTIPLIER,
+  exploreArea,
+  findsNeeded,
+  gatherFindKey,
+  RICH_CHANCE,
+  RICH_MULTIPLIER,
+  SHRINE_MS,
+  SHRINE_XP_BONUS,
+  TRAP_DAMAGE_SHARE,
+  WALK_MS,
+  type EncounterKind,
+  type ExploreAreaDef,
+} from './data/exploration';
+import { findNode, GATHERING } from './data/gathering';
+import { ITEMS } from './data/items';
+import { SKILLS, type GatheringSkillId } from './data/skills';
+import { foundCount } from './finds';
+import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
+import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
+import type { ExploreState, GameState } from './state';
+import type { Summary } from './summary';
+import { levelForXp } from './xp';
+
+/** Lines kept in the exploring journal. */
+export const JOURNAL_LINES = 30;
+
+/** How each gathering skill's spots read in the journal. */
+export const SPOT_WORDS: Record<GatheringSkillId, { noun: string; past: string; verb: string }> = {
+  woodcutting: { noun: 'tree', past: 'Chopped', verb: 'chop' },
+  mining: { noun: 'vein', past: 'Mined', verb: 'mine' },
+  fishing: { noun: 'fishing spot', past: 'Fished', verb: 'fish' },
+};
+
+export function explorationLevel(state: GameState): number {
+  return levelForXp(state.skills.exploration.xp);
+}
+
+export function areaUnlocked(state: GameState, area: ExploreAreaDef): boolean {
+  return explorationLevel(state) >= area.unlockLevel;
+}
+
+/** Whether the area's boss can turn up while exploring it. */
+export function bossAppears(state: GameState, area: ExploreAreaDef): boolean {
+  return explorationLevel(state) >= area.bossLevel;
+}
+
+export function areaMasteryKey(areaId: string): string {
+  return masteryKey('exploration', areaId);
+}
+
+export function areaMasteryLevel(state: GameState, areaId: string): number {
+  return masteryLevel(state.mastery[areaMasteryKey(areaId)] ?? 0);
+}
+
+/** Time between encounters: 5 seconds, 0.25% faster per area mastery level. */
+export function walkMs(state: GameState, area: ExploreAreaDef): number {
+  return WALK_MS * masterySpeedMultiplier(areaMasteryLevel(state, area.id));
+}
+
+/** A new trip into an area: it starts with a walk. */
+export function newTrip(state: GameState, area: ExploreAreaDef): ExploreState {
+  const walk = walkMs(state, area);
+  return { areaId: area.id, phase: 'walk', phaseMs: walk, spot: null, battle: newBattle('', 0, walk) };
+}
+
+function journal(summary: Summary, line: string): void {
+  summary.exploreLog.push(line);
+  if (summary.exploreLog.length > JOURNAL_LINES) summary.exploreLog.shift();
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+const aOrAn = (name: string) => (/^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`);
+
+function rollKind(): EncounterKind {
+  const entries = Object.entries(ENCOUNTER_WEIGHTS) as [EncounterKind, number][];
+  const total = entries.reduce((sum, [, w]) => sum + w, 0);
+  let roll = Math.random() * total;
+  for (const [kind, weight] of entries) {
+    roll -= weight;
+    if (roll < 0) return kind;
+  }
+  return 'enemy';
+}
+
+/** Counts a find. When it reaches the area's find count, it unlocks for idle play. */
+function countFind(state: GameState, summary: Summary, key: string, unlockLine: string): void {
+  const before = foundCount(state, key);
+  state.found[key] = before + 1;
+  summary.finds[key] = (summary.finds[key] ?? 0) + 1;
+  const needed = findsNeeded(key);
+  if (needed !== null && before < needed && before + 1 >= needed) {
+    summary.unlocks.push(key);
+    journal(summary, unlockLine);
+  }
+}
+
+function startWalk(state: GameState, ex: ExploreState, area: ExploreAreaDef): void {
+  const walk = walkMs(state, area);
+  ex.phase = 'walk';
+  ex.phaseMs = walk;
+  ex.spot = null;
+  ex.battle.respawnMs = walk;
+}
+
+function meetEnemy(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
+  const boss = bossAppears(state, area) && Math.random() < BOSS_SHARE;
+  const id = boss ? area.bossId : pick(area.enemyIds);
+  const enemy = ENEMIES[id];
+  if (!enemy) {
+    startWalk(state, ex, area);
+    return;
+  }
+  countFind(state, summary, enemyFindKey(id), `${enemy.name} unlocked: you can now fight it on the Fight page.`);
+  journal(summary, boss ? `${capitalize(theName(enemy))} blocks the path!` : `${capitalize(aOrAn(enemy.name))} attacks!`);
+  ex.phase = 'fight';
+  ex.phaseMs = 0;
+  ex.spot = null;
+  const c = ex.battle;
+  c.enemyId = id;
+  c.enemyHp = enemy.maxHp;
+  c.enemyTimerMs = 0;
+  c.respawnMs = 0;
+}
+
+function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
+  const spot = pick(area.spots);
+  const node = findNode(spot.skill, spot.nodeId);
+  if (!node) {
+    startWalk(state, ex, area);
+    return;
+  }
+  const skill = SKILLS[spot.skill];
+  const words = SPOT_WORDS[spot.skill];
+  const rich = Math.random() < RICH_CHANCE;
+  countFind(
+    state,
+    summary,
+    gatherFindKey(spot.skill, node.id),
+    `${node.name} unlocked: you can now ${words.verb} it on the ${skill.name} page.`,
+  );
+  if (levelForXp(state.skills[spot.skill].xp) < node.level) {
+    journal(
+      summary,
+      `You find ${rich ? 'a rich' : 'a'} ${node.name} ${words.noun}, but you need ${skill.name} ${node.level} to ${words.verb} it.`,
+    );
+    startWalk(state, ex, area);
+    return;
+  }
+  const time = gatherDurationMs(state, spot.skill, node);
+  ex.phase = 'gather';
+  ex.phaseMs = time;
+  ex.spot = { skill: spot.skill, nodeId: node.id, rich };
+  ex.battle.respawnMs = time;
+}
+
+function finishSpot(state: GameState, ex: ExploreState, summary: Summary): void {
+  const spot = ex.spot;
+  const node = spot ? findNode(spot.skill, spot.nodeId) : undefined;
+  if (!spot || !node) return;
+  const qty = spot.rich ? RICH_MULTIPLIER : 1;
+  gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
+  const item = ITEMS[node.itemId];
+  journal(
+    summary,
+    `${SPOT_WORDS[spot.skill].past} ${spot.rich ? 'a rich' : 'a'} ${node.name} ${SPOT_WORDS[spot.skill].noun}: +${qty} ${item?.name ?? node.itemId}.`,
+  );
+}
+
+function openCache(state: GameState, area: ExploreAreaDef, summary: Summary): void {
+  const got = new Map<string, number>();
+  for (let i = 0; i < CACHE_ROLLS; i++) {
+    const spot = pick(area.spots);
+    const material = findNode(spot.skill, spot.nodeId)?.itemId;
+    if (!material) continue;
+    const qty = CACHE_QTY[0] + Math.floor(Math.random() * (CACHE_QTY[1] - CACHE_QTY[0] + 1));
+    got.set(material, (got.get(material) ?? 0) + qty);
+  }
+  for (const [id, qty] of got) addItem(state, id, qty, summary);
+  const parts = [...got].map(([id, qty]) => `${qty} ${ITEMS[id]?.name ?? id}`);
+
+  // Luck raises the chance of a gem or a piece of treasure (it never changes Lucky Coin odds).
+  if (Math.random() < CACHE_RARE_BASE + CACHE_RARE_PER_LUCK * luck(state)) {
+    const table = Math.random() < 0.5 ? GATHERING.mining.rareFinds : GATHERING.fishing.rareFinds;
+    const found = table ? rollRareFind({ ...table, chance: 1 }) : null;
+    if (found) {
+      addItem(state, found, 1, summary);
+      summary.rareFinds.push(found);
+      parts.push(ITEMS[found]?.name ?? found);
+    }
+  }
+  summary.caches++;
+  journal(summary, `You find a treasure cache: ${parts.join(', ')}.`);
+}
+
+function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): void {
+  const hero = heroStats(state);
+  const raw = hero.maxHp * TRAP_DAMAGE_SHARE;
+  if (Math.random() >= enemyHitChance(area.trapLevel, hero.dex)) {
+    addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
+    summary.trapsDodged++;
+    journal(summary, 'You spot a hidden trap and leap clear.');
+    return;
+  }
+  // A trap alone never knocks the hero out.
+  const dmg = Math.max(0, Math.min(raw, state.hero.hp - 1));
+  state.hero.hp -= dmg;
+  addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
+  summary.trapsHit++;
+  journal(summary, `A hidden trap snaps shut on you (−${round1(dmg)} HP).`);
+  autoEat(state, hero, summary, summary.exploreFightLog);
+}
+
+function visitShrine(state: GameState, summary: Summary): void {
+  state.buffs.shrineMs = SHRINE_MS;
+  summary.shrines++;
+  journal(
+    summary,
+    `You rest at a wayside shrine: +${Math.round(SHRINE_XP_BONUS * 100)}% skill and attribute XP for ${SHRINE_MS / 60000} minutes.`,
+  );
+}
+
+/** The walk ends and something turns up. */
+function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
+  summary.encounters++;
+  // Every encounter can turn up a Lucky Coin, at twice the usual chance.
+  if (rollLuckyCoin(state, summary, EXPLORE_COIN_MULTIPLIER)) journal(summary, 'Something glints on the path: a Lucky Coin!');
+
+  const kind = rollKind();
+  if (kind === 'enemy') {
+    meetEnemy(state, ex, area, summary); // the kill counts as the action
+    return;
+  }
+  summary.actions++;
+  state.stats.actionsCompleted++;
+  if (kind === 'gather') {
+    meetSpot(state, ex, area, summary);
+    return;
+  }
+  if (kind === 'cache') openCache(state, area, summary);
+  else if (kind === 'trap') springTrap(state, area, summary);
+  else visitShrine(state, summary);
+  startWalk(state, ex, area);
+}
+
+/** Simulates `ms` of exploring. A fallen hero retreats to camp and rests until you pick something else. */
+export function advanceExplore(state: GameState, ms: number, summary: Summary): void {
+  const ex = state.explore;
+  if (!ex) return;
+  const area = exploreArea(ex.areaId);
+  if (!area || !areaUnlocked(state, area)) {
+    state.explore = null;
+    summary.stopped = 'Your hero stopped exploring.';
+    return;
+  }
+  runBattle(
+    {
+      state,
+      c: ex.battle,
+      summary,
+      lines: summary.exploreFightLog,
+      hooks: {
+        timerDone() {
+          if (ex.phase === 'gather') {
+            finishSpot(state, ex, summary);
+            startWalk(state, ex, area);
+          } else {
+            encounter(state, ex, area, summary);
+          }
+        },
+        killed(enemy) {
+          journal(summary, `You defeated ${theName(enemy)}.`);
+          startWalk(state, ex, area);
+        },
+        stop(message) {
+          state.explore = null;
+          summary.stopped = `${message} Your hero will rest there until you choose what to do next.`;
+          journal(summary, 'You retreat to camp.');
+        },
+        active: () => state.explore === ex,
+        timePassed(step) {
+          addXp(state, 'exploration', (area.xpPerSecond * step) / 1000, summary);
+          addMasteryXp(state, areaMasteryKey(area.id), (step / 1000) * AREA_MASTERY_XP_PER_SECOND, summary);
+        },
+        killRollsCoin: false,
+      },
+    },
+    ms,
+  );
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

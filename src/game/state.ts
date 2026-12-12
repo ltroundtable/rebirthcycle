@@ -1,6 +1,7 @@
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
 import { HP_BASE, HP_PER_CON, MANA_BASE, MANA_PER_INT } from './data/combat';
 import type { GearSlot } from './data/items';
+import type { GatheringSkillId } from './data/skills';
 import { SKILL_IDS, type SkillId } from './data/skills';
 
 /**
@@ -15,8 +16,10 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  *     heal-over-time in `combat`; Enchanting skill.
  * v9: one action bar: `combat.heroAction` (weapon attack or spell cast) and `combat.cooldowns`
  *     replace the separate weapon and spell timers.
+ * v10: exploring: `explore`, `found` (finds that unlock idle spots and enemies) and `buffs`;
+ *      the Exploration skill. Bosses can only be fought while exploring.
  */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** What the hero's action bar is doing: a weapon attack or a spell cast. */
 export interface HeroAction {
@@ -28,7 +31,11 @@ export interface HeroAction {
   progressMs: number;
 }
 
-/** A fight in progress. While fighting, `action` is null (one thing at a time). */
+/**
+ * A fight in progress, on the Fight page or while exploring. While fighting, `action` is null
+ * (one thing at a time). While exploring, `respawnMs` times the walk or gathering spot between
+ * fights, and `enemyId` is the last enemy met (empty before the first).
+ */
 export interface CombatState {
   enemyId: string;
   enemyHp: number;
@@ -41,6 +48,26 @@ export interface CombatState {
   cooldowns: Record<string, number>;
   /** A heal-over-time spell in progress (Renewal, Verdant Tide). */
   healOverTime: { perMs: number; msLeft: number } | null;
+}
+
+/** A gathering spot the hero is working while exploring. */
+export interface ExploreSpotState {
+  skill: GatheringSkillId;
+  nodeId: string;
+  /** Rich spots give 3× materials and 3× skill and attribute XP. */
+  rich: boolean;
+}
+
+/** An exploring trip in progress. */
+export interface ExploreState {
+  areaId: string;
+  /** Walking to the next encounter, working a gathering spot, or fighting. */
+  phase: 'walk' | 'gather' | 'fight';
+  /** Full length of the current walk or gathering spot, for its progress bar. */
+  phaseMs: number;
+  spot: ExploreSpotState | null;
+  /** The hero's action bar, spell cooldowns and heals, kept for the whole trip. */
+  battle: CombatState;
 }
 
 export const GEAR_SLOTS: GearSlot[] = ['weapon', 'helmet', 'body', 'boots'];
@@ -72,6 +99,15 @@ export interface GameState {
   equipment: Record<GearSlot, string | null>;
   action: ActiveAction | null;
   combat: CombatState | null;
+  /** Exploring (one thing at a time: action and combat are null while exploring). */
+  explore: ExploreState | null;
+  /**
+   * Times each gathering spot and enemy was found while exploring, keyed like mastery
+   * ("woodcutting:pine", "combat:field_rat"). Enough finds unlock it for idle play.
+   */
+  found: Record<string, number>;
+  /** Time left on the wayside shrine's XP bonus. */
+  buffs: { shrineMs: number };
   hero: { hp: number; mana: number };
   combatSettings: {
     /** Cooked food the hero eats automatically (item key), or null. */
@@ -112,6 +148,9 @@ export function newGame(now: number): GameState {
     equipment: { weapon: null, helmet: null, body: null, boots: null },
     action: null,
     combat: null,
+    explore: null,
+    found: {},
+    buffs: { shrineMs: 0 },
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
     combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6 },

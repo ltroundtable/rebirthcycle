@@ -31,6 +31,13 @@ export function skillsView(ctx: AppContext): View {
       const p = levelProgress(game.state.skills[id].xp);
       setText(levelText, `Level ${p.level} / ${MAX_LEVEL}`);
       xpBar.set(p.fraction);
+      if (id === 'exploration') {
+        // Exploring isn't a skill action: it has its own page.
+        const label = game.state.explore ? game.activityLabel() : null;
+        row.classList.toggle('active', !!label);
+        setText(status, label ?? '');
+        return;
+      }
       const current = game.currentAction();
       const active = current?.action.skill === id;
       row.classList.toggle('active', active);
@@ -41,7 +48,8 @@ export function skillsView(ctx: AppContext): View {
 
   const gathering = GATHERING_SKILL_IDS.map(makeRow);
   const crafting = CRAFTING_SKILL_IDS.map(makeRow);
-  const rows = [...gathering, ...crafting];
+  const exploring = makeRow('exploration');
+  const rows = [...gathering, ...crafting, exploring];
 
   function update() {
     for (const r of rows) r.update();
@@ -57,6 +65,8 @@ export function skillsView(ctx: AppContext): View {
       h('div', { class: 'skill-list' }, ...gathering.map((r) => r.row)),
       h('h2', { class: 'section-title' }, 'Crafting'),
       h('div', { class: 'skill-list' }, ...crafting.map((r) => r.row)),
+      h('h2', { class: 'section-title' }, 'Adventure'),
+      h('div', { class: 'skill-list' }, exploring.row),
     ),
     update,
   };

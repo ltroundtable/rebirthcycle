@@ -1,5 +1,6 @@
 import { attributeLevel } from './attributes';
 import type { TrainedAttributeId } from './data/attributes';
+import { SHRINE_XP_BONUS } from './data/exploration';
 import type { SkillId } from './data/skills';
 import { ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL, masteryLevel } from './mastery';
 import type { GameState } from './state';
@@ -18,7 +19,18 @@ export function removeItem(state: GameState, itemKey: string, qty: number, summa
   summary.consumed[itemKey] = (summary.consumed[itemKey] ?? 0) + qty;
 }
 
-export function addXp(state: GameState, skill: SkillId, amount: number, summary: Summary): void {
+/** The wayside shrine's XP bonus while it lasts (skill and attribute XP, not mastery). */
+export function xpBoost(state: GameState): number {
+  return state.buffs.shrineMs > 0 ? 1 + SHRINE_XP_BONUS : 1;
+}
+
+/** Uses up buff time (the shrine). */
+export function tickBuffs(state: GameState, ms: number): void {
+  if (state.buffs.shrineMs > 0) state.buffs.shrineMs = Math.max(0, state.buffs.shrineMs - ms);
+}
+
+export function addXp(state: GameState, skill: SkillId, baseAmount: number, summary: Summary): void {
+  const amount = baseAmount * xpBoost(state);
   const before = levelForXp(state.skills[skill].xp);
   state.skills[skill].xp += amount;
   summary.xp[skill] = (summary.xp[skill] ?? 0) + amount;
@@ -49,7 +61,7 @@ function recordUp(list: AttributeUp[], attribute: TrainedAttributeId, from: numb
 
 /**
  * Trains an attribute. `baseAmount` also counts as mastery XP for that attribute, and the
- * attribute's mastery level adds +0.1% per level on top of the XP gained.
+ * attribute's mastery level adds +0.1% per level on top of the XP gained (the shrine adds 25% more).
  */
 export function addAttributeXp(
   state: GameState,
@@ -58,7 +70,7 @@ export function addAttributeXp(
   summary: Summary,
 ): void {
   const masteryBefore = masteryLevel(state.attributeMastery[attribute]);
-  const gained = baseAmount * (1 + ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL * masteryBefore);
+  const gained = baseAmount * (1 + ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL * masteryBefore) * xpBoost(state);
 
   const before = attributeLevel(state.attributes[attribute].xp);
   state.attributes[attribute].xp += gained;

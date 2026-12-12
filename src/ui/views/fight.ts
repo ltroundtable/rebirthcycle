@@ -1,26 +1,26 @@
 import { sprite } from '../../art/sprites';
 import {
-  areaKills,
-  bossUnlocked,
   cooldownLeft,
   enemyMasteryBonus,
   enemyMasteryKey,
-  foodHeal,
   heroStats,
   slottedSpell,
   spellDamage,
   spellHeal,
   type HeroStats,
 } from '../../game/combat';
-import { AREAS, BOSS_UNLOCK_KILLS, ENEMIES, heroHitChance, type EnemyDef } from '../../game/data/combat';
+import { AREAS, ENEMIES, heroHitChance, type EnemyDef } from '../../game/data/combat';
+import { enemyFindKey, exploreArea } from '../../game/data/exploration';
+import { foundCount, isFound } from '../../game/finds';
 import { SPELL_BY_ID, type SpellDef } from '../../game/data/spells';
 import type { GameState } from '../../game/state';
-import { ITEM_ORDER, ITEMS } from '../../game/data/items';
+import { ITEMS } from '../../game/data/items';
 import { MAX_MASTERY, masteryProgress } from '../../game/mastery';
 import type { Summary } from '../../game/summary';
 import { bar, h, setText } from '../dom';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
+import { suppliesRow } from './supplies';
 
 /** Remembers the open area while the page is rebuilt. */
 let selectedAreaId = AREAS[0].id;
@@ -64,48 +64,8 @@ export function fightView(ctx: AppContext): View {
   const statsLine = h('p', { class: 'battle-stats' });
   const spellLine = h('p', { class: 'battle-stats' });
 
-  // ---------- Food ----------
-  const foodSelect = h('select', { class: 'food-select', 'aria-label': 'Food to eat' });
-  const eatSlider = h('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': 'Eat below this HP' });
-  const eatLabel = h('span', { class: 'eat-label' });
-
-  function renderFoodOptions() {
-    const current = game.state.combatSettings.foodKey;
-    const foods = ITEM_ORDER.filter((id) => ITEMS[id].food && ((game.state.inventory[id] ?? 0) > 0 || id === current));
-    foodSelect.replaceChildren(
-      h('option', { value: '' }, 'No food'),
-      ...foods.map((id) =>
-        h(
-          'option',
-          { value: id, selected: id === current },
-          `${ITEMS[id].name} ×${fmt(game.state.inventory[id] ?? 0)} (heals ${r1(foodHeal(game.state, id))})`,
-        ),
-      ),
-    );
-    foodSelect.value = current ?? '';
-  }
-  foodSelect.addEventListener('change', () => {
-    game.setFood(foodSelect.value || null);
-    renderFoodOptions();
-  });
-  eatSlider.value = String(Math.round(game.state.combatSettings.eatBelow * 100));
-  eatSlider.addEventListener('input', () => {
-    game.setEatBelow(Number(eatSlider.value) / 100);
-    setText(eatLabel, `Eat below ${eatSlider.value}% HP`);
-  });
-  setText(eatLabel, `Eat below ${eatSlider.value}% HP`);
-  renderFoodOptions();
-
-  // ---------- Heal below (support spell) ----------
-  const healSlider = h('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': 'Cast the support spell below this HP' });
-  const healLabel = h('span', { class: 'eat-label' });
-  healSlider.value = String(Math.round(game.state.combatSettings.healBelow * 100));
-  const showHeal = () => setText(healLabel, `Heal below ${healSlider.value}% HP`);
-  healSlider.addEventListener('input', () => {
-    game.setHealBelow(Number(healSlider.value) / 100);
-    showHeal();
-  });
-  showHeal();
+  // ---------- Food and healing (shared with exploring) ----------
+  const supplies = suppliesRow(game);
 
   function renderLog() {
     logEl.replaceChildren(...logLines.map((line) => h('li', null, line)));
@@ -136,13 +96,7 @@ export function fightView(ctx: AppContext): View {
     status,
     statsLine,
     spellLine,
-    h(
-      'div',
-      { class: 'food-row' },
-      h('label', { class: 'food-label' }, 'Food', foodSelect),
-      h('label', { class: 'food-label' }, eatLabel, eatSlider),
-      h('label', { class: 'food-label' }, healLabel, healSlider),
-    ),
+    supplies.el,
     h('div', { class: 'btn-row' }, retreatBtn),
     logEl,
   );
@@ -174,6 +128,8 @@ export function fightView(ctx: AppContext): View {
   }
 
   function makeCard(enemy: EnemyDef) {
+    const key = enemyFindKey(enemy.id);
+    const area = exploreArea(enemy.areaId);
     const killsText = h('div', { class: 'card-meta' });
     const masteryText = h('span', { class: 'card-mastery-text' });
     const masteryBar = bar('mastery');
@@ -188,13 +144,15 @@ export function fightView(ctx: AppContext): View {
           : sprite(ITEMS[d.itemId]?.sprite ?? 'gem_quartz', 18, 'drop-icon'),
       ),
     );
+    // Bosses are only fought while exploring, so their card is information only.
     const card = h(
-      'button',
+      enemy.boss ? 'div' : 'button',
       {
-        type: 'button',
-        class: `card enemy-card${enemy.boss ? ' boss' : ''}`,
-        'aria-label': `Fight ${enemy.name}`,
+        type: enemy.boss ? undefined : 'button',
+        class: `card enemy-card${enemy.boss ? ' boss explore-only' : ''}`,
+        'aria-label': enemy.boss ? undefined : `Fight ${enemy.name}`,
         onClick: () => {
+          if (enemy.boss) return;
           const c = game.state.combat;
           if (c?.enemyId === enemy.id) {
             game.retreat();
@@ -223,9 +181,13 @@ export function fightView(ctx: AppContext): View {
 
     function update() {
       const s = game.state;
-      const unlocked = !enemy.boss || bossUnlocked(s, enemy.id);
-      card.classList.toggle('locked', !unlocked);
-      setText(lockText, unlocked ? '' : `Defeat ${areaKills(s, enemy.areaId)} / ${BOSS_UNLOCK_KILLS} enemies here first`);
+      if (enemy.boss) {
+        setText(lockText, `Only found while exploring ${area?.name ?? 'here'}, from Exploration ${area?.bossLevel ?? '?'}`);
+      } else {
+        const unlocked = isFound(s, key);
+        card.classList.toggle('locked', !unlocked);
+        setText(lockText, unlocked ? '' : `Found ${foundCount(s, key)} / ${area?.findsNeeded ?? '?'} while exploring`);
+      }
       if (coinText) {
         setText(coinText, s.stats.bossCoinsClaimed.includes(enemy.id) ? 'Lucky Coin claimed' : 'First win ever: a guaranteed Lucky Coin');
       }
@@ -284,7 +246,14 @@ export function fightView(ctx: AppContext): View {
       enemyHp.set(0);
       setText(enemyHpText, '');
       enemyAtk.set(0);
-      setText(status, s.hero.hp < hero.maxHp ? 'Resting at camp. HP refills while you are not fighting.' : 'Pick an enemy below to start fighting.');
+      setText(
+        status,
+        s.explore
+          ? 'Your hero is exploring. Fights met while exploring show on the Explore page.'
+          : s.hero.hp < hero.maxHp
+            ? 'Resting at camp. HP refills while you are not fighting or exploring.'
+            : 'Pick an enemy below to start fighting.',
+      );
     }
     retreatBtn.hidden = !c;
     setText(
@@ -307,7 +276,7 @@ export function fightView(ctx: AppContext): View {
       h(
         'p',
         { class: 'hint' },
-        'Pick an enemy to fight it automatically, again and again. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level).',
+        'Enemies unlock here once you have found them enough times while exploring; bosses are only found while exploring. Pick an enemy to fight it automatically, again and again. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level).',
       ),
       battle,
       tabs,
@@ -320,7 +289,8 @@ export function fightView(ctx: AppContext): View {
         while (logLines.length > LOG_LIMIT) logLines.shift();
         renderLog();
       }
-      if (Object.keys(summary.consumed).length || Object.keys(summary.items).length) renderFoodOptions();
+      if (Object.keys(summary.consumed).length || Object.keys(summary.items).length) supplies.refresh();
+      if (Object.keys(summary.finds).length) for (const c of cards) c.update();
     },
   };
 }

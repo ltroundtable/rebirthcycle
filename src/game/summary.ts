@@ -48,6 +48,21 @@ export interface Summary {
   /** HP restored by spells. */
   healed: number;
   luckyCoins: number;
+  /** Exploring: encounters met. */
+  encounters: number;
+  /** Exploring: finds per find key ("woodcutting:pine", "combat:field_rat"). */
+  finds: Record<string, number>;
+  /** Find keys that just reached their find count (unlocked for idle play). */
+  unlocks: string[];
+  /** Exploring: events met. */
+  caches: number;
+  trapsDodged: number;
+  trapsHit: number;
+  shrines: number;
+  /** Exploring journal lines, newest last. */
+  exploreLog: string[];
+  /** Fight lines from exploring fights (kept apart from the Fight page's log), newest last. */
+  exploreFightLog: string[];
   /** Set when the current action had to stop, with the reason to show the player. */
   stopped: string | null;
 }
@@ -72,6 +87,15 @@ export function emptySummary(): Summary {
     spellCasts: {},
     healed: 0,
     luckyCoins: 0,
+    encounters: 0,
+    finds: {},
+    unlocks: [],
+    caches: 0,
+    trapsDodged: 0,
+    trapsHit: 0,
+    shrines: 0,
+    exploreLog: [],
+    exploreFightLog: [],
     stopped: null,
   };
 }
@@ -83,6 +107,8 @@ export function hasNews(s: Summary): boolean {
     s.masteryUps.length > 0 ||
     s.stopped !== null ||
     s.combatLog.length > 0 ||
+    s.exploreLog.length > 0 ||
+    s.exploreFightLog.length > 0 ||
     Object.keys(s.consumed).length > 0
   );
 }

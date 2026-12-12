@@ -1,0 +1,150 @@
+// Exploration (Milestone 6). You explore the three Fight areas. Every encounter is found there,
+// and finding a gathering spot or enemy enough times unlocks it for idle Skills and Fight.
+// All numbers are first guesses; tune after play.
+
+import type { SpriteId } from '../../art/spriteData';
+import { AREAS, ENEMIES } from './combat';
+import { GATHERING } from './gathering';
+import type { GatheringSkillId } from './skills';
+
+export interface ExploreSpot {
+  skill: GatheringSkillId;
+  nodeId: string;
+}
+
+export interface ExploreAreaDef {
+  /** Same id as the Fight area. */
+  id: string;
+  name: string;
+  /** 1 for Greenmeadow Road, 2 for Mirewood Marsh, 3 for Cinder Caves. */
+  tier: number;
+  /** Exploration level needed to explore it. */
+  unlockLevel: number;
+  /** Exploration level at which the area's boss starts to appear. */
+  bossLevel: number;
+  /** Exploration XP per second spent exploring here. */
+  xpPerSecond: number;
+  /** Times each spot and enemy must be found here before it unlocks for idle play. */
+  findsNeeded: number;
+  spots: ExploreSpot[];
+  enemyIds: string[];
+  bossId: string;
+  /** How hard traps here are to dodge (like an enemy of this level). */
+  trapLevel: number;
+  /** Scenery the hero walks past. */
+  scenery: SpriteId[];
+  /** Shown on the area's tab. */
+  art: SpriteId;
+}
+
+/** Each tier after the first needs this many more finds. */
+const FINDS_BASE = 10;
+const FINDS_PER_TIER = 5;
+
+function area(
+  id: string,
+  tier: number,
+  numbers: { unlockLevel: number; bossLevel: number; xpPerSecond: number; trapLevel: number },
+  scenery: SpriteId[],
+  art: SpriteId,
+): ExploreAreaDef {
+  const fight = AREAS.find((a) => a.id === id);
+  if (!fight) throw new Error(`Unknown area ${id}`);
+  const node = (skill: GatheringSkillId) => GATHERING[skill].nodes[tier - 1].id;
+  return {
+    id,
+    name: fight.name,
+    tier,
+    ...numbers,
+    findsNeeded: FINDS_BASE + FINDS_PER_TIER * (tier - 1),
+    spots: [
+      { skill: 'woodcutting', nodeId: node('woodcutting') },
+      { skill: 'mining', nodeId: node('mining') },
+      { skill: 'fishing', nodeId: node('fishing') },
+    ],
+    enemyIds: fight.enemyIds,
+    bossId: fight.bossId,
+    scenery,
+    art,
+  };
+}
+
+export const EXPLORE_AREAS: ExploreAreaDef[] = [
+  area('greenmeadow', 1, { unlockLevel: 1, bossLevel: 10, xpPerSecond: 3, trapLevel: 6 }, ['tree_pine', 'tree_oak', 'tree_pine'], 'tree_pine'),
+  area('mirewood', 2, { unlockLevel: 20, bossLevel: 30, xpPerSecond: 6, trapLevel: 28 }, ['scenery_reeds', 'tree_birch', 'scenery_reeds'], 'scenery_reeds'),
+  area('cinder', 3, { unlockLevel: 40, bossLevel: 50, xpPerSecond: 12, trapLevel: 49 }, ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], 'scenery_stalagmite'),
+];
+
+export function exploreArea(id: string): ExploreAreaDef | undefined {
+  return EXPLORE_AREAS.find((a) => a.id === id);
+}
+
+/** Base walk between encounters, before area mastery. */
+export const WALK_MS = 5000;
+/** Area mastery XP per second spent exploring there. */
+export const AREA_MASTERY_XP_PER_SECOND = 1;
+
+/** What a step can turn up (weights out of 100). */
+export const ENCOUNTER_WEIGHTS = { enemy: 40, gather: 35, cache: 12, trap: 12, shrine: 1 } as const;
+export type EncounterKind = keyof typeof ENCOUNTER_WEIGHTS;
+
+/** Once the boss appears, this share of enemy encounters is the boss. */
+export const BOSS_SHARE = 0.1;
+/** Share of gathering spots that are rich: 3× materials and 3× skill and attribute XP. */
+export const RICH_CHANCE = 0.1;
+export const RICH_MULTIPLIER = 3;
+/** Every encounter rolls the Lucky Coin chance, times this. */
+export const EXPLORE_COIN_MULTIPLIER = 2;
+
+/** Wayside shrine: +25% skill and attribute XP for 10 minutes (a new shrine restarts the timer). */
+export const SHRINE_XP_BONUS = 0.25;
+export const SHRINE_MS = 10 * 60 * 1000;
+
+/** Traps take 10% of max HP unless dodged. A trap alone never knocks the hero out. */
+export const TRAP_DAMAGE_SHARE = 0.1;
+
+/** Treasure caches: two handfuls of the area's materials, and maybe a gem or treasure. */
+export const CACHE_ROLLS = 2;
+export const CACHE_QTY = [1, 3] as const;
+export const CACHE_RARE_BASE = 0.1;
+/** Luck adds this to the gem-or-treasure chance per point. */
+export const CACHE_RARE_PER_LUCK = 0.01;
+
+/**
+ * Find keys are the same as mastery keys: "woodcutting:pine" for a gathering spot,
+ * "combat:field_rat" for an enemy.
+ */
+export function gatherFindKey(skill: GatheringSkillId, nodeId: string): string {
+  return `${skill}:${nodeId}`;
+}
+
+export function enemyFindKey(enemyId: string): string {
+  return `combat:${enemyId}`;
+}
+
+/** The area where a gathering spot or enemy is found, or undefined if no area has it yet. */
+export function areaForFind(key: string): ExploreAreaDef | undefined {
+  return EXPLORE_AREAS.find(
+    (a) =>
+      a.spots.some((s) => gatherFindKey(s.skill, s.nodeId) === key) ||
+      a.enemyIds.some((id) => enemyFindKey(id) === key) ||
+      enemyFindKey(a.bossId) === key,
+  );
+}
+
+/**
+ * Finds needed to unlock a gathering spot or regular enemy for idle play, or null if it can't be
+ * found yet. Bosses never unlock for idle play: they're only fought while exploring.
+ */
+export function findsNeeded(key: string): number | null {
+  const area = areaForFind(key);
+  if (!area || key === enemyFindKey(area.bossId)) return null;
+  return area.findsNeeded;
+}
+
+/** Whether a find key names something exploring can turn up. */
+export function isFindKey(key: string): boolean {
+  if (!areaForFind(key)) return false;
+  const [kind, id] = key.split(':');
+  return kind !== 'combat' || !!ENEMIES[id];
+}

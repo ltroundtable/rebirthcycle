@@ -2,13 +2,11 @@
 // The simulation steps from one event to the next (attacks, spell casts, mana arriving),
 // so it handles a few milliseconds (live play) or 12 hours (offline) the same way.
 
-import { luckyCoinChance, rollRareFind } from './actions';
+import { rollLuckyCoin, rollRareFind } from './actions';
 import { attributeLevel, luck } from './attributes';
 import type { TrainedAttributeId } from './data/attributes';
 import {
-  AREAS,
   armorReduction,
-  BOSS_UNLOCK_KILLS,
   CRIT_BASE_MULTIPLIER,
   CRIT_CHANCE_CAP,
   CRIT_CHANCE_PER_LUCK,
@@ -47,8 +45,8 @@ import { LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID, spellMasteryKey, type SpellDef, type SpellKind } from './data/spells';
 import { foodHealBonus, gearStats, itemView } from './itemInfo';
 import { masteryKey, masteryLevel } from './mastery';
-import { addAttributeXp, addItem, addMasteryXp, removeItem } from './rewards';
-import { GEAR_SLOTS, type GameState } from './state';
+import { addAttributeXp, addItem, addMasteryXp, removeItem, tickBuffs } from './rewards';
+import { GEAR_SLOTS, type CombatState, type GameState } from './state';
 import type { Summary } from './summary';
 
 const level = (state: GameState, id: TrainedAttributeId) => attributeLevel(state.attributes[id].xp);
@@ -167,15 +165,6 @@ export function enemyMasteryBonus(state: GameState, enemyId: string): number {
   return masteryLevel(state.mastery[enemyMasteryKey(enemyId)] ?? 0) * ENEMY_MASTERY_DAMAGE_PER_LEVEL;
 }
 
-export function areaKills(state: GameState, areaId: string): number {
-  const area = AREAS.find((a) => a.id === areaId);
-  return area ? area.enemyIds.reduce((sum, id) => sum + (state.stats.kills[id] ?? 0), 0) : 0;
-}
-
-export function bossUnlocked(state: GameState, bossId: string): boolean {
-  const boss = ENEMIES[bossId];
-  return !!boss && areaKills(state, boss.areaId) >= BOSS_UNLOCK_KILLS;
-}
 
 /** How much one piece of a food heals right now (base + Cooking mastery bonus). */
 export function foodHeal(state: GameState, key: string): number {
@@ -185,20 +174,70 @@ export function foodHeal(state: GameState, key: string): number {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** "the Wild Boar", but "The Mire King" (already has its own article). */
+export function theName(enemy: EnemyDef): string {
+  return enemy.name.startsWith('The ') ? enemy.name : `the ${enemy.name}`;
+}
+const TheName = (enemy: EnemyDef) => { const n = theName(enemy); return n.charAt(0).toUpperCase() + n.slice(1); };
 const variance = () => DAMAGE_VARIANCE[0] + Math.random() * (DAMAGE_VARIANCE[1] - DAMAGE_VARIANCE[0]);
 const LOG_LINES = 8;
 
-function log(summary: Summary, line: string): void {
-  summary.combatLog.push(line);
-  if (summary.combatLog.length > LOG_LINES) summary.combatLog.shift();
+/**
+ * What happens around a fight. The Fight page fights one enemy again and again; exploring walks
+ * and works gathering spots between fights, and the same action bar, spell cooldowns and heals
+ * carry through the whole trip.
+ */
+export interface BattleHooks {
+  /** The timer between fights ran out (Fight: the next enemy arrives; exploring: the walk or spot ends). */
+  timerDone(): void;
+  /** The enemy was defeated (rewards already given). Sets what comes next. */
+  killed(enemy: EnemyDef): void;
+  /** The fight has to end (the hero fell, or the enemy is unknown). */
+  stop(message: string): void;
+  /** Whether the fight is still going (the hooks may have ended it). */
+  active(): boolean;
+  /** Anything else that happens as time passes (exploring: Exploration XP and area mastery). */
+  timePassed?(ms: number): void;
+  /** Fight kills roll the usual Lucky Coin chance; exploring rolls once per encounter instead. */
+  killRollsCoin: boolean;
 }
 
-function autoEat(state: GameState, hero: HeroStats, summary: Summary): void {
+export interface Battle {
+  state: GameState;
+  c: CombatState;
+  summary: Summary;
+  /** Where fight lines go (the Fight page's log, or the exploring fight log). */
+  lines: string[];
+  hooks: BattleHooks;
+}
+
+/** A fresh fight state: no action on the bar, no cooldowns. */
+export function newBattle(enemyId: string, enemyHp: number, respawnMs: number): CombatState {
+  return { enemyId, enemyHp, heroAction: null, enemyTimerMs: 0, respawnMs, cooldowns: {}, healOverTime: null };
+}
+
+/** The fight in progress, on the Fight page or while exploring. */
+export function activeBattle(state: GameState): CombatState | null {
+  return state.combat ?? state.explore?.battle ?? null;
+}
+
+export function pushLine(lines: string[], line: string): void {
+  lines.push(line);
+  if (lines.length > LOG_LINES) lines.shift();
+}
+
+function log(b: Battle, line: string): void {
+  pushLine(b.lines, line);
+}
+
+/** Eats food (instantly) while HP is below "eat below". */
+export function autoEat(state: GameState, hero: HeroStats, summary: Summary, lines: string[]): void {
   const key = state.combatSettings.foodKey;
   const threshold = state.combatSettings.eatBelow * hero.maxHp;
   while (state.hero.hp < threshold) {
     if (!key || (state.inventory[key] ?? 0) < 1) {
-      if (!summary.outOfFood) log(summary, 'You are out of food!');
+      if (!summary.outOfFood) pushLine(lines, 'You are out of food!');
       summary.outOfFood = true;
       return;
     }
@@ -206,16 +245,17 @@ function autoEat(state: GameState, hero: HeroStats, summary: Summary): void {
     if (heal <= 0) return;
     removeItem(state, key, 1, summary);
     state.hero.hp = Math.min(hero.maxHp, state.hero.hp + heal);
-    log(summary, `You eat ${itemView(key)?.name ?? 'food'} (+${round1(heal)} HP).`);
+    pushLine(lines, `You eat ${itemView(key)?.name ?? 'food'} (+${round1(heal)} HP).`);
   }
 }
 
-function onKill(state: GameState, enemy: EnemyDef, summary: Summary): void {
+function onKill(b: Battle, enemy: EnemyDef): void {
+  const { state, summary } = b;
   summary.actions++;
   state.stats.actionsCompleted++;
   state.stats.kills[enemy.id] = (state.stats.kills[enemy.id] ?? 0) + 1;
   summary.kills[enemy.id] = (summary.kills[enemy.id] ?? 0) + 1;
-  log(summary, `You defeated the ${enemy.name}!`);
+  log(b, `You defeated ${theName(enemy)}!`);
 
   for (const d of enemy.drops) {
     if (Math.random() >= d.chance) continue;
@@ -232,12 +272,8 @@ function onKill(state: GameState, enemy: EnemyDef, summary: Summary): void {
     }
   }
 
-  // Every kill is an action, so it can drop a Lucky Coin like any other.
-  if (Math.random() < luckyCoinChance(state)) {
-    addItem(state, LUCKY_COIN_ID, 1, summary);
-    state.stats.luckyCoinsFound++;
-    summary.luckyCoins++;
-  }
+  // On the Fight page every kill is an action, so it can drop a Lucky Coin like any other.
+  if (b.hooks.killRollsCoin) rollLuckyCoin(state, summary);
   // Bosses pay one guaranteed Lucky Coin the first time ever.
   if (enemy.boss && !state.stats.bossCoinsClaimed.includes(enemy.id)) {
     state.stats.bossCoinsClaimed.push(enemy.id);
@@ -286,9 +322,9 @@ function healHero(state: GameState, hero: HeroStats, amount: number, summary: Su
   return healed;
 }
 
-/** Time left on a spell's cooldown in the current fight (0 when ready). */
+/** Time left on a spell's cooldown in the current fight or trip (0 when ready). */
 export function cooldownLeft(state: GameState, spellId: string): number {
-  return state.combat?.cooldowns[spellId] ?? 0;
+  return activeBattle(state)?.cooldowns[spellId] ?? 0;
 }
 
 /**
@@ -303,9 +339,8 @@ export function attackSpellManaNeeded(state: GameState, hero: HeroStats, spell: 
 }
 
 /** Whether the support spell is needed (HP below "heal below") and ready (off cooldown, enough mana). */
-function supportReady(state: GameState, hero: HeroStats, spell: SpellDef): boolean {
-  const c = state.combat;
-  if (!c) return false;
+function supportReady(b: Battle, hero: HeroStats, spell: SpellDef): boolean {
+  const { state, c } = b;
   if (state.hero.hp >= state.combatSettings.healBelow * hero.maxHp) return false;
   if ((c.cooldowns[spell.id] ?? 0) > EPSILON) return false;
   if (state.hero.mana + EPSILON < spell.mana) return false;
@@ -314,11 +349,9 @@ function supportReady(state: GameState, hero: HeroStats, spell: SpellDef): boole
 }
 
 /** Whether the attack spell is off cooldown and there's enough mana (with the support reserve). */
-function attackReady(state: GameState, hero: HeroStats, spell: SpellDef): boolean {
-  const c = state.combat;
-  if (!c) return false;
-  if ((c.cooldowns[spell.id] ?? 0) > EPSILON) return false;
-  return state.hero.mana + EPSILON >= attackSpellManaNeeded(state, hero, spell);
+function attackReady(b: Battle, hero: HeroStats, spell: SpellDef): boolean {
+  if ((b.c.cooldowns[spell.id] ?? 0) > EPSILON) return false;
+  return b.state.hero.mana + EPSILON >= attackSpellManaNeeded(b.state, hero, spell);
 }
 
 /**
@@ -326,13 +359,12 @@ function attackReady(state: GameState, hero: HeroStats, spell: SpellDef): boolea
  * 1. the support spell, if HP is below "heal below" and the spell is ready;
  * 2. the attack spell, if it's ready (keeping mana for one support cast);
  * 3. otherwise a weapon attack.
- * Between enemies only the support spell can start; otherwise the bar stays idle.
+ * Between fights only the support spell can start; otherwise the bar stays idle.
  */
-function startNextAction(state: GameState, hero: HeroStats, enemyPresent: boolean, summary: Summary): void {
-  const c = state.combat;
-  if (!c) return;
+function startNextAction(b: Battle, hero: HeroStats, enemyPresent: boolean): void {
+  const { state, c, summary } = b;
   const support = slottedSpell(state, 'support');
-  if (support && supportReady(state, hero, support)) {
+  if (support && supportReady(b, hero, support)) {
     payForSpell(state, support, summary);
     c.heroAction = { kind: 'spell', spellId: support.id, durationMs: support.castMs, progressMs: 0 };
     return;
@@ -342,7 +374,7 @@ function startNextAction(state: GameState, hero: HeroStats, enemyPresent: boolea
     return;
   }
   const attack = slottedSpell(state, 'attack');
-  if (attack && attackReady(state, hero, attack)) {
+  if (attack && attackReady(b, hero, attack)) {
     payForSpell(state, attack, summary);
     c.heroAction = { kind: 'spell', spellId: attack.id, durationMs: attack.castMs, progressMs: 0 };
     return;
@@ -351,13 +383,13 @@ function startNextAction(state: GameState, hero: HeroStats, enemyPresent: boolea
 }
 
 /**
- * While the bar is idle between enemies: how long until the support spell could start
+ * While the bar is idle between fights: how long until the support spell could start
  * (cooldown, mana, a heal-over-time still running), or Infinity if it isn't needed.
  */
-function supportWaitMs(state: GameState, hero: HeroStats): number {
-  const c = state.combat;
+function supportWaitMs(b: Battle, hero: HeroStats): number {
+  const { state, c } = b;
   const spell = slottedSpell(state, 'support');
-  if (!c || !spell || spell.mana > hero.maxMana) return Infinity;
+  if (!spell || spell.mana > hero.maxMana) return Infinity;
   if (state.hero.hp >= state.combatSettings.healBelow * hero.maxHp) return Infinity;
   const short = spell.mana - state.hero.mana;
   const manaWait = short > EPSILON ? (short / hero.manaRegen) * 1000 : 0;
@@ -366,10 +398,9 @@ function supportWaitMs(state: GameState, hero: HeroStats): number {
 }
 
 /** Time passes: mana refills, cooldowns run down and any heal-over-time ticks. */
-function passTime(state: GameState, hero: HeroStats, ms: number, summary: Summary): void {
+function passTime(b: Battle, hero: HeroStats, ms: number): void {
+  const { state, c, summary } = b;
   state.hero.mana = Math.min(hero.maxMana, state.hero.mana + (hero.manaRegen * ms) / 1000);
-  const c = state.combat;
-  if (!c) return;
   for (const id of Object.keys(c.cooldowns)) {
     const left = c.cooldowns[id] - ms;
     if (left <= EPSILON) delete c.cooldowns[id];
@@ -385,36 +416,32 @@ function passTime(state: GameState, hero: HeroStats, ms: number, summary: Summar
 }
 
 /** A support spell goes off: heals at once, or starts healing over time. */
-function castHeal(state: GameState, hero: HeroStats, spell: SpellDef, summary: Summary): void {
-  const c = state.combat;
-  if (!c) return;
-  const amount = spellHeal(state, hero, spell);
+function castHeal(b: Battle, hero: HeroStats, spell: SpellDef): void {
+  const amount = spellHeal(b.state, hero, spell);
   if (spell.overMs) {
-    c.healOverTime = { perMs: amount / spell.overMs, msLeft: spell.overMs };
-    log(summary, `You cast ${spell.name} (+${round1(amount)} HP over ${spell.overMs / 1000}s).`);
+    b.c.healOverTime = { perMs: amount / spell.overMs, msLeft: spell.overMs };
+    log(b, `You cast ${spell.name} (+${round1(amount)} HP over ${spell.overMs / 1000}s).`);
   } else {
-    const healed = healHero(state, hero, amount, summary);
-    log(summary, `You cast ${spell.name} (+${round1(healed)} HP).`);
+    const healed = healHero(b.state, hero, amount, b.summary);
+    log(b, `You cast ${spell.name} (+${round1(healed)} HP).`);
   }
 }
 
 /** Damage dealt to the enemy; returns true if it was defeated. Only damage it had left trains attributes. */
 function hitEnemy(
-  state: GameState,
+  b: Battle,
   enemy: EnemyDef,
   dmg: number,
   trains: TrainedAttributeId[],
   crit: boolean,
-  summary: Summary,
 ): boolean {
-  const c = state.combat;
-  if (!c) return false;
-  trainDamageDealt(state, trains, Math.min(dmg, c.enemyHp), crit, summary);
+  const { c } = b;
+  trainDamageDealt(b.state, trains, Math.min(dmg, c.enemyHp), crit, b.summary);
   c.enemyHp -= dmg;
   if (c.enemyHp > 0) return false;
   c.enemyHp = 0;
-  c.respawnMs = RESPAWN_MS;
-  onKill(state, enemy, summary);
+  onKill(b, enemy);
+  b.hooks.killed(enemy);
   return true;
 }
 
@@ -422,10 +449,10 @@ function hitEnemy(
  * The hero's action finishes: a weapon attack or a spell going off. Weapon attacks and attack
  * spells both roll to hit (Dexterity vs the enemy's level). Returns true if the enemy was defeated.
  */
-function finishHeroAction(state: GameState, hero: HeroStats, enemy: EnemyDef, summary: Summary): boolean {
-  const c = state.combat;
-  const act = c?.heroAction;
-  if (!c || !act) return false;
+function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): boolean {
+  const { state, c } = b;
+  const act = c.heroAction;
+  if (!act) return false;
   c.heroAction = null;
 
   if (act.kind === 'spell') {
@@ -433,12 +460,12 @@ function finishHeroAction(state: GameState, hero: HeroStats, enemy: EnemyDef, su
     if (!spell) return false;
     c.cooldowns[spell.id] = spell.cooldownMs;
     if (spell.kind === 'support') {
-      castHeal(state, hero, spell, summary);
+      castHeal(b, hero, spell);
       return false;
     }
-    if (c.respawnMs > 0) return false; // no enemy to hit (attack spells only start with one there)
+    if (!enemy) return false; // no enemy to hit (attack spells only start with one there)
     if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
-      log(summary, `The ${enemy.name} dodges your ${spell.name}.`);
+      log(b, `${TheName(enemy)} dodges your ${spell.name}.`);
       return false;
     }
     // Magic damage: the enemy's magic resistance applies instead of armor.
@@ -450,12 +477,13 @@ function finishHeroAction(state: GameState, hero: HeroStats, enemy: EnemyDef, su
       (1 - magicReduction(enemy.magicResist));
     if (crit) dmg *= hero.critMultiplier;
     dmg = Math.max(0.5, round1(dmg));
-    log(summary, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits the ${enemy.name} for ${dmg}.`);
-    return hitEnemy(state, enemy, dmg, ['int'], crit, summary);
+    log(b, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits ${theName(enemy)} for ${dmg}.`);
+    return hitEnemy(b, enemy, dmg, ['int'], crit);
   }
 
+  if (!enemy) return false;
   if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
-    log(summary, `You miss the ${enemy.name}.`);
+    log(b, `You miss ${theName(enemy)}.`);
     return false;
   }
   const crit = Math.random() < hero.critChance;
@@ -463,64 +491,64 @@ function finishHeroAction(state: GameState, hero: HeroStats, enemy: EnemyDef, su
   let dmg = hero.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction);
   if (crit) dmg *= hero.critMultiplier;
   dmg = Math.max(0.5, round1(dmg));
-  log(summary, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
-  return hitEnemy(state, enemy, dmg, hero.trains, crit, summary);
+  log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
+  return hitEnemy(b, enemy, dmg, hero.trains, crit);
 }
 
 /** The enemy attacks. Physical hits are reduced by armor, magic hits by magic resistance; both can be dodged. */
-function enemyAttack(state: GameState, hero: HeroStats, enemy: EnemyDef, summary: Summary): void {
+function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
+  const { state, summary } = b;
   const raw = enemy.damage * variance();
   const magic = enemy.attackType === 'magic';
   if (Math.random() >= enemyHitChance(enemy.level, hero.dex)) {
     addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
-    log(summary, magic ? `You dodge the ${enemy.name}'s spell.` : `You dodge the ${enemy.name}'s attack.`);
+    log(b, magic ? `You dodge ${theName(enemy)}'s spell.` : `You dodge ${theName(enemy)}'s attack.`);
     return;
   }
   const dmg = Math.max(0.5, round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction))));
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
-  log(summary, magic ? `The ${enemy.name}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
+  log(b, magic ? `${TheName(enemy)}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
   if (state.hero.hp <= 0) {
     state.hero.hp = 0;
-    state.combat = null;
-    summary.stopped = `Your hero was defeated by the ${enemy.name} and retreated to camp. Nothing was lost.`;
+    b.hooks.stop(`Your hero was defeated by ${theName(enemy)} and retreated to camp. Nothing was lost.`);
     return;
   }
   // Food is instant and doesn't use the action bar.
-  autoEat(state, hero, summary);
+  autoEat(state, hero, summary, b.lines);
 }
 
 /**
- * Simulates `ms` of the current fight. The hero has one action bar: each action (a weapon attack
- * or a spell cast) runs to the end before the next one is picked. Ends the fight (retreat) if the
- * hero falls.
+ * Simulates `ms` of a fight. The hero has one action bar: each action (a weapon attack or a
+ * spell cast) runs to the end before the next one is picked. Between fights (`respawnMs` > 0)
+ * only the support spell can start. Steps from one event to the next, so a few milliseconds
+ * (live play) and 12 hours (offline) work the same way.
  */
-export function advanceCombat(state: GameState, ms: number, summary: Summary): void {
+export function runBattle(b: Battle, ms: number): void {
+  const { state, c, hooks } = b;
   let remaining = ms;
   let guard = 0;
-  while (state.combat && remaining > 0 && guard++ < 5_000_000) {
-    const c = state.combat;
-    const enemy = ENEMIES[c.enemyId];
-    if (!enemy) {
-      state.combat = null;
-      summary.stopped = 'The fight ended.';
+  while (hooks.active() && remaining > 0 && guard++ < 5_000_000) {
+    const fighting = c.respawnMs <= 0;
+    const enemy = c.enemyId ? (ENEMIES[c.enemyId] ?? null) : null;
+    if (fighting && !enemy) {
+      hooks.stop('The fight ended.');
       return;
     }
     const hero = heroStats(state);
-    const fighting = c.respawnMs <= 0;
 
-    if (!c.heroAction) startNextAction(state, hero, fighting, summary);
+    if (!c.heroAction) startNextAction(b, hero, fighting);
     const act = c.heroAction;
 
-    // Step to the next event: the hero's action ending, the enemy's attack, or the next enemy arriving.
+    // Step to the next event: the hero's action ending, the enemy's attack, or the timer between fights.
     let step = remaining;
     if (act) step = Math.min(step, Math.max(0, act.durationMs - act.progressMs));
-    if (fighting) {
+    if (fighting && enemy) {
       step = Math.min(step, Math.max(0, enemy.attackMs - c.enemyTimerMs));
     } else {
       step = Math.min(step, c.respawnMs);
       if (!act) {
-        const wait = supportWaitMs(state, hero);
+        const wait = supportWaitMs(b, hero);
         if (wait > EPSILON) step = Math.min(step, wait);
       }
     }
@@ -530,26 +558,63 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
     else c.respawnMs -= step;
     remaining -= step;
     if (step > 0) {
-      if (fighting) addMasteryXp(state, enemyMasteryKey(enemy.id), (step / 1000) * ENEMY_MASTERY_XP_PER_SECOND, summary);
-      passTime(state, hero, step, summary);
+      if (fighting && enemy) {
+        addMasteryXp(state, enemyMasteryKey(enemy.id), (step / 1000) * ENEMY_MASTERY_XP_PER_SECOND, b.summary);
+      }
+      passTime(b, hero, step);
+      hooks.timePassed?.(step);
+      tickBuffs(state, step);
     }
 
-    // The next enemy arrives.
+    // The timer between fights runs out: the next enemy arrives, or (exploring) the next encounter.
     if (!fighting && c.respawnMs <= EPSILON) {
       c.respawnMs = 0;
-      c.enemyHp = enemy.maxHp;
-      c.enemyTimerMs = 0;
+      hooks.timerDone();
+      if (!hooks.active()) return;
     }
 
     // Your action finishes (before the enemy's attack, if both land together).
     if (act && act.progressMs + EPSILON >= act.durationMs) {
-      if (finishHeroAction(state, hero, enemy, summary)) continue;
+      const target = c.respawnMs <= 0 && c.enemyId ? (ENEMIES[c.enemyId] ?? null) : null;
+      if (finishHeroAction(b, hero, target)) continue;
     }
 
     // The enemy attacks.
-    if (fighting && c.enemyTimerMs >= enemy.attackMs) {
+    if (fighting && enemy && c.enemyTimerMs >= enemy.attackMs) {
       c.enemyTimerMs = 0;
-      enemyAttack(state, hero, enemy, summary);
+      enemyAttack(b, hero, enemy);
     }
   }
+}
+
+/** Simulates `ms` of the Fight page's fight: the same enemy, again and again. */
+export function advanceCombat(state: GameState, ms: number, summary: Summary): void {
+  const c = state.combat;
+  if (!c) return;
+  runBattle(
+    {
+      state,
+      c,
+      summary,
+      lines: summary.combatLog,
+      hooks: {
+        timerDone() {
+          const enemy = ENEMIES[c.enemyId];
+          if (!enemy) return;
+          c.enemyHp = enemy.maxHp;
+          c.enemyTimerMs = 0;
+        },
+        killed() {
+          c.respawnMs = RESPAWN_MS;
+        },
+        stop(message) {
+          state.combat = null;
+          summary.stopped = message;
+        },
+        active: () => state.combat === c,
+        killRollsCoin: true,
+      },
+    },
+    ms,
+  );
 }

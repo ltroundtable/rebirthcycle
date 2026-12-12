@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.0 · 2026-12-12 · Milestones 1–5 are live (v0.8.1).
+**Status:** Draft v2.1 · 2026-12-12 · Milestones 1–6 are live (v0.9.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -29,6 +29,7 @@ Gather → Craft → Fight / Explore → (drops feed crafting) → … → beat 
 - Crafting turns them into gear, tools and food.
 - Gear and food let you fight stronger enemies and explore further.
 - Combat drops rare materials that only fighting provides, and the best gear needs them.
+- Exploring finds gathering spots and enemies, which unlocks them for idle play (see §8).
 
 ---
 
@@ -53,7 +54,7 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 | **Constitution (CON)** | Max HP, damage reduction, how much food heals |
 | **Intelligence (INT)** | Attack spell damage, max mana |
 | **Wisdom (WIS)** | Healing spell power, mana refill speed, magic resistance |
-| **Luck (LCK)** | Critical hit chance, item drops *(whether Luck affects exploration or other finds is still to be decided)* |
+| **Luck (LCK)** | Critical hit chance, item drops, and better treasure caches while exploring (+1% gem or treasure chance per Luck, decided 2026-12-12) |
 
 ### How attributes grow
 - **STR, DEX, CON, INT and WIS** each have their own level and XP bar. They are trained **only by doing things** (there are no free points to assign), and they level more slowly than skills.
@@ -79,7 +80,7 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 | Smithing | STR | INT |
 | Cooking | CON | DEX |
 | Enchanting | INT | WIS |
-| Exploring | WIS | DEX |
+| Exploring | Nothing directly: its encounters train attributes (gathering spots and fights as above; traps train DEX when dodged and CON when they hit) | |
 | Combat: damage dealt | The weapon's attribute(s) | |
 | Combat: damage taken | CON | |
 | Combat: dodges and critical hits | DEX | |
@@ -118,6 +119,7 @@ All skills level from **1 to 100**, and a new material tier unlocks every **20 l
 | 80 | 8s / 280 | Ironbark | Emberite | Ember Koi |
 
 - **Woodcutting** gives logs, **Mining** gives ore, and **Fishing** gives raw fish.
+- **Spots are found by exploring** (v0.9.0): each tree, rock and fishing spot must be found while exploring before it can be gathered idly (see §8). Tiers 4–5 (level 60 and 80) wait for later areas.
 - **Collectibles:** these have no use yet.
   - **Mining:** about 1 in 100 actions finds a **gem**: Quartz, Garnet, Topaz, Sapphire, or the rare Starstone.
   - **Fishing:** about 1 in 100 actions hooks **treasure**: Pearl, Sea Glass, Sealed Bottle, Barnacled Ring, or the rare Old Compass.
@@ -238,10 +240,11 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 
 **How a fight works:**
 - **Fight tab:** pick an area and an enemy, and the hero battles it automatically and repeatedly. A new enemy appears 3 seconds after each kill.
+- **Enemies are found by exploring** (v0.9.0): an enemy appears on the Fight tab once you've found it enough times while exploring its area. **Bosses are only ever fought while exploring** (see §8).
 - **One thing at a time:** fighting replaces any skill action, and starting a skill ends the fight.
 - **Food slot:** choose a cooked food, and the hero eats it automatically below a HP level you set (10–90%; default 40% for new games since v0.8.0). Eating is **instant** and doesn't use the action bar.
 - **One action bar** (v0.8.1): the hero does one thing at a time: a weapon attack or a spell cast (see §7). The enemy attacks on its own timer.
-- **Losing:** at 0 HP the hero **retreats to camp and loses nothing**.
+- **Losing:** at 0 HP the hero **retreats to camp and loses nothing**, and rests there until you choose another action.
 - **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, food and support spells heal (see §7).
 - **Offline:** fights run offline too. The summary shows kills, food eaten and drops.
 - **No Combat level:** fighting trains attributes directly, from what happens in the fight (see below).
@@ -303,9 +306,9 @@ Cooking mastery adds up to +20% on top.
 | Cinder Caves | Cobalt | Cave Bat (42), Rock Golem (50), Ember Imp (56) | Cinder Drake (65) |
 
 - **Magic resistance** (v0.8.0): every enemy has armor and magic resistance, so some are better fought with spells and some with weapons. Rock Golem: 40 armor, 5 magic resist. Fen Witch: 8 armor, 25 magic resist. Ember Imp: 15 armor, 35 magic resist.
-- **Attack types** (v0.8.1): each enemy's attack is **physical** (reduced by your armor) or **magic** (reduced by your magic resist). Both can be dodged. Every current enemy is physical; magic enemies come later.
-- **Bosses** unlock after you defeat **25** of that area's regular enemies.
-- **Moonsilver and Emberite areas** come later, with Exploration.
+- **Attack types** (v0.8.1): each enemy's attack is **physical** (reduced by your armor) or **magic** (reduced by your magic resist). Both can be dodged. The **Fen Witch** and **Ember Imp** attack with magic (v0.9.0); the rest are physical.
+- **Bosses** are only found while exploring, from Exploration 10, 30 and 50 (v0.9.0). The old rule (defeat 25 of the area's enemies) is gone.
+- **Moonsilver and Emberite areas** come later.
 
 ### Drops
 - **Every enemy:** materials from its tier (ore, logs, raw fish) and a small chance at a gem.
@@ -372,25 +375,51 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ---
 
 ## 8. Exploration
+*(Built in v0.9.0, Milestone 6. All numbers are first guesses.)*
 
-- **The action:** Exploring is an action like any other. Every few seconds the hero moves forward and an encounter happens.
-- **Fully automatic:** Encounters resolve on their own. There's no stance setting and nothing pauses for input, so exploring works offline too.
-- **Supplies:** HP carries over between encounters. The hero eats food or casts healing spells when HP gets low, and retreats to camp when out of both.
-- **Training:** Exploring trains WIS (main) and DEX (minor).
-- **Display:** A small pixel-art strip shows the hero walking through the area, with an event journal below it.
+- **What you explore:** the three Fight areas: Greenmeadow Road, Mirewood Marsh and Cinder Caves (decided 2026-12-12).
+- **The action:** exploring is an action like any other (one thing at a time). The hero walks for **5 seconds**, then something turns up. It runs offline too.
+- **Fully automatic:** encounters resolve on their own and nothing pauses for input.
+- **Supplies:** HP does **not** refill while exploring (mana does). Food, "Eat below", "Heal below" and the spell slots are the same as on the Fight page, and the hero can cast the support spell while walking.
+- **Falling:** at 0 HP the hero retreats to camp, loses nothing, and **rests at camp until you choose another action** (decided 2026-12-12). HP refills while resting.
+- **Display:** a pixel-art strip shows the hero walking past the area's scenery, with whatever turned up ahead. Below it are the hero's bars, the area's finds, and a journal of the last 30 events.
 
-### Area 1: Emberwood (placeholder name)
-| Encounter | Examples | Result |
+### Exploration skill and area mastery (decided 2026-12-12)
+- **Exploration** is a skill (level 1–100, resets on rebirth). It earns XP for every second spent exploring: **3/s** in Greenmeadow Road, **6/s** in Mirewood Marsh and **12/s** in Cinder Caves.
+- **Walking trains nothing else:** skill and attribute XP come from the encounters.
+- **New areas:** Mirewood Marsh opens at **Exploration 20** and Cinder Caves at **40**. Levels 60 and 80 are kept for the later Moonsilver and Emberite areas.
+- **Bosses** start to appear 10 levels after their area opens: Bandit Captain at **10**, The Mire King at **30** and Cinder Drake at **50**. Once they appear, about **1 in 10** enemy encounters is the boss.
+- **Area mastery** (0–100 per area, never resets): 1 mastery XP per second spent there, on the usual curve. Each level makes walking **0.25% faster** (25% at 100).
+
+### Finds unlock idle play (decided 2026-12-12)
+- Every gathering spot and regular enemy must be **found while exploring** before it can be done idly on the Skills or Fight pages.
+- **How many finds:** 10 for tier 1, +5 per tier after that:
+  - **10** in Greenmeadow Road (Pine, Copper, Shiner and its three enemies).
+  - **15** in Mirewood Marsh (Birch, Iron, Trout and its three enemies).
+  - **20** in Cinder Caves (Oak, Cobalt, Pike and its three enemies).
+- A find counts the moment the encounter appears, win or lose.
+- Skill levels still apply: idle Birch needs 15 finds **and** Woodcutting 20. A spot you're too low for still counts as a find, but the hero can't work it.
+- **Bosses are only found while exploring.** They aren't on the Fight page.
+- **Gathering tiers 4–5** (Ashwood, Moonsilver, Glass Eel, Ironbark, Emberite, Ember Koi) wait for later areas.
+- **Finds reset** when you're reborn, along with the Exploration level.
+
+### Encounters
+| Encounter | Chance | What happens |
 |---|---|---|
-| **Gathering spots** | Fallen oak, exposed ore vein, hidden pond | Materials and XP for the matching skill. Some rich spots only appear while exploring. |
-| **Enemies** | Forest wolves, bandits, a corrupted treant | Uses the combat system and gives normal drops |
-| **Random events** | Treasure cache, wayside shrine (temporary XP boost), trap (lose HP), wandering trader, a glint in the grass (small chance of a Lucky Coin) | Variety and surprises |
-| **Landmarks** | Old watchtower, hidden grove, the boss's lair | Raise the area's discovery %. At **100%**, the **Emberwood boss** unlocks. |
+| Enemy | 40% | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
+| Gathering spot | 35% | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
+| Treasure cache | 12% | Two handfuls (1–3 each) of the area's materials, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
+| Trap | 12% | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
+| Wayside shrine | 1% | +25% skill and attribute XP for 10 minutes. A new shrine restarts the timer. |
 
-- **Discoveries reset** when you're reborn: you re-explore the map each life.
-- **Your past life's grave:** an event that only appears after your first rebirth and returns a small part of what your previous life left behind.
-- **Balance:** Gathering or fighting directly is faster for training one specific skill. Exploring is the only source of exploration-only finds, events, landmarks and the boss.
-- **Lucky Coins:** Exploring has a higher chance of finding them than other actions.
+- **Lucky Coins:** every encounter rolls **2×** the usual coin chance. The kill or gather itself doesn't roll again.
+- **Luck** improves treasure caches (above). It never changes Lucky Coin odds.
+
+### Ideas for later (not built)
+- **Landmarks** that raise an area's discovery (cut from Milestone 6, decided 2026-12-12).
+- **Wandering trader:** waits for gold and a shop.
+- **Your past life's grave:** an event that only appears after your first rebirth (Milestone 7).
+- More exploration areas, with their own bosses.
 
 ---
 
@@ -401,7 +430,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Spending coins lowers your Luck.** At every rebirth you choose between spending coins on permanent upgrades and holding them to keep your Luck high.
 - **Coins survive rebirth.**
 - **Luck does not raise the chance of finding coins**, which keeps it from snowballing.
-- **Drops are pure chance:** every action has a **1 in 5,000** chance to drop a coin. That's about one every 4–6 hours of gathering. Exploring will have a higher chance. There's no bad-luck protection.
+- **Drops are pure chance:** every action has a **1 in 5,000** chance to drop a coin. That's about one every 4–6 hours of gathering. **Exploring:** every encounter rolls twice the usual chance (v0.9.0). There's no bad-luck protection.
 - **Luck mastery** *(added in v0.5.0)*:
   - **Equals the total Lucky Coins ever found on this save.** It has no cap, never goes down when you spend coins, and survives rebirth.
   - **Bonus:** each coin found makes coins **0.001% more likely**, as a relative increase. 10,000 coins found means 10% better odds.
@@ -415,7 +444,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 ## 10. Rebirth
 
-- **Unlocks** the first time you beat the **Emberwood boss**. After that, it's always available and always **your choice**. There's no timer and no aging.
+- **Unlocks** the first time you beat the **Cinder Drake** in Cinder Caves (decided 2026-12-12). After that, it's always available and always **your choice**. There's no timer and no aging.
 - **Time to first rebirth** is however long it takes to beat the first boss. We'll tune this through playtesting.
 
 | You lose | You keep |
@@ -423,7 +452,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Skill levels | Lucky Coins (and the Luck they give) |
 | Attribute levels (STR, DEX, CON, INT, WIS) | Everything bought in the rebirth shop |
 | Items and gold | Achievements |
-| Map discoveries | **Mastery**: every action's, every attribute's, and Luck mastery |
+| Exploration level and finds | **Mastery**: every action's, every attribute's, every area's, and Luck mastery |
 
 ### Rebirth shop
 - **Open only during rebirth.** Saving coins up and cashing them in is the reason to be reborn.
@@ -445,7 +474,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Examples:**
   - Reach level 25 in any skill.
   - Forge your first Masterwork.
-  - Discover every landmark in Emberwood.
+  - Unlock every spot and enemy in an area.
   - Be reborn for the first time.
 
 ---
@@ -461,9 +490,10 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 - **Web game:** TypeScript + Vite. Menus are HTML/CSS, which keeps text crisp on a phone, and pixel sprites provide the art.
 - **Layout:** built for phones first.
-  - **Phones:** the bottom bar is **Skills · Fight · Bank · Hero · Settings**. The Skills page lists every skill.
+  - **Phones:** the bottom bar is **Skills · Fight · Explore · Bank · Hero · Settings** (Explore added in v0.9.0). The Skills page lists every skill.
   - **Computers:** a sidebar lists every skill directly.
-  - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button.
+  - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button. Fight and Explore get the dot while fighting or exploring.
+  - **Resting:** after a fall, the top strip shows "Resting at camp" with the hero's HP until you pick something to do.
 - **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons and the Lucky Coin window always show. A Gold switch comes with gold and the shop.
 - **Pop-ups update in place (v0.7.2):** a pop-up for the same thing (the same item, skill, attribute, mastery or message) updates while it is still showing instead of stacking, restarts its timer and gives a small bump. Item pop-ups add up while showing ("+3 Pine Log") and start over once they disappear. At most 4 show at once.
 - **Pop-up timer (v0.7.2):** a "Pop-ups last" slider in Settings, 1–10 seconds in half-second steps (default 3.5), for every pop-up including warnings. Saved per device.
@@ -483,8 +513,8 @@ You approve each milestone's plan before it's built, and get a playable test bui
 3. ✅ **Crafting:** Smithing, Cooking, equipment, item quality (mastery-driven), burnt food
 4. ✅ **Combat:** the Fight tab, combat areas, enemies, food, drops, combat stats from attributes
 5. ✅ **Magic:** attack spells (INT), healing spells (WIS), mana, magic resistance, spell mastery, Enchanting
-6. **Exploration:** Emberwood, encounters, landmarks, the boss
-7. **Rebirth:** the rebirth shop, achievements, the past-life grave event
+6. ✅ **Exploration:** exploring the three areas, finds that unlock idle spots and enemies, events, bosses only in exploring, the Exploration skill and area mastery
+7. **Rebirth:** unlocked by the first Cinder Drake win; the rebirth shop, achievements, the past-life grave event
 8. **Polish:** balance, sound, visual polish
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses.
@@ -500,4 +530,5 @@ These don't block early milestones and will be proposed when we reach them:
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds.
 - **The full rebirth shop list** and prices.
 - **Gem enchantments:** what gems can add to gear (Enchanting, later).
-- **World name, story** and the real name for Emberwood.
+- **World name and story.**
+- **Landmarks** in exploring (see §8).

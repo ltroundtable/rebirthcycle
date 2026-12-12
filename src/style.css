@@ -1815,3 +1815,284 @@ textarea.code[hidden] {
 .card-meta.magic-attack {
   color: #b98cff;
 }
+
+/* ---------- Exploring (v0.9.0) ---------- */
+
+.current-action.resting {
+  cursor: default;
+}
+
+.current-action.resting .ca-stop {
+  display: none;
+}
+
+.current-action.resting .bar-fill {
+  background: var(--good);
+}
+
+/* The Exploration level shows in the computer sidebar only (the phone bar has no room). */
+.nav-btn .badge.explore-badge {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .nav-btn .badge.explore-badge {
+    display: block;
+  }
+}
+
+.enemy-card.explore-only {
+  cursor: default;
+}
+
+.tier-tab .sprite {
+  align-self: center;
+}
+
+.explore-trip[hidden] {
+  display: none;
+}
+
+/* The pixel-art strip: sky, ground and a path, with scenery scrolling past while the hero walks. */
+.explore-scene {
+  position: relative;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: linear-gradient(#8cc8ec 0 58%, #6aa84f 58% 82%, #c9a66b 82%);
+}
+
+.explore-scene.scene-mirewood {
+  background: linear-gradient(#a7b6ad 0 58%, #556f4f 58% 82%, #7a6a4a 82%);
+}
+
+.explore-scene.scene-cinder {
+  background: linear-gradient(#231b22 0 58%, #3f3134 58% 82%, #5a4038 82%);
+}
+
+.scene-layer {
+  position: absolute;
+  left: 0;
+  bottom: 22px;
+  display: flex;
+  animation: scene-scroll 14s linear infinite;
+  animation-play-state: paused;
+}
+
+.explore-scene.walking .scene-layer {
+  animation-play-state: running;
+}
+
+.scene-cell {
+  flex: none;
+  width: 96px;
+  display: flex;
+  justify-content: center;
+  opacity: 0.9;
+}
+
+@keyframes scene-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.scene-hero,
+.scene-encounter {
+  position: absolute;
+  bottom: 8px;
+  width: 48px;
+  height: 48px;
+}
+
+.scene-hero {
+  left: 16%;
+}
+
+.scene-hero .sprite {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-hero .frame-b {
+  opacity: 0;
+}
+
+/* Two walking frames take turns while the hero walks. */
+.explore-scene.walking .scene-hero .frame-a {
+  animation: hero-step 0.5s steps(1) infinite;
+}
+
+.explore-scene.walking .scene-hero .frame-b {
+  animation: hero-step 0.5s steps(1) infinite;
+  animation-delay: -0.25s;
+}
+
+@keyframes hero-step {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.scene-encounter {
+  right: 18%;
+}
+
+.scene-encounter.shown .sprite {
+  animation: encounter-pop 0.25s ease-out;
+}
+
+@keyframes encounter-pop {
+  from {
+    transform: translateY(8px) scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-layer,
+  .explore-scene.walking .scene-hero .frame-a,
+  .explore-scene.walking .scene-hero .frame-b,
+  .scene-encounter.shown .sprite {
+    animation: none;
+  }
+
+  .explore-scene.walking .scene-hero .frame-a {
+    opacity: 1;
+  }
+
+  .explore-scene.walking .scene-hero .frame-b {
+    opacity: 0;
+  }
+}
+
+.explore-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.shrine-line {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+.shrine-line[hidden] {
+  display: none;
+}
+
+.explore-fight-log {
+  min-height: 0;
+}
+
+.explore-fight-log:empty {
+  display: none;
+}
+
+.area-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+  margin-bottom: 14px;
+}
+
+.area-mastery {
+  max-width: 420px;
+}
+
+.explore-go {
+  align-self: flex-start;
+  min-width: 220px;
+}
+
+.explore-go[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.find-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.find-row.unlocked {
+  border-color: color-mix(in srgb, var(--good) 55%, var(--border));
+}
+
+.find-row.boss {
+  border-style: double;
+  border-width: 3px;
+}
+
+.find-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.find-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.find-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.find-count {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.find-row.unlocked .find-count {
+  color: var(--good);
+}
+
+.find-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.explore-journal {
+  max-width: 720px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.explore-journal li:last-child {
+  color: var(--muted);
+}
+
+.explore-journal li:first-child {
+  color: var(--text);
+}

@@ -23,9 +23,3 @@ export const ATTRIBUTES: AttributeDef[] = [
 ];
 
 export const TRAINED_ATTRIBUTE_IDS: TrainedAttributeId[] = ['str', 'dex', 'con', 'int', 'wis'];
-
-/** Training sources that don't exist yet, shown on the Hero screen. */
-export const FUTURE_TRAINING: Partial<Record<TrainedAttributeId, string>> = {
-  dex: 'Exploring',
-  wis: 'Exploring',
-};

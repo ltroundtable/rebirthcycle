@@ -1,12 +1,15 @@
 import { describeAction, type ActionInfo } from './actions';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
-import { bossUnlocked, manaRegen, maxHp, maxMana, spellUnlocked } from './combat';
+import { manaRegen, maxHp, maxMana, newBattle, spellUnlocked } from './combat';
 import { ATTRIBUTES } from './data/attributes';
-import { BOSS_UNLOCK_KILLS, ENEMIES, REGEN_PER_SECOND } from './data/combat';
+import { ENEMIES, REGEN_PER_SECOND } from './data/combat';
+import { areaForFind, enemyFindKey, exploreArea } from './data/exploration';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import type { GearSlot } from './data/items';
 import { advance } from './engine';
+import { areaUnlocked, newTrip } from './explore';
+import { foundCount, isFound } from './finds';
 import { itemView } from './itemInfo';
 import { decodeSave, encodeSave, loadFromStorage, writeToStorage } from './save';
 import { newGame, type ActiveAction, type GameState } from './state';
@@ -64,8 +67,9 @@ export class Game {
     }
     const label = this.activityLabel();
     const simulated = Math.min(elapsed, OFFLINE_CAP_MS);
-    // Out of combat, HP slowly refills, and so does mana (in combat the fight refills mana itself).
-    if (!s.combat) {
+    // Resting (not fighting or exploring), HP slowly refills, and so does mana. Fights and exploring
+    // refill mana themselves, and HP doesn't refill on its own while exploring.
+    if (!s.combat && !s.explore) {
       s.hero.hp = Math.min(maxHp(s), s.hero.hp + maxHp(s) * REGEN_PER_SECOND * (simulated / 1000));
       s.hero.mana = Math.min(maxMana(s), s.hero.mana + manaRegen(s) * (simulated / 1000));
     }
@@ -81,6 +85,10 @@ export class Game {
 
   /** What the hero is doing, e.g. "Chopping Pine" or "Fighting Field Rat", or null when idle. */
   activityLabel(): string | null {
+    if (this.state.explore) {
+      const area = exploreArea(this.state.explore.areaId);
+      return area ? `Exploring ${area.name}` : null;
+    }
     if (this.state.combat) {
       const enemy = ENEMIES[this.state.combat.enemyId];
       return enemy ? `Fighting ${enemy.name}` : null;
@@ -92,25 +100,48 @@ export class Game {
   startFight(enemyId: string): string | null {
     const enemy = ENEMIES[enemyId];
     if (!enemy) return "That enemy doesn't exist.";
-    if (enemy.boss && !bossUnlocked(this.state, enemyId)) {
-      return `Defeat ${BOSS_UNLOCK_KILLS} enemies in this area to challenge the ${enemy.name}.`;
+    if (enemy.boss) return `${enemy.name} is only found while exploring.`;
+    const key = enemyFindKey(enemyId);
+    if (!isFound(this.state, key)) {
+      const area = areaForFind(key);
+      return area
+        ? `Find the ${enemy.name} while exploring ${area.name} to fight it here (${foundCount(this.state, key)}/${area.findsNeeded}).`
+        : `The ${enemy.name} can't be found yet.`;
     }
     this.state.action = null;
-    this.state.combat = {
-      enemyId,
-      enemyHp: enemy.maxHp,
-      heroAction: null,
-      enemyTimerMs: 0,
-      respawnMs: 0,
-      cooldowns: {},
-      healOverTime: null,
-    };
+    this.state.explore = null;
+    this.state.combat = newBattle(enemyId, enemy.maxHp, 0);
     this.save();
     return null;
   }
 
   retreat(): void {
     this.state.combat = null;
+    this.save();
+  }
+
+  /** Starts (or switches to) exploring an area. Returns an error message, or null on success. */
+  startExplore(areaId: string): string | null {
+    const area = exploreArea(areaId);
+    if (!area) return "That area doesn't exist.";
+    if (!areaUnlocked(this.state, area)) return `Reach Exploration level ${area.unlockLevel} to explore ${area.name}.`;
+    this.state.action = null;
+    this.state.combat = null;
+    this.state.explore = newTrip(this.state, area);
+    this.save();
+    return null;
+  }
+
+  stopExplore(): void {
+    this.state.explore = null;
+    this.save();
+  }
+
+  /** Stops whatever the hero is doing. */
+  stopAll(): void {
+    this.state.action = null;
+    this.state.combat = null;
+    this.state.explore = null;
     this.save();
   }
 
@@ -172,6 +203,7 @@ export class Game {
     if (!info) return "That can't be done.";
     if (info.blockedReason) return info.blockedReason;
     this.state.combat = null; // one thing at a time
+    this.state.explore = null;
     this.state.action = action;
     this.save();
     return null;

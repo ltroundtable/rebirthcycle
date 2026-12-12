@@ -1,12 +1,23 @@
 import { describeMasteryKey } from './actions';
 import { maxHp, maxMana } from './combat';
 import { ENEMIES } from './data/combat';
+import { enemyFindKey, exploreArea, isFindKey, SHRINE_MS, WALK_MS } from './data/exploration';
+import { findNode } from './data/gathering';
+import { isFound } from './finds';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
-import { SKILL_IDS, type SkillId } from './data/skills';
+import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
-import { GEAR_SLOTS, newGame, SAVE_VERSION, type CombatState, type GameState, type HeroAction } from './state';
+import {
+  GEAR_SLOTS,
+  newGame,
+  SAVE_VERSION,
+  type CombatState,
+  type ExploreState,
+  type GameState,
+  type HeroAction,
+} from './state';
 import { xpForLevel } from './xp';
 
 const STORAGE_KEY = 'rebirthcycle.save';
@@ -141,6 +152,60 @@ function sanitizeCooldowns(v: unknown): Record<string, number> {
   return out;
 }
 
+/**
+ * A fight's state (Fight page, or an exploring trip's action bar). While exploring there may be no
+ * enemy yet (`enemyId` empty). Returns null if it isn't valid.
+ */
+function sanitizeBattle(v: Record<string, unknown>, version: number, exploring: boolean): CombatState | null {
+  const enemyId = typeof v.enemyId === 'string' ? v.enemyId : '';
+  const enemy = ENEMIES[enemyId];
+  if (!enemy && !exploring) return null;
+  const fight: CombatState = {
+    enemyId: enemy ? enemyId : '',
+    enemyHp: enemy ? Math.min(enemy.maxHp, nonNegative(v.enemyHp, enemy.maxHp)) : 0,
+    // Saves before v9 had separate weapon and spell timers: the fight just starts a fresh action bar.
+    heroAction: version >= 9 ? sanitizeHeroAction(v.heroAction) : null,
+    enemyTimerMs: enemy ? Math.min(enemy.attackMs, nonNegative(v.enemyTimerMs)) : 0,
+    respawnMs: Math.min(MAX_ACTION_MS, nonNegative(v.respawnMs)),
+    cooldowns: version >= 9 ? sanitizeCooldowns(v.cooldowns) : {},
+    healOverTime: null,
+  };
+  const hot = v.healOverTime;
+  if (isObject(hot) && nonNegative(hot.perMs) > 0 && nonNegative(hot.msLeft) > 0) {
+    fight.healOverTime = { perMs: nonNegative(hot.perMs), msLeft: Math.min(MAX_ACTION_MS, nonNegative(hot.msLeft)) };
+  }
+  return fight;
+}
+
+/** An exploring trip (save v10+), or null if it isn't valid. */
+function sanitizeExplore(v: unknown, version: number): ExploreState | null {
+  if (version < 10 || !isObject(v) || typeof v.areaId !== 'string' || !exploreArea(v.areaId)) return null;
+  if (!isObject(v.battle)) return null;
+  const battle = sanitizeBattle(v.battle, version, true);
+  if (!battle) return null;
+
+  let phase: ExploreState['phase'] = v.phase === 'gather' || v.phase === 'fight' ? v.phase : 'walk';
+  let spot: ExploreState['spot'] = null;
+  const rawSpot = v.spot;
+  if (
+    phase === 'gather' &&
+    isObject(rawSpot) &&
+    typeof rawSpot.skill === 'string' &&
+    (GATHERING_SKILL_IDS as string[]).includes(rawSpot.skill) &&
+    typeof rawSpot.nodeId === 'string' &&
+    findNode(rawSpot.skill as GatheringSkillId, rawSpot.nodeId)
+  ) {
+    spot = { skill: rawSpot.skill as GatheringSkillId, nodeId: rawSpot.nodeId, rich: rawSpot.rich === true };
+  } else if (phase === 'gather') {
+    phase = 'walk';
+  }
+  if (phase === 'fight' && !battle.enemyId) phase = 'walk';
+  if (phase === 'fight') battle.respawnMs = 0;
+  else if (battle.respawnMs <= 0) battle.respawnMs = WALK_MS;
+  const phaseMs = phase === 'fight' ? 0 : Math.max(battle.respawnMs, Math.min(MAX_ACTION_MS, nonNegative(v.phaseMs)));
+  return { areaId: v.areaId, phase, phaseMs, spot, battle };
+}
+
 /** Builds a clean GameState from untrusted data, dropping anything unknown or invalid. */
 function sanitize(raw: unknown, now: number): GameState {
   if (!isObject(raw)) throw new Error('That save data is not valid.');
@@ -196,11 +261,20 @@ function sanitize(raw: unknown, now: number): GameState {
     if (typeof key === 'string' && itemView(key)?.def.gear?.slot === slot) state.equipment[slot] = key;
   }
 
+  // ---- Exploring (added in save v10): finds and the shrine's bonus ----
+  const found = version >= 10 && isObject(raw.found) ? raw.found : {};
+  for (const [key, value] of Object.entries(found)) {
+    const n = Math.floor(nonNegative(value));
+    if (n > 0 && isFindKey(key)) state.found[key] = n;
+  }
+  const buffs = isObject(raw.buffs) ? raw.buffs : {};
+  state.buffs.shrineMs = Math.min(SHRINE_MS, nonNegative(buffs.shrineMs));
+
   const action = raw.action;
   if (
     isObject(action) &&
     typeof action.skill === 'string' &&
-    (SKILL_IDS as string[]).includes(action.skill) &&
+    (ACTION_SKILL_IDS as string[]).includes(action.skill) &&
     typeof action.target === 'string'
   ) {
     state.action = { skill: action.skill as SkillId, target: action.target, progressMs: nonNegative(action.progressMs) };
@@ -242,25 +316,20 @@ function sanitize(raw: unknown, now: number): GameState {
     state.combatSettings.healBelow = Math.max(0.1, Math.min(0.9, healBelow));
   }
 
-  const combat = raw.combat;
-  if (isObject(combat) && typeof combat.enemyId === 'string' && ENEMIES[combat.enemyId]) {
-    const enemy = ENEMIES[combat.enemyId];
-    const fight: CombatState = {
-      enemyId: combat.enemyId,
-      enemyHp: Math.min(enemy.maxHp, nonNegative(combat.enemyHp, enemy.maxHp)),
-      // Saves before v9 had separate weapon and spell timers: the fight just starts a fresh action bar.
-      heroAction: version >= 9 ? sanitizeHeroAction(combat.heroAction) : null,
-      enemyTimerMs: nonNegative(combat.enemyTimerMs),
-      respawnMs: nonNegative(combat.respawnMs),
-      cooldowns: version >= 9 ? sanitizeCooldowns(combat.cooldowns) : {},
-      healOverTime: null,
-    };
-    const hot = combat.healOverTime;
-    if (isObject(hot) && nonNegative(hot.perMs) > 0 && nonNegative(hot.msLeft) > 0) {
-      fight.healOverTime = { perMs: nonNegative(hot.perMs), msLeft: nonNegative(hot.msLeft) };
-    }
-    state.combat = fight;
+  // A Fight page fight needs an enemy found while exploring (save v10), and bosses are only
+  // fought while exploring, so older saves' fights end here.
+  const combat = isObject(raw.combat) ? sanitizeBattle(raw.combat, version, false) : null;
+  const enemy = combat ? ENEMIES[combat.enemyId] : undefined;
+  if (combat && enemy && !enemy.boss && isFound(state, enemyFindKey(enemy.id))) {
+    state.combat = combat;
     state.action = null; // one thing at a time
+  }
+
+  const explore = sanitizeExplore(raw.explore, version);
+  if (explore) {
+    state.explore = explore;
+    state.action = null;
+    state.combat = null;
   }
 
   const hero = isObject(raw.hero) ? raw.hero : {};

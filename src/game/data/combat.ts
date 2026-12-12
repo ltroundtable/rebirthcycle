@@ -12,7 +12,7 @@ export interface DropDef {
 
 /**
  * How an enemy attacks. Physical attacks are reduced by the hero's armor; magic attacks by the
- * hero's magic resistance. Both can be dodged.
+ * hero's magic resistance. Both can be dodged. The Fen Witch and Ember Imp attack with magic (v0.9.0).
  */
 export type AttackType = 'physical' | 'magic';
 
@@ -80,7 +80,7 @@ const ENEMY_LIST: EnemyDef[] = [
     drops: [drop('raw_trout', 0.4, 2, 4), drop('iron_ore', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'fen_witch', name: 'Fen Witch', areaId: 'mirewood', level: 34, maxHp: 320, damage: 24, attackMs: 2200, armor: 8, magicResist: 25, attackType: 'physical',
+    id: 'fen_witch', name: 'Fen Witch', areaId: 'mirewood', level: 34, maxHp: 320, damage: 24, attackMs: 2200, armor: 8, magicResist: 25, attackType: 'magic',
     sprite: 'enemy_fen_witch', boss: false, description: 'Brews things in the mist that should stay in the mist.',
     drops: [drop('iron_ore', 0.5, 2, 4), drop('birch_log', 0.4, 2, 4), drop('gem', 0.04)],
   },
@@ -102,7 +102,7 @@ const ENEMY_LIST: EnemyDef[] = [
     drops: [drop('cobalt_ore', 0.6, 2, 5), drop('gem', 0.06)],
   },
   {
-    id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder', level: 56, maxHp: 650, damage: 45, attackMs: 2000, armor: 15, magicResist: 35, attackType: 'physical',
+    id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder', level: 56, maxHp: 650, damage: 45, attackMs: 2000, armor: 15, magicResist: 35, attackType: 'magic',
     sprite: 'enemy_ember_imp', boss: false, description: 'Giggles. Sets things on fire. Giggles more.',
     drops: [drop('cobalt_ore', 0.4, 2, 4), drop('oak_log', 0.4, 2, 4), drop('raw_pike', 0.3, 1, 3), drop('gem', 0.05)],
   },
@@ -121,8 +121,6 @@ export const AREAS: AreaDef[] = [
   { id: 'cinder', name: 'Cinder Caves', gearHint: 'Cobalt', enemyIds: ['cave_bat', 'rock_golem', 'ember_imp'], bossId: 'cinder_drake' },
 ];
 
-/** Kills of an area's regular enemies needed before its boss can be fought. */
-export const BOSS_UNLOCK_KILLS = 25;
 /** Pause after a kill before the next enemy shows up. */
 export const RESPAWN_MS = 3000;
 

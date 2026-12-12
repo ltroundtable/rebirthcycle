@@ -2,16 +2,18 @@ import type { SpriteId } from '../art/spriteData';
 import type { TrainedAttributeId } from './data/attributes';
 import { ENEMIES } from './data/combat';
 import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe } from './data/crafting';
-import { findNode, GATHERING, LUCKY_COIN_CHANCE, type RareFindTable } from './data/gathering';
+import { areaForFind, exploreArea, gatherFindKey } from './data/exploration';
+import { findNode, GATHERING, LUCKY_COIN_CHANCE, type GatherNode, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID } from './data/spells';
+import { foundCount, isFound } from './finds';
 import {
+  ACTION_SKILL_IDS,
+  isCraftingSkill,
   isGatheringSkill,
-  SKILL_IDS,
   SKILLS,
   type CraftingSkillId,
   type GatheringSkillId,
-  type SkillId,
 } from './data/skills';
 import { LUCK_MASTERY_BONUS_PER_COIN, masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { itemKey, rollQuality } from './quality';
@@ -63,42 +65,85 @@ function finishAction(
   key: string,
   baseSeconds: number,
   trains: { main: TrainedAttributeId; minor: TrainedAttributeId },
+  options: { attributeMultiplier?: number; rollCoin?: boolean } = {},
 ): void {
+  const m = options.attributeMultiplier ?? 1;
   addMasteryXp(st, key, baseSeconds, summary);
-  addAttributeXp(st, trains.main, baseSeconds, summary);
-  addAttributeXp(st, trains.minor, baseSeconds * MINOR_ATTRIBUTE_SHARE, summary);
-  if (Math.random() < luckyCoinChance(st)) {
-    addItem(st, LUCKY_COIN_ID, 1, summary);
-    st.stats.luckyCoinsFound++;
-    summary.luckyCoins++;
+  addAttributeXp(st, trains.main, baseSeconds * m, summary);
+  addAttributeXp(st, trains.minor, baseSeconds * MINOR_ATTRIBUTE_SHARE * m, summary);
+  if (options.rollCoin !== false) rollLuckyCoin(st, summary);
+}
+
+/** Rolls for a Lucky Coin (`multiplier` × the usual chance). Returns true if one was found. */
+export function rollLuckyCoin(st: GameState, summary: Summary, multiplier = 1): boolean {
+  if (Math.random() >= luckyCoinChance(st) * multiplier) return false;
+  addItem(st, LUCKY_COIN_ID, 1, summary);
+  st.stats.luckyCoinsFound++;
+  summary.luckyCoins++;
+  return true;
+}
+
+/**
+ * One gathering action's rewards. While exploring, a rich spot multiplies the materials, skill XP
+ * and attribute XP (mastery stays normal), and the encounter rolls the Lucky Coin instead.
+ */
+export function gatherRewards(
+  st: GameState,
+  skillId: GatheringSkillId,
+  node: GatherNode,
+  summary: Summary,
+  options: { multiplier?: number; rollCoin?: boolean } = {},
+): void {
+  const def = GATHERING[skillId];
+  const m = options.multiplier ?? 1;
+  addItem(st, node.itemId, m, summary);
+  addXp(st, skillId, node.xp * m, summary);
+  if (def.rareFinds) {
+    const found = rollRareFind(def.rareFinds);
+    if (found) {
+      addItem(st, found, 1, summary);
+      summary.rareFinds.push(found);
+    }
   }
+  finishAction(st, summary, masteryKey(skillId, node.id), node.durationMs / 1000, def.trains, {
+    attributeMultiplier: m,
+    rollCoin: options.rollCoin,
+  });
+}
+
+/** Why a gathering spot can't be worked idly yet (not found enough, or level too low), or null. */
+export function gatherBlockedReason(state: GameState, skillId: GatheringSkillId, node: GatherNode): string | null {
+  const key = gatherFindKey(skillId, node.id);
+  if (!isFound(state, key)) {
+    const area = areaForFind(key);
+    return area
+      ? `Find ${node.name} while exploring ${area.name} to gather it here (${foundCount(state, key)}/${area.findsNeeded}).`
+      : `${node.name} is found in a later area.`;
+  }
+  const level = levelForXp(state.skills[skillId].xp);
+  if (level < node.level) return `You need ${SKILLS[skillId].name} level ${node.level} for ${node.name}.`;
+  return null;
+}
+
+/** One gathering action's time, after that spot's mastery speed-up. */
+export function gatherDurationMs(state: GameState, skillId: GatheringSkillId, node: GatherNode): number {
+  return node.durationMs * masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey(skillId, node.id)] ?? 0));
 }
 
 function describeGathering(state: GameState, skillId: GatheringSkillId, target: string): ActionInfo | null {
-  const def = GATHERING[skillId];
   const node = findNode(skillId, target);
   if (!node) return null;
   const skill = SKILLS[skillId];
   const key = masteryKey(skillId, node.id);
-  const level = levelForXp(state.skills[skillId].xp);
 
   return {
-    durationMs: node.durationMs * masterySpeedMultiplier(masteryLevel(state.mastery[key] ?? 0)),
+    durationMs: gatherDurationMs(state, skillId, node),
     label: `${skill.verb} ${node.name}`,
     sprite: node.sprite,
     masteryKey: key,
-    blockedReason: level < node.level ? `You need ${skill.name} level ${node.level} for ${node.name}.` : null,
+    blockedReason: gatherBlockedReason(state, skillId, node),
     complete(st, summary) {
-      addItem(st, node.itemId, 1, summary);
-      addXp(st, skillId, node.xp, summary);
-      if (def.rareFinds) {
-        const found = rollRareFind(def.rareFinds);
-        if (found) {
-          addItem(st, found, 1, summary);
-          summary.rareFinds.push(found);
-        }
-      }
-      finishAction(st, summary, key, node.durationMs / 1000, def.trains);
+      gatherRewards(st, skillId, node, summary);
     },
   };
 }
@@ -146,10 +191,9 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
 }
 
 export function describeAction(state: GameState, action: ActiveAction): ActionInfo | null {
-  if (!(SKILL_IDS as string[]).includes(action.skill)) return null;
-  return isGatheringSkill(action.skill)
-    ? describeGathering(state, action.skill, action.target)
-    : describeCrafting(state, action.skill, action.target);
+  if (isGatheringSkill(action.skill)) return describeGathering(state, action.skill, action.target);
+  if (isCraftingSkill(action.skill)) return describeCrafting(state, action.skill, action.target);
+  return null;
 }
 
 /** Display name and sprite for a mastery key, or null if the key is unknown. */
@@ -163,12 +207,17 @@ export function describeMasteryKey(key: string): { name: string; sprite: SpriteI
     const spell = SPELL_BY_ID[target];
     return spell ? { name: spell.name, sprite: spell.sprite } : null;
   }
-  if (!target || !(SKILL_IDS as string[]).includes(skill)) return null;
-  const id = skill as SkillId;
+  if (skill === 'exploration' && target) {
+    const area = exploreArea(target);
+    return area ? { name: area.name, sprite: area.art } : null;
+  }
+  if (!target || !(ACTION_SKILL_IDS as string[]).includes(skill)) return null;
+  const id = skill as GatheringSkillId | CraftingSkillId;
   if (isGatheringSkill(id)) {
     const node = findNode(id, target);
     return node ? { name: node.name, sprite: node.sprite } : null;
   }
+  if (!isCraftingSkill(id)) return null;
   const recipe = findRecipe(id, target);
   if (!recipe) return null;
   return { name: ITEMS[recipe.outputId]?.name ?? recipe.name, sprite: recipe.sprite };

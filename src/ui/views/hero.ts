@@ -2,12 +2,12 @@ import { sprite } from '../../art/sprites';
 import type { Summary } from '../../game/summary';
 import { luckyCoinChance } from '../../game/actions';
 import { attributeProgress, luck, MAX_ATTRIBUTE_LEVEL } from '../../game/attributes';
-import { ATTRIBUTES, FUTURE_TRAINING, type TrainedAttributeId } from '../../game/data/attributes';
+import { ATTRIBUTES, type TrainedAttributeId } from '../../game/data/attributes';
 import { CRAFTING } from '../../game/data/crafting';
 import { WEAPON_TYPES } from '../../game/data/equipment';
 import { GATHERING } from '../../game/data/gathering';
 import { LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
-import { isGatheringSkill, SKILL_IDS, SKILLS } from '../../game/data/skills';
+import { ACTION_SKILL_IDS, isGatheringSkill, SKILLS } from '../../game/data/skills';
 import { heroStats, type HeroStats } from '../../game/combat';
 import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
@@ -223,13 +223,16 @@ function combatTraining(id: TrainedAttributeId): string | null {
 
 function trainedBy(id: TrainedAttributeId): string {
   const sources: string[] = [];
-  for (const skill of SKILL_IDS) {
+  for (const skill of ACTION_SKILL_IDS) {
     const trains = isGatheringSkill(skill) ? GATHERING[skill].trains : CRAFTING[skill].trains;
     if (trains.main === id) sources.push(SKILLS[skill].name);
     else if (trains.minor === id) sources.push(`${SKILLS[skill].name} (a little)`);
   }
   const combat = combatTraining(id);
   if (combat) sources.push(combat);
+  // Exploring trains attributes through its encounters: spots and fights as above, plus traps.
+  if (id === 'dex') sources.push('Exploring: traps you dodge');
+  if (id === 'con') sources.push('Exploring: traps that catch you');
   return sources.length ? sources.join(' · ') : 'Nothing yet';
 }
 
@@ -302,7 +305,6 @@ export function heroView(ctx: AppContext): View {
       xpText,
       h('div', { class: 'attr-mastery' }, masteryText, masteryBar.el),
       h('p', { class: 'attr-line' }, h('strong', null, 'Trained by: '), trainedBy(id)),
-      FUTURE_TRAINING[id] ? h('p', { class: 'attr-line muted' }, `Later: ${FUTURE_TRAINING[id]}`) : null,
       h('p', { class: 'attr-line muted' }, `In combat: ${attr.combat}`),
     );
   });

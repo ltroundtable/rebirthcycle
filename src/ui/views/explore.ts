@@ -1,0 +1,431 @@
+import type { SpriteId } from '../../art/spriteData';
+import { sprite } from '../../art/sprites';
+import { heroStats } from '../../game/combat';
+import { ENEMIES, heroHitChance } from '../../game/data/combat';
+import {
+  enemyFindKey,
+  EXPLORE_AREAS,
+  exploreArea,
+  gatherFindKey,
+  SHRINE_XP_BONUS,
+  type ExploreAreaDef,
+} from '../../game/data/exploration';
+import { findNode } from '../../game/data/gathering';
+import { SKILLS } from '../../game/data/skills';
+import { SPELL_BY_ID } from '../../game/data/spells';
+import {
+  areaMasteryKey,
+  areaUnlocked,
+  bossAppears,
+  explorationLevel,
+  JOURNAL_LINES,
+  SPOT_WORDS,
+  walkMs,
+} from '../../game/explore';
+import { foundCount, isFound } from '../../game/finds';
+import { MAX_MASTERY, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
+import type { Summary } from '../../game/summary';
+import { levelForXp } from '../../game/xp';
+import { bar, h, setText } from '../dom';
+import { fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
+import type { AppContext, View } from '../types';
+import { skillHeader } from './skillHeader';
+import { suppliesRow } from './supplies';
+
+/** Remembers the open area while the page is rebuilt. */
+let selectedAreaId = EXPLORE_AREAS[0].id;
+/** The journal and the latest fight lines survive page rebuilds (and fill even while another page is open). */
+const journal: string[] = [];
+const fightLines: string[] = [];
+const FIGHT_LINES_SHOWN = 4;
+
+/** Keeps the exploring journal up to date. The app calls this for every summary, on any page. */
+export function recordExploreSummary(summary: Summary): void {
+  if (summary.exploreLog.length) {
+    journal.push(...summary.exploreLog);
+    while (journal.length > JOURNAL_LINES) journal.shift();
+  }
+  if (summary.exploreFightLog.length) {
+    fightLines.push(...summary.exploreFightLog);
+    while (fightLines.length > FIGHT_LINES_SHOWN) fightLines.shift();
+  }
+}
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
+
+/** Scenery strip: two identical halves so it can scroll forever. */
+function sceneryLayer(area: ExploreAreaDef): HTMLElement {
+  const cells: HTMLElement[] = [];
+  for (let half = 0; half < 2; half++) {
+    for (let i = 0; i < 8; i++) {
+      cells.push(h('div', { class: 'scene-cell' }, sprite(area.scenery[i % area.scenery.length], 48)));
+    }
+  }
+  return h('div', { class: 'scene-layer', 'aria-hidden': 'true' }, ...cells);
+}
+
+/** The Explore page: walk through an area, meet what turns up, and unlock spots and enemies for idle play. */
+export function exploreView(ctx: AppContext): View {
+  const { game } = ctx;
+  const header = skillHeader(game, 'exploration');
+
+  // ---------- The scene: the hero walking through the area ----------
+  const scene = h('div', { class: 'explore-scene' });
+  const heroEl = h(
+    'div',
+    { class: 'scene-hero', 'aria-hidden': 'true' },
+    sprite('hero_walk_a', 48, 'frame-a'),
+    sprite('hero_walk_b', 48, 'frame-b'),
+  );
+  const encounterEl = h('div', { class: 'scene-encounter', 'aria-hidden': 'true' });
+  let sceneAreaId = '';
+  function renderScene(area: ExploreAreaDef) {
+    if (sceneAreaId === area.id) return;
+    sceneAreaId = area.id;
+    scene.className = `explore-scene scene-${area.id}`;
+    scene.replaceChildren(sceneryLayer(area), heroEl, encounterEl);
+  }
+
+  // ---------- The trip: status, hero and what was met ----------
+  const status = h('p', { class: 'explore-status' });
+  const phaseBar = bar('action');
+  const heroHp = bar('hp');
+  const heroHpText = h('span', { class: 'hp-text' });
+  const heroMana = bar('mana');
+  const heroManaText = h('span', { class: 'hp-text' });
+  const heroAtk = bar('action', 'atk-bar');
+  const heroActionText = h('span', { class: 'hp-text action-text' });
+  const foeArt = h('div', { class: 'battle-art' });
+  const foeName = h('div', { class: 'battle-name' });
+  const foeHp = bar('enemy');
+  const foeHpText = h('span', { class: 'hp-text' });
+  const foeAtk = bar('action', 'atk-bar');
+  const shrineLine = h('p', { class: 'battle-stats shrine-line' });
+  const supplies = suppliesRow(game);
+  const fightLog = h('ul', { class: 'combat-log explore-fight-log', 'aria-live': 'off' });
+
+  const trip = h(
+    'div',
+    { class: 'battle explore-trip' },
+    scene,
+    status,
+    phaseBar.el,
+    h(
+      'div',
+      { class: 'battle-row' },
+      h(
+        'div',
+        { class: 'battle-side' },
+        h('div', { class: 'battle-name' }, 'Your hero'),
+        heroHp.el,
+        heroHpText,
+        heroMana.el,
+        heroManaText,
+        heroAtk.el,
+        heroActionText,
+      ),
+      h('div', { class: 'battle-vs' }, 'vs'),
+      h('div', { class: 'battle-side' }, foeArt, foeName, foeHp.el, foeHpText, foeAtk.el),
+    ),
+    shrineLine,
+    supplies.el,
+    fightLog,
+  );
+
+  function renderFightLog() {
+    fightLog.replaceChildren(...fightLines.map((line) => h('li', null, line)));
+  }
+
+  // ---------- Areas ----------
+  const tabs = h('div', { class: 'tier-tabs' });
+  const areaPanel = h('div', { class: 'area-panel' });
+  let areaUpdate: () => void = () => {};
+
+  function renderTabs() {
+    tabs.replaceChildren(
+      ...EXPLORE_AREAS.map((area) => {
+        const open = areaUnlocked(game.state, area);
+        return h(
+          'button',
+          {
+            type: 'button',
+            class: `tier-tab${area.id === selectedAreaId ? ' active' : ''}${open ? '' : ' locked'}`,
+            onClick: () => {
+              selectedAreaId = area.id;
+              renderTabs();
+              renderArea();
+            },
+          },
+          sprite(area.art, 18),
+          area.name,
+          h('span', { class: 'tier-tab-level' }, open ? `Tier ${area.tier}` : `Level ${area.unlockLevel}`),
+        );
+      }),
+    );
+  }
+
+  /** One row in the area's list of finds. */
+  function findRow(opts: { art: SpriteId; name: string; sub: string; key: string; boss: boolean }) {
+    const count = h('span', { class: 'find-count' });
+    const subEl = h('div', { class: 'find-sub' }, opts.sub);
+    const progress = bar('xp');
+    const row = h(
+      'div',
+      { class: `find-row${opts.boss ? ' boss' : ''}` },
+      sprite(opts.art, 32),
+      h(
+        'div',
+        { class: 'find-main' },
+        h('div', { class: 'find-top' }, h('span', { class: 'find-name' }, opts.name), count),
+        opts.boss ? null : progress.el,
+        subEl,
+      ),
+    );
+    return { row, count, subEl, progress };
+  }
+
+  function renderArea() {
+    const area = exploreArea(selectedAreaId) ?? EXPLORE_AREAS[0];
+    const open = areaUnlocked(game.state, area);
+    const masteryText = h('span', { class: 'card-mastery-text' });
+    const masteryBar = bar('mastery');
+    const info = h('p', { class: 'battle-stats' });
+    const goBtn = h('button', { type: 'button', class: 'btn primary explore-go' });
+    goBtn.addEventListener('click', () => {
+      if (game.state.explore?.areaId === area.id) {
+        game.stopExplore();
+        ctx.toast('Your hero headed back to camp.');
+        return;
+      }
+      const error = game.startExplore(area.id);
+      if (error) ctx.toast(error, 'warn');
+    });
+
+    const rows: { update: () => void; row: HTMLElement }[] = [];
+    for (const spot of area.spots) {
+      const node = findNode(spot.skill, spot.nodeId);
+      if (!node) continue;
+      const key = gatherFindKey(spot.skill, node.id);
+      const skill = SKILLS[spot.skill];
+      const r = findRow({ art: node.sprite, name: `${node.name} ${SPOT_WORDS[spot.skill].noun}`, sub: '', key, boss: false });
+      rows.push({
+        row: r.row,
+        update() {
+          const s = game.state;
+          const n = foundCount(s, key);
+          const unlocked = isFound(s, key);
+          const level = levelForXp(s.skills[spot.skill].xp);
+          setText(r.count, unlocked ? 'Unlocked' : `${n} / ${area.findsNeeded}`);
+          r.row.classList.toggle('unlocked', unlocked);
+          r.progress.set(n / area.findsNeeded);
+          setText(
+            r.subEl,
+            `${skill.name}${level < node.level ? ` · needs level ${node.level} to work it` : ''}${unlocked ? ` · on the ${skill.name} page` : ''}`,
+          );
+        },
+      });
+    }
+    for (const id of area.enemyIds) {
+      const enemy = ENEMIES[id];
+      if (!enemy) continue;
+      const key = enemyFindKey(id);
+      const r = findRow({ art: enemy.sprite, name: enemy.name, sub: '', key, boss: false });
+      rows.push({
+        row: r.row,
+        update() {
+          const s = game.state;
+          const n = foundCount(s, key);
+          const unlocked = isFound(s, key);
+          setText(r.count, unlocked ? 'Unlocked' : `${n} / ${area.findsNeeded}`);
+          r.row.classList.toggle('unlocked', unlocked);
+          r.progress.set(n / area.findsNeeded);
+          setText(
+            r.subEl,
+            `Level ${enemy.level}${enemy.attackType === 'magic' ? ' · magic attacks' : ''} · defeated ${fmt(s.stats.kills[id] ?? 0)}${unlocked ? ' · on the Fight page' : ''}`,
+          );
+        },
+      });
+    }
+    const boss = ENEMIES[area.bossId];
+    if (boss) {
+      const key = enemyFindKey(boss.id);
+      const r = findRow({ art: boss.sprite, name: `${boss.name} (Boss)`, sub: '', key, boss: true });
+      rows.push({
+        row: r.row,
+        update() {
+          const s = game.state;
+          const appears = bossAppears(s, area);
+          setText(r.count, appears ? `Met ${fmt(foundCount(s, key))}` : 'Not yet');
+          const coin = s.stats.bossCoinsClaimed.includes(boss.id) ? 'Lucky Coin claimed' : 'first win ever: a Lucky Coin';
+          setText(
+            r.subEl,
+            appears
+              ? `Level ${boss.level} · only found here · defeated ${fmt(s.stats.kills[boss.id] ?? 0)} · ${coin}`
+              : `Level ${boss.level} · starts to appear at Exploration ${area.bossLevel} · ${coin}`,
+          );
+        },
+      });
+    }
+
+    areaPanel.replaceChildren(
+      info,
+      h('div', { class: 'card-mastery area-mastery' }, masteryText, masteryBar.el),
+      goBtn,
+      h('h2', { class: 'section-title' }, `Found in ${area.name}`),
+      h(
+        'p',
+        { class: 'hint' },
+        `Find a spot or enemy ${area.findsNeeded} times to unlock it on the Skills or Fight page. The boss is only ever found here.`,
+      ),
+      h('div', { class: 'find-list' }, ...rows.map((r) => r.row)),
+    );
+
+    areaUpdate = () => {
+      const s = game.state;
+      const m = masteryProgress(s.mastery[areaMasteryKey(area.id)] ?? 0);
+      masteryBar.set(m.fraction);
+      setText(
+        masteryText,
+        `Area mastery ${m.level} / ${MAX_MASTERY} · walking ${pct(1 - masterySpeedMultiplier(m.level))} faster`,
+      );
+      setText(
+        info,
+        open
+          ? `${area.name}: ${ENEMIES[area.enemyIds[0]] ? `enemies level ${ENEMIES[area.enemyIds[0]].level}–${ENEMIES[area.enemyIds[area.enemyIds.length - 1]]?.level}` : ''} · ${area.xpPerSecond} Exploration XP per second · ${fmtSeconds(walkMs(s, area))} between encounters`
+          : `Reach Exploration level ${area.unlockLevel} to explore ${area.name}. You are level ${explorationLevel(s)}.`,
+      );
+      const here = s.explore?.areaId === area.id;
+      setText(goBtn, here ? 'Stop exploring' : open ? `Explore ${area.name}` : `Needs Exploration ${area.unlockLevel}`);
+      goBtn.classList.toggle('danger', here);
+      goBtn.classList.toggle('primary', !here);
+      goBtn.toggleAttribute('disabled', !open && !here);
+      for (const r of rows) r.update();
+    };
+    areaUpdate();
+  }
+
+  // ---------- Journal ----------
+  const journalEl = h('ul', { class: 'combat-log explore-journal', 'aria-live': 'off' });
+  function renderJournal() {
+    journalEl.replaceChildren(
+      ...(journal.length ? [...journal].reverse().map((line) => h('li', null, line)) : [h('li', null, 'Nothing yet. Pick an area and press Explore.')]),
+    );
+  }
+
+  // A short-lived picture over the path for instant events (cache, trap, shrine).
+  let flash: { sprite: SpriteId; until: number } | null = null;
+  let shownEncounter = '';
+
+  // ---------- Per-frame update ----------
+  function update(now: number) {
+    header.update();
+    const s = game.state;
+    const ex = s.explore;
+    const area = ex ? exploreArea(ex.areaId) : undefined;
+    trip.hidden = !ex;
+    if (ex && area) {
+      renderScene(area);
+      const c = ex.battle;
+      const hero = heroStats(s);
+      const enemy = ex.phase === 'fight' ? ENEMIES[c.enemyId] : undefined;
+      const node = ex.phase === 'gather' && ex.spot ? findNode(ex.spot.skill, ex.spot.nodeId) : undefined;
+      scene.classList.toggle('walking', ex.phase === 'walk');
+
+      // What's on the path ahead.
+      if (flash && now > flash.until) flash = null;
+      const art: SpriteId | null = enemy ? enemy.sprite : node ? node.sprite : flash ? flash.sprite : null;
+      const encounterKey = art ? `${ex.phase}:${art}` : '';
+      if (encounterKey !== shownEncounter) {
+        shownEncounter = encounterKey;
+        encounterEl.replaceChildren(art ? sprite(art, 48) : '');
+        encounterEl.classList.toggle('shown', !!art);
+      }
+
+      if (enemy) {
+        setText(status, `Fighting ${enemy.name} · your hit chance ${pct(heroHitChance(hero.dex, enemy.level))}`);
+        phaseBar.set(0);
+      } else if (node && ex.spot) {
+        const words = SPOT_WORDS[ex.spot.skill];
+        setText(
+          status,
+          `${SKILLS[ex.spot.skill].verb} ${ex.spot.rich ? 'a rich' : 'a'} ${node.name} ${words.noun}… ${fmtCountdown(c.respawnMs)}`,
+        );
+        phaseBar.set(ex.phaseMs > 0 ? 1 - c.respawnMs / ex.phaseMs : 0);
+      } else {
+        setText(status, `Walking through ${area.name}… ${fmtCountdown(c.respawnMs)}`);
+        phaseBar.set(ex.phaseMs > 0 ? 1 - c.respawnMs / ex.phaseMs : 0);
+      }
+
+      heroHp.set(s.hero.hp / hero.maxHp);
+      setText(heroHpText, `${r1(s.hero.hp)} / ${hero.maxHp} HP`);
+      heroMana.set(hero.maxMana ? s.hero.mana / hero.maxMana : 0);
+      setText(heroManaText, `${Math.floor(s.hero.mana)} / ${hero.maxMana} mana`);
+      const act = c.heroAction;
+      const casting = act?.kind === 'spell' ? SPELL_BY_ID[act.spellId ?? ''] : undefined;
+      heroAtk.set(act ? act.progressMs / act.durationMs : 0);
+      heroAtk.el.classList.toggle('spell-bar', !!casting);
+      setText(
+        heroActionText,
+        casting ? `Casting ${casting.name}` : act ? `Attacking with ${hero.weaponName}` : enemy ? 'Waiting' : ex.phase === 'gather' ? 'Gathering' : 'Walking',
+      );
+
+      const foeKey = enemy ? `e:${enemy.id}` : node ? `n:${node.id}` : 'walk';
+      if (foeArt.dataset.key !== foeKey) {
+        foeArt.dataset.key = foeKey;
+        foeArt.replaceChildren(enemy ? sprite(enemy.sprite, 48) : node ? sprite(node.sprite, 48) : sprite(area.art, 48));
+        setText(foeName, enemy ? enemy.name : node && ex.spot ? `${node.name} ${SPOT_WORDS[ex.spot.skill].noun}` : 'The road ahead');
+      }
+      if (enemy) {
+        foeHp.set(c.enemyHp / enemy.maxHp);
+        setText(foeHpText, `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP`);
+        foeAtk.set(c.enemyTimerMs / enemy.attackMs);
+      } else {
+        foeHp.set(0);
+        setText(foeHpText, node && ex.spot?.rich ? 'Rich spot: 3× materials and XP' : '');
+        foeAtk.set(0);
+      }
+    }
+
+    const shrine = s.buffs.shrineMs;
+    shrineLine.hidden = shrine <= 0;
+    if (shrine > 0) {
+      setText(shrineLine, `Shrine blessing: +${Math.round(SHRINE_XP_BONUS * 100)}% skill and attribute XP for ${fmtDuration(shrine)}`);
+    }
+    areaUpdate();
+  }
+
+  renderTabs();
+  renderArea();
+  renderFightLog();
+  renderJournal();
+  update(performance.now());
+
+  return {
+    el: h(
+      'section',
+      { class: 'page' },
+      header.el,
+      h(
+        'p',
+        { class: 'hint' },
+        'Your hero walks through an area and meets whatever turns up: enemies, gathering spots, treasure caches, traps and shrines. Find a spot or enemy enough times to unlock it on the Skills or Fight page. HP doesn\'t refill while exploring, so bring food and a healing spell.',
+      ),
+      trip,
+      tabs,
+      areaPanel,
+      h('h2', { class: 'section-title' }, 'Journal'),
+      journalEl,
+    ),
+    update,
+    onSummary(summary: Summary) {
+      if (summary.exploreFightLog.length) renderFightLog();
+      if (summary.exploreLog.length) renderJournal();
+      if (Object.keys(summary.consumed).length || Object.keys(summary.items).length) supplies.refresh();
+      const now = performance.now();
+      if (summary.shrines) flash = { sprite: 'event_shrine', until: now + 1500 };
+      else if (summary.trapsHit || summary.trapsDodged) flash = { sprite: 'event_trap', until: now + 1500 };
+      else if (summary.caches) flash = { sprite: 'event_cache', until: now + 1500 };
+    },
+  };
+}

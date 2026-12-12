@@ -4,11 +4,22 @@ import { describeMasteryKey } from '../game/actions';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
 import { maxHp } from '../game/combat';
+import { EXPLORE_AREAS, exploreArea, gatherFindKey } from '../game/data/exploration';
+import { isFound } from '../game/finds';
+import type { GameState } from '../game/state';
 import { ENEMIES } from '../game/data/combat';
 import { CRAFTING } from '../game/data/crafting';
 import { GATHERING } from '../game/data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
-import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, isGatheringSkill, SKILL_IDS, SKILLS, type SkillId } from '../game/data/skills';
+import {
+  CRAFTING_SKILL_IDS,
+  GATHERING_SKILL_IDS,
+  isCraftingSkill,
+  isGatheringSkill,
+  SKILL_IDS,
+  SKILLS,
+  type SkillId,
+} from '../game/data/skills';
 import type { Game, TickResult } from '../game/game';
 import { itemView } from '../game/itemInfo';
 import { hasNews, type Summary } from '../game/summary';
@@ -21,6 +32,7 @@ import { createToaster, type ToastKind, type ToastOptions } from './toast';
 import type { AppContext, TabId, View } from './types';
 import { bankView } from './views/bank';
 import { craftingView } from './views/crafting';
+import { exploreView, recordExploreSummary } from './views/explore';
 import { fightView } from './views/fight';
 import { gatheringView } from './views/gathering';
 import { heroView } from './views/hero';
@@ -34,7 +46,11 @@ function isSkill(tab: string): tab is SkillId {
 }
 
 function makeView(ctx: AppContext, tab: TabId): View {
-  if (isSkill(tab)) return isGatheringSkill(tab) ? gatheringView(ctx, tab) : craftingView(ctx, tab);
+  if (tab === 'exploration') return exploreView(ctx);
+  if (isSkill(tab)) {
+    if (isGatheringSkill(tab)) return gatheringView(ctx, tab);
+    if (isCraftingSkill(tab)) return craftingView(ctx, tab);
+  }
   switch (tab) {
     case 'fight':
       return fightView(ctx);
@@ -47,6 +63,30 @@ function makeView(ctx: AppContext, tab: TabId): View {
     default:
       return skillsView(ctx);
   }
+}
+
+/** What reaching a skill level unlocks, for the level-up pop-ups. */
+function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: string; text: string }[] {
+  if (isGatheringSkill(skill)) {
+    return GATHERING[skill].nodes.map((n) => ({
+      level: n.level,
+      name: n.name,
+      text: isFound(state, gatherFindKey(skill, n.id))
+        ? `Unlocked: ${n.name}`
+        : `Level ${n.level}: ${n.name} (find it while exploring to gather it here)`,
+    }));
+  }
+  if (isCraftingSkill(skill)) {
+    return CRAFTING[skill].recipes.map((r) => {
+      const name = ITEMS[r.outputId]?.name ?? r.name;
+      return { level: r.level, name, text: `Unlocked: ${name}` };
+    });
+  }
+  // Exploration: new areas, and each area's boss starting to appear there.
+  return EXPLORE_AREAS.flatMap((a) => [
+    ...(a.unlockLevel > 1 ? [{ level: a.unlockLevel, name: a.name, text: `Unlocked: exploring ${a.name}` }] : []),
+    { level: a.bossLevel, name: `boss:${a.id}`, text: `${ENEMIES[a.bossId]?.name ?? 'A boss'} now roams ${a.name}` },
+  ]);
 }
 
 const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'fight', 'bank', 'hero', 'settings'];
@@ -108,7 +148,14 @@ export class App implements AppContext {
     // Phone: one "Skills" button. Computer: every skill listed.
     // A pulsing dot marks the skill the hero is working on (on phones: the Skills button).
     this.workIndicators.push({
-      btn: addButton('Skills', 'icon_book', 'skills', (t) => t === 'skills' || isSkill(t), 'phone-only', h('span', { class: 'work-dot' })),
+      btn: addButton(
+        'Skills',
+        'icon_book',
+        'skills',
+        (t) => t === 'skills' || (isSkill(t) && t !== 'exploration'),
+        'phone-only',
+        h('span', { class: 'work-dot' }),
+      ),
       isWorking: () => this.game.state.action !== null,
     });
     const addSkillButtons = (title: string, ids: SkillId[]) => {
@@ -125,10 +172,23 @@ export class App implements AppContext {
     };
     addSkillButtons('Gathering', GATHERING_SKILL_IDS);
     addSkillButtons('Crafting', CRAFTING_SKILL_IDS);
-    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Combat'));
+    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Adventure'));
     this.workIndicators.push({
       btn: addButton('Fight', 'icon_swords', 'fight', (t) => t === 'fight', '', h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Fighting now' }))),
       isWorking: () => this.game.state.combat !== null,
+    });
+    const exploreBadge = h('span', { class: 'badge explore-badge' });
+    this.levelBadges.set('exploration', exploreBadge);
+    this.workIndicators.push({
+      btn: addButton(
+        'Explore',
+        'icon_map',
+        'exploration',
+        (t) => t === 'exploration',
+        '',
+        h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Exploring now' }), exploreBadge),
+      ),
+      isWorking: () => this.game.state.explore !== null,
     });
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Character'));
     addButton('Bank', 'icon_chest', 'bank', (t) => t === 'bank');
@@ -160,6 +220,7 @@ export class App implements AppContext {
   // ---- Game loop hooks ----
 
   handleTick(result: TickResult): void {
+    recordExploreSummary(result.summary);
     if (result.offline) {
       this.refresh();
       showOfflineReport(result.offline, luck(this.game.state));
@@ -203,12 +264,15 @@ export class App implements AppContext {
     if (popups.skillLevels) {
       for (const up of summary.levelUps) {
         pop(`level:${up.skill}`, `${SKILLS[up.skill].name} level ${up.to}!`, 'level');
-        const unlocks = isGatheringSkill(up.skill)
-          ? GATHERING[up.skill].nodes.map((n) => ({ level: n.level, name: n.name }))
-          : CRAFTING[up.skill].recipes.map((r) => ({ level: r.level, name: ITEMS[r.outputId]?.name ?? r.name }));
-        for (const u of unlocks) {
-          if (u.level > up.from && u.level <= up.to) pop(`unlock:${u.name}`, `Unlocked: ${u.name}`, 'good');
+        for (const u of levelUnlocks(this.game.state, up.skill)) {
+          if (u.level > up.from && u.level <= up.to) pop(`unlock:${u.name}`, u.text, 'good');
         }
+      }
+      // Spots and enemies found enough times while exploring.
+      for (const key of summary.unlocks) {
+        const target = describeMasteryKey(key);
+        const where = key.startsWith('combat:') ? 'the Fight page' : `${SKILLS[key.split(':')[0] as SkillId]?.name ?? 'its skill'}`;
+        if (target) pop(`found:${key}`, `Unlocked: ${target.name} (${where})`, 'good');
       }
     }
     if (popups.items) this.toastItems(summary, popups.bankTotals);
@@ -232,7 +296,7 @@ export class App implements AppContext {
     if (summary.stopped) this.toast(summary.stopped, 'warn');
     if (summary.luckyCoins > 0) this.showLuckyCoin(summary.luckyCoins, summary.bossCoins);
 
-    if (summary.levelUps.length > 0) this.refresh();
+    if (summary.levelUps.length > 0 || summary.unlocks.length > 0) this.refresh();
     else this.view?.onSummary?.(summary);
   }
 
@@ -296,7 +360,8 @@ export class App implements AppContext {
         'aria-label': 'Stop',
         onClick: (e: Event) => {
           e.stopPropagation();
-          if (this.game.state.combat) this.game.retreat();
+          if (this.game.state.explore) this.game.stopExplore();
+          else if (this.game.state.combat) this.game.retreat();
           else this.game.stopAction();
         },
       },
@@ -307,7 +372,8 @@ export class App implements AppContext {
       {
         class: 'current-action idle',
         onClick: () => {
-          if (this.game.state.combat) this.navigate('fight');
+          if (this.game.state.explore) this.navigate('exploration');
+          else if (this.game.state.combat) this.navigate('fight');
           else if (this.game.state.action) this.navigate(this.game.state.action.skill);
         },
       },
@@ -321,22 +387,64 @@ export class App implements AppContext {
       el,
       update: () => {
         const s = this.game.state;
+        const ex = s.explore;
+        const area = ex ? (exploreArea(ex.areaId) ?? null) : null;
         const combat = s.combat;
         const enemy = combat ? ENEMIES[combat.enemyId] : null;
-        const current = combat ? null : this.game.currentAction();
-        const key = enemy ? `combat:${enemy.id}` : current ? `${current.action.skill}:${current.action.target}` : '';
+        const current = combat || ex ? null : this.game.currentAction();
+        const fullHp = maxHp(s);
+        // After a fall (or any time HP is low and nothing is going on), the hero rests at camp.
+        const resting = !area && !enemy && !current && s.hero.hp < fullHp - 0.01;
+        const key = area
+          ? `explore:${area.id}`
+          : enemy
+            ? `combat:${enemy.id}`
+            : current
+              ? `${current.action.skill}:${current.action.target}`
+              : resting
+                ? 'resting'
+                : '';
         if (key !== shownKey) {
           shownKey = key;
           el.classList.toggle('idle', !key);
+          el.classList.toggle('resting', resting);
           el.classList.toggle('fighting', !!enemy);
-          icon.replaceChildren(enemy ? sprite(enemy.sprite, 24) : current ? sprite(current.info.sprite, 24) : '');
+          icon.replaceChildren(
+            area
+              ? sprite('icon_map', 24)
+              : enemy
+                ? sprite(enemy.sprite, 24)
+                : current
+                  ? sprite(current.info.sprite, 24)
+                  : resting
+                    ? sprite('event_shrine', 24)
+                    : '',
+          );
           setText(
             label,
-            enemy ? `Fighting ${enemy.name}` : current ? current.info.label : 'Idle: pick something to do in Skills or Fight',
+            area
+              ? `Exploring ${area.name}`
+              : enemy
+                ? `Fighting ${enemy.name}`
+                : current
+                  ? current.info.label
+                  : resting
+                    ? 'Resting at camp'
+                    : 'Idle: pick something to do in Skills, Fight or Explore',
           );
           stop.setAttribute('aria-label', enemy ? 'Retreat' : 'Stop');
         }
-        if (combat && enemy) {
+        if (ex && area) {
+          // Exploring: the bar is the fight's enemy HP, or the walk or gathering spot's progress.
+          const c = ex.battle;
+          const foe = ex.phase === 'fight' ? ENEMIES[c.enemyId] : null;
+          el.classList.toggle('fighting', !!foe);
+          progress.set(foe ? c.enemyHp / foe.maxHp : ex.phaseMs > 0 ? 1 - c.respawnMs / ex.phaseMs : 0);
+          setText(timer, `HP ${Math.round(s.hero.hp)}/${fullHp}`);
+        } else if (resting) {
+          progress.set(s.hero.hp / fullHp);
+          setText(timer, `HP ${Math.round(s.hero.hp)}/${fullHp}`);
+        } else if (combat && enemy) {
           // While fighting: the bar is the enemy's HP, the timer shows your HP.
           progress.set(combat.respawnMs ? 0 : combat.enemyHp / enemy.maxHp);
           setText(timer, `HP ${Math.round(s.hero.hp)}/${maxHp(s)}`);

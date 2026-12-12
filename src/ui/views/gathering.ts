@@ -1,5 +1,8 @@
 import { sprite } from '../../art/sprites';
+import { gatherBlockedReason } from '../../game/actions';
 import { ATTRIBUTES } from '../../game/data/attributes';
+import { areaForFind, gatherFindKey } from '../../game/data/exploration';
+import { foundCount, isFound } from '../../game/finds';
 import { GATHERING } from '../../game/data/gathering';
 import { ITEMS } from '../../game/data/items';
 import type { GatheringSkillId } from '../../game/data/skills';
@@ -22,12 +25,24 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
   const level = game.level(skill);
 
   const cards = def.nodes.map((node) => {
-    const unlocked = level >= node.level;
+    // A spot unlocks once it has been found enough times while exploring, and the skill level is high enough.
+    const findKey = gatherFindKey(skill, node.id);
+    const found = isFound(game.state, findKey);
+    const area = areaForFind(findKey);
+    const unlocked = found && level >= node.level;
     const key = masteryKey(skill, node.id);
     const item = ITEMS[node.itemId];
+    const lockText = () => {
+      const lines: string[] = [];
+      if (!isFound(game.state, findKey)) {
+        lines.push(area ? `Found ${foundCount(game.state, findKey)} / ${area.findsNeeded} exploring ${area.name}` : 'Found in a later area');
+      }
+      if (level < node.level) lines.push(`Requires level ${node.level}`);
+      return lines.join(' · ');
+    };
     const meta = unlocked
       ? h('div', { class: 'card-meta' })
-      : h('div', { class: 'card-meta lock' }, `Requires level ${node.level}`);
+      : h('div', { class: 'card-meta lock' }, lockText());
     const masteryText = h('span', { class: 'card-mastery-text' });
     const masteryBar = bar('mastery');
     const progress = bar('action');
@@ -37,10 +52,10 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
       {
         type: 'button',
         class: `card${unlocked ? '' : ' locked'}`,
-        'aria-label': unlocked ? node.name : `${node.name}, requires level ${node.level}`,
+        'aria-label': unlocked ? node.name : `${node.name}, locked: ${lockText()}`,
         onClick: () => {
           if (!unlocked) {
-            ctx.toast(`Reach level ${node.level} to unlock ${node.name}.`, 'warn');
+            ctx.toast(gatherBlockedReason(game.state, skill, node) ?? `${node.name} is locked.`, 'warn');
             return;
           }
           const current = game.state.action;
@@ -70,6 +85,7 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
         card.title = `Mastery ${mastery.level}: ${Math.round((1 - masterySpeedMultiplier(mastery.level)) * 1000) / 10}% faster`;
         if (unlocked) setText(meta, `${fmtSeconds(node.durationMs * masterySpeedMultiplier(mastery.level))} · ${node.xp} XP`);
       }
+      if (!unlocked) setText(meta, lockText());
       card.classList.toggle('active', activeFraction !== null);
       progress.set(activeFraction ?? 0);
     }
@@ -78,6 +94,7 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
   });
 
   const hint = [
+    'Find a spot enough times while exploring to unlock it here.',
     'Tap a card to start, and tap it again to stop.',
     `Keeps going while the game is closed (up to ${OFFLINE_CAP_HOURS} hours).`,
     `Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`,

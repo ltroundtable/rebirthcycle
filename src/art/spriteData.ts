@@ -1088,6 +1088,134 @@ function helmetSet() {
   return out;
 }
 
+// ---- Exploring (v0.9.0): the walking hero, events and scenery ----
+
+const HERO_UPPER = [
+  '................',
+  '.....ooooo......',
+  '....oHHHHHo.....',
+  '...oHHHHHHHo....',
+  '...oHHSSSSSo....',
+  '...oHSSSSkSo....',
+  '...oHSSSSSSo....',
+  '....oSSSSSo.....',
+  '...ootTTTToo....',
+  '..oSotTTTToSo...',
+  '..oSotBBBBoSo...',
+  '...ootTTTToo....',
+];
+
+const HERO_WALK_A = [
+  ...HERO_UPPER,
+  '....oPPoPPo.....',
+  '...oPPo.oPPo....',
+  '...obbo.obbo....',
+  '..oobbo.obboo...',
+];
+
+const HERO_WALK_B = [
+  ...HERO_UPPER,
+  '.....oPPPo......',
+  '.....oPPPo......',
+  '.....obbbo......',
+  '....oobbboo.....',
+];
+
+const MAP = [
+  '................',
+  '.oooooooooooooo.',
+  '.oPPPPpPPPPpPPo.',
+  '.oPRPPpPPPPpPPo.',
+  '.oPPPPpPPPPpPPo.',
+  '.oPPPRpPPPPpPPo.',
+  '.oPPPPpPPPPpPPo.',
+  '.oPPPPpRPPPpPPo.',
+  '.oPPPPpPPPPpPPo.',
+  '.oPPPPpPPRPpPPo.',
+  '.oPPPPpPPPXpXPo.',
+  '.oPPPPpPPPPXPPo.',
+  '.oPPPPpPPPXpXPo.',
+  '.oPPPPpPPPPpPPo.',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const SHRINE = [
+  '................',
+  '.......oo.......',
+  '....g.oWYo.g....',
+  '......oYYo......',
+  '.......oo.......',
+  '....oooooooo....',
+  '....oSSSSSSo....',
+  '.....oSsSSo.....',
+  '.....oSsSSo.....',
+  '.....oSsSSo.....',
+  '.....oSsSSo.....',
+  '.....oSsSSo.....',
+  '....oSSSSSSo....',
+  '...oSSSSSSSSo...',
+  '...oDDDDDDDDo...',
+  '...oooooooooo...',
+];
+
+const TRAP = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '...o....o....o..',
+  '..oWo..oWo..oWo.',
+  '..oMo..oMo..oMo.',
+  '.oWMMooWMMooWMMo',
+  '.oMMMooMMMooMMMo',
+  'oooooooooooooooo',
+  'oPPPPPPPPPPPPPPo',
+  'oPpPPPPpPPPPpPPo',
+  'oooooooooooooooo',
+  '................',
+  '................',
+  '................',
+];
+
+const REEDS = [
+  '........o.......',
+  '..o....oBo......',
+  '.oBo...oBo......',
+  '.oBo...oBo..o...',
+  '.oBo...oBo.oBo..',
+  '.oBo....G..oBo..',
+  '..G.....G..oBo..',
+  '..G.....G...G...',
+  '..G..G..G...G...',
+  '..G..G..G..GG.G.',
+  '.GG..GG.G..G..G.',
+  '..G.G.GGG.GG.GG.',
+  '.GGGGGGGGGGGGGG.',
+  'gGGGGGGGGGGGGGGg',
+  'wWwWwWwWwWwWwWwW',
+  'WwWwWwWwWwWwWwWw',
+];
+
+const STALAGMITE = [
+  '................',
+  '................',
+  '.....o..........',
+  '....oLo.........',
+  '....oLo.........',
+  '...oLMo.....o...',
+  '...oLMo....oLo..',
+  '..oLMMDo...oLo..',
+  '..oLMMDo..oLMDo.',
+  '.oLMMMDo..oLMDo.',
+  '.oLMMMDDo.oLMDDo',
+  'oLLMMMMDooLMMMDo',
+  'oLMMYMMDDoLMMMDo',
+  'oLMMMMMMDoLMYMDo',
+  'oooooooooooooooo',
+  '................',
+];
+
 export const SPRITES = {
   // Trees
   tree_pine: make(CONIFER, { L: '#6fae4f', M: '#3f7d3a', D: '#25512c', T: '#8a5a3b', t: '#5e3b27' }),
@@ -1204,6 +1332,16 @@ export const SPRITES = {
   icon_book: make(BOOK, { B: '#5a6fb0', Y: '#f2c14e', D: '#3a4a80', P: '#efe6cf' }),
   icon_gear: make(GEAR, { G: '#b7bfcc', g: '#7d8696' }),
   icon_enchanting: make(WAND, { W: '#a0703f', w: '#6e4a28', g: '#f0e0ff', G: '#b98cff', D: '#6a3fb0' }),
+
+  // Exploring (v0.9.0)
+  hero_walk_a: make(HERO_WALK_A, { H: '#6b4226', S: '#f0c090', k: OUTLINE, T: '#3f8a5a', t: '#2a5e40', B: '#8a5a3b', P: '#4a4a6a', b: '#5e3b27' }),
+  hero_walk_b: make(HERO_WALK_B, { H: '#6b4226', S: '#f0c090', k: OUTLINE, T: '#3f8a5a', t: '#2a5e40', B: '#8a5a3b', P: '#4a4a6a', b: '#5e3b27' }),
+  icon_map: make(MAP, { P: '#efe0b8', p: '#c9b182', R: '#b0503a', X: '#d23a2a' }),
+  event_cache: make(CHEST, { W: '#7a6a4a', w: '#5a4a30', M: '#c9a640', Y: '#ffe680', d: '#3f3220' }),
+  event_shrine: make(SHRINE, { W: '#ffffff', Y: '#ffe680', g: '#fff3b0', S: '#b8b0a8', s: '#8a827c', D: '#5f5852' }),
+  event_trap: make(TRAP, { W: '#e8eef4', M: '#9aa3b2', P: '#6e4a28', p: '#3a2a18' }),
+  scenery_reeds: make(REEDS, { B: '#7a4a2a', G: '#5f8a3a', g: '#3f6a2a', W: '#4a7a8a', w: '#6a9aa8' }),
+  scenery_stalagmite: make(STALAGMITE, { L: '#a8988a', M: '#6c5e58', D: '#3e3436', Y: '#ff8a2a' }),
 } satisfies Record<string, SpriteDef>;
 
 export type SpriteId = keyof typeof SPRITES;

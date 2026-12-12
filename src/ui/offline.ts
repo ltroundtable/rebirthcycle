@@ -25,6 +25,24 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
       ),
     );
   }
+  if (s.encounters > 0) {
+    const events = [
+      s.caches ? `${fmt(s.caches)} treasure cache${s.caches === 1 ? '' : 's'}` : '',
+      s.trapsDodged + s.trapsHit ? `${fmt(s.trapsDodged + s.trapsHit)} trap${s.trapsDodged + s.trapsHit === 1 ? '' : 's'} (${fmt(s.trapsDodged)} dodged)` : '',
+      s.shrines ? `${fmt(s.shrines)} shrine${s.shrines === 1 ? '' : 's'}` : '',
+    ].filter(Boolean);
+    gains.push(
+      h('li', null, sprite('icon_map', 24), `Explored: ${fmt(s.encounters)} encounters${events.length ? ` · ${events.join(', ')}` : ''}`),
+    );
+  }
+  for (const key of s.unlocks) {
+    const name = describeMasteryKey(key);
+    if (name) gains.push(h('li', { class: 'level-line' }, sprite(name.sprite, 24), `Unlocked for idle play: ${name.name}`));
+  }
+  for (const [key, n] of Object.entries(s.finds)) {
+    const name = describeMasteryKey(key);
+    if (name) gains.push(h('li', null, sprite(name.sprite, 24), `Found ${name.name} ×${fmt(n)}`));
+  }
   for (const [id, n] of Object.entries(s.kills)) {
     const enemy = ENEMIES[id];
     if (!enemy) continue;
