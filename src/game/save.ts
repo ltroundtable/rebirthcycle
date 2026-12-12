@@ -9,10 +9,18 @@ const STORAGE_KEY = 'rebirthcycle.save';
 const BROKEN_SAVE_KEY = 'rebirthcycle.save.unreadable';
 const CODE_PREFIX = 'RC1.';
 
+/** Thrown when save data comes from a newer version of the game than this page. */
+export class NewerSaveError extends Error {}
+
 export interface LoadResult {
   state: GameState | null;
   /** A message to show the player if something went wrong. */
   warning: string | null;
+  /**
+   * The stored save was made by a newer version of the game. This (outdated) page must not
+   * load or overwrite it: the player needs to refresh to get the new version.
+   */
+  newerVersion: boolean;
 }
 
 export function loadFromStorage(now: number): LoadResult {
@@ -20,12 +28,17 @@ export function loadFromStorage(now: number): LoadResult {
   try {
     raw = localStorage.getItem(STORAGE_KEY);
   } catch {
-    return { state: null, warning: 'This browser is blocking storage, so your progress cannot be saved.' };
+    return {
+      state: null,
+      warning: 'This browser is blocking storage, so your progress cannot be saved.',
+      newerVersion: false,
+    };
   }
-  if (!raw) return { state: null, warning: null };
+  if (!raw) return { state: null, warning: null, newerVersion: false };
   try {
-    return { state: sanitize(JSON.parse(raw), now), warning: null };
-  } catch {
+    return { state: sanitize(JSON.parse(raw), now), warning: null, newerVersion: false };
+  } catch (error) {
+    if (error instanceof NewerSaveError) return { state: null, warning: null, newerVersion: true };
     try {
       localStorage.setItem(BROKEN_SAVE_KEY, raw);
     } catch {
@@ -34,16 +47,37 @@ export function loadFromStorage(now: number): LoadResult {
     return {
       state: null,
       warning: 'Your save could not be read, so a new game was started. The old data was kept as a backup.',
+      newerVersion: false,
     };
   }
 }
 
-export function writeToStorage(state: GameState): boolean {
+/** True if the save on this device was written by a newer version of the game than this page. */
+export function storedSaveIsNewer(): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    return true;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const version = (JSON.parse(raw) as { version?: unknown }).version;
+    return typeof version === 'number' && version > SAVE_VERSION;
   } catch {
     return false;
+  }
+}
+
+export type WriteResult = 'saved' | 'failed' | 'newer-save-exists';
+
+/**
+ * Writes the save, unless a newer version of the game has written one in the meantime
+ * (e.g. an updated tab or the home-screen app). Then it refuses, so this outdated page can't
+ * overwrite newer progress.
+ */
+export function writeToStorage(state: GameState): WriteResult {
+  if (storedSaveIsNewer()) return 'newer-save-exists';
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return 'saved';
+  } catch {
+    return 'failed';
   }
 }
 
@@ -81,7 +115,9 @@ function sanitize(raw: unknown, now: number): GameState {
   const version = nonNegative(raw.version);
   if (version < 1) throw new Error('That save data is not valid.');
   if (version > SAVE_VERSION) {
-    throw new Error('That save is from a newer version of the game. Refresh the page to update, then try again.');
+    throw new NewerSaveError(
+      'That save is from a newer version of the game. Refresh the page to update, then try again.',
+    );
   }
 
   const state = newGame(now);

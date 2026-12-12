@@ -27,14 +27,23 @@ export interface TickResult {
 
 export class Game {
   state: GameState;
+  /**
+   * Set once this page finds out a newer version of the game owns the save.
+   * From then on nothing is ever written, so newer progress can't be overwritten.
+   */
+  locked = false;
+  /** Called once when the game becomes locked. */
+  onLocked: (() => void) | null = null;
 
   constructor(state: GameState) {
     this.state = state;
   }
 
-  static load(now: number): { game: Game; warning: string | null } {
+  static load(now: number): { game: Game; warning: string | null; newerVersion: boolean } {
     const result = loadFromStorage(now);
-    return { game: new Game(result.state ?? newGame(now)), warning: result.warning };
+    const game = new Game(result.state ?? newGame(now));
+    game.locked = result.newerVersion;
+    return { game, warning: result.warning, newerVersion: result.newerVersion };
   }
 
   /** Catches the simulation up to `now`. Long gaps (closed tab, phone asleep) become offline progress. */
@@ -84,9 +93,17 @@ export class Game {
     this.save();
   }
 
+  /** Saves to this device. Returns false if it couldn't (storage blocked, or a newer version owns the save). */
   save(now = Date.now()): boolean {
+    if (this.locked) return false;
     this.state.lastSaved = now;
-    return writeToStorage(this.state);
+    const result = writeToStorage(this.state);
+    if (result === 'newer-save-exists') {
+      this.locked = true;
+      this.onLocked?.();
+      return false;
+    }
+    return result === 'saved';
   }
 
   exportCode(): string {
@@ -100,12 +117,14 @@ export class Game {
 
   /** Replaces the current game with a loaded one. No offline progress is granted for the gap. */
   applyLoadedState(state: GameState, now: number): void {
+    if (this.locked) return;
     state.lastTick = now;
     this.state = state;
     this.save(now);
   }
 
   reset(now: number): void {
+    if (this.locked) return;
     this.state = newGame(now);
     this.save(now);
   }

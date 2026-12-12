@@ -264,6 +264,7 @@ Crafted gear rolls a quality, and each step up raises the item's stats:
   - **Phones:** the bottom bar is **Skills · Bank · Hero · Settings**. The Skills page lists every skill.
   - **Computers:** a sidebar lists every skill directly.
 - **Saves:** stored in the browser on each device, with an export/import save code to move them between devices.
+- **Save guard:** an outdated copy of the page never loads or overwrites a save made by a newer version. It shows "Update needed" with a refresh button instead (v0.4.1).
 - **Hosting:** GitHub. The setup details are proposed separately and need approval.
 
 ---

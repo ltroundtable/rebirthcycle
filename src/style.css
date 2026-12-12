@@ -912,6 +912,39 @@ textarea.code[hidden] {
   text-align: center;
 }
 
+/* ---------- Update needed ---------- */
+
+.update-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.update-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 24px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.update-card h1 {
+  margin: 4px 0 0;
+  font-size: 22px;
+}
+
+.update-card p {
+  margin: 0;
+  line-height: 1.45;
+}
+
 /* ---------- Toasts ---------- */
 
 .toasts {
