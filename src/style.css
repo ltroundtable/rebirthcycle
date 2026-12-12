@@ -1258,6 +1258,36 @@ h3 {
   outline-offset: 2px;
 }
 
+.popup-timer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 2px 4px;
+  border-top: 1px solid var(--border);
+}
+
+.popup-timer-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.popup-timer-value {
+  flex: none;
+  min-width: 44px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.popup-timer input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
@@ -1569,6 +1599,23 @@ textarea.code[hidden] {
 
 .toast.leaving {
   opacity: 0;
+}
+
+/* A pop-up that just updated in place. */
+.toast.bump {
+  animation: toast-bump 0.25s ease-out;
+}
+
+@keyframes toast-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes toast-in {

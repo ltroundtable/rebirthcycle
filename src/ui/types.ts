@@ -1,7 +1,7 @@
 import type { SkillId } from '../game/data/skills';
 import type { Game } from '../game/game';
 import type { Summary } from '../game/summary';
-import type { ToastKind } from './toast';
+import type { ToastKind, ToastOptions } from './toast';
 
 export type TabId = 'skills' | SkillId | 'fight' | 'bank' | 'hero' | 'settings';
 
@@ -17,7 +17,7 @@ export interface View {
 /** What views can use from the app shell. */
 export interface AppContext {
   readonly game: Game;
-  toast(message: string, kind?: ToastKind): void;
+  toast(message: string, kind?: ToastKind, options?: ToastOptions): void;
   navigate(tab: TabId): void;
   /** Rebuilds the current view (after level-ups, loading a save, etc.). */
   refresh(): void;

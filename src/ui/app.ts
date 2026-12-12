@@ -17,7 +17,7 @@ import { fmt, fmtCountdown } from './format';
 import { openModal } from './modal';
 import { showOfflineReport } from './offline';
 import { popupSettings } from './popups';
-import { createToaster, type ToastKind } from './toast';
+import { createToaster, type ToastKind, type ToastOptions } from './toast';
 import type { AppContext, TabId, View } from './types';
 import { bankView } from './views/bank';
 import { craftingView } from './views/crafting';
@@ -55,6 +55,8 @@ export class App implements AppContext {
   readonly game: Game;
   private readonly root: HTMLElement;
   private readonly toaster = createToaster();
+  /** Running count for each item's pop-up while it is on screen. */
+  private readonly itemPopupCounts = new Map<string, number>();
   private readonly viewEl = h('main', { class: 'view' });
   private readonly navButtons: { btn: HTMLButtonElement; isActive: (tab: TabId) => boolean }[] = [];
   private readonly levelBadges = new Map<SkillId, HTMLElement>();
@@ -141,8 +143,8 @@ export class App implements AppContext {
 
   // ---- AppContext ----
 
-  toast(message: string, kind?: ToastKind): void {
-    this.toaster.toast(message, kind);
+  toast(message: string, kind?: ToastKind, options?: ToastOptions): void {
+    this.toaster.toast(message, kind, options);
   }
 
   navigate(tab: TabId): void {
@@ -194,15 +196,18 @@ export class App implements AppContext {
   }
 
   private handleSummary(summary: Summary): void {
+    // Each pop-up has a key, so a second level-up (or mastery level, or item) while the
+    // first is still showing updates that pop-up instead of stacking a new one.
     const popups = popupSettings();
+    const pop = (key: string, message: string, kind: ToastKind) => this.toaster.toast(message, kind, { key });
     if (popups.skillLevels) {
       for (const up of summary.levelUps) {
-        this.toast(`${SKILLS[up.skill].name} level ${up.to}!`, 'level');
+        pop(`level:${up.skill}`, `${SKILLS[up.skill].name} level ${up.to}!`, 'level');
         const unlocks = isGatheringSkill(up.skill)
           ? GATHERING[up.skill].nodes.map((n) => ({ level: n.level, name: n.name }))
           : CRAFTING[up.skill].recipes.map((r) => ({ level: r.level, name: ITEMS[r.outputId]?.name ?? r.name }));
         for (const u of unlocks) {
-          if (u.level > up.from && u.level <= up.to) this.toast(`Unlocked: ${u.name}`, 'good');
+          if (u.level > up.from && u.level <= up.to) pop(`unlock:${u.name}`, `Unlocked: ${u.name}`, 'good');
         }
       }
     }
@@ -210,17 +215,17 @@ export class App implements AppContext {
     if (popups.masteryLevels) {
       for (const up of summary.masteryUps) {
         const target = describeMasteryKey(up.key);
-        if (target) this.toast(`${target.name} mastery ${up.to}`, 'mastery');
+        if (target) pop(`mastery:${up.key}`, `${target.name} mastery ${up.to}`, 'mastery');
       }
       for (const up of summary.attributeMasteryUps) {
         const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
-        if (attr) this.toast(`${attr.name} mastery ${up.to}`, 'mastery');
+        if (attr) pop(`attribute-mastery:${up.attribute}`, `${attr.name} mastery ${up.to}`, 'mastery');
       }
     }
     if (popups.attributeLevels) {
       for (const up of summary.attributeUps) {
         const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
-        if (attr) this.toast(`${attr.name} ${up.to}`, 'attribute');
+        if (attr) pop(`attribute:${up.attribute}`, `${attr.name} ${up.to}`, 'attribute');
       }
     }
     if (summary.outOfFood) this.toast('Your hero is out of food!', 'warn');
@@ -232,8 +237,9 @@ export class App implements AppContext {
   }
 
   /**
-   * One pop-up per item gained, with its icon. Rare finds and Fine-or-better crafts stand out.
-   * Lucky Coins are left out: they get their own window.
+   * One pop-up per item, with its icon. While an item's pop-up is showing, more of that item
+   * adds to its count ("+3 Pine Log"); once it disappears, the count starts over.
+   * Rare finds and Fine-or-better crafts stand out. Lucky Coins are left out: they get their own window.
    */
   private toastItems(summary: Summary, bankTotals: boolean): void {
     for (const [key, qty] of Object.entries(summary.items)) {
@@ -246,8 +252,11 @@ export class App implements AppContext {
           : summary.notableCrafts.includes(key) || summary.rareFinds.includes(key)
             ? 'good'
             : 'item';
+      const toastKey = `item:${key}`;
+      const count = (this.toaster.isShowing(toastKey) ? (this.itemPopupCounts.get(key) ?? 0) : 0) + qty;
+      this.itemPopupCounts.set(key, count);
       const total = bankTotals ? ` (${fmt(this.game.state.inventory[key] ?? 0)} in bank)` : '';
-      this.toaster.toast(`+${fmt(qty)} ${view.name}${total}`, kind, sprite(view.sprite, 24));
+      this.toaster.toast(`+${fmt(count)} ${view.name}${total}`, kind, { key: toastKey, icon: sprite(view.sprite, 24) });
     }
   }
 

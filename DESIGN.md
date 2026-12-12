@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.7 · 2026-12-12 · Milestones 1–4 are live, plus the v0.7.1 update (combat training, rapier, pop-up settings).
+**Status:** Draft v1.8 · 2026-12-12 · Milestones 1–4 are live, plus updates v0.7.1 (combat training, rapier, pop-up settings) and v0.7.2 (pop-ups update in place, pop-up timer).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -405,6 +405,8 @@ Cooking mastery adds up to +20% on top.
   - **Computers:** a sidebar lists every skill directly.
   - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button.
 - **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons and the Lucky Coin window always show. A Gold switch comes with gold and the shop.
+- **Pop-ups update in place (v0.7.2):** a pop-up for the same thing (the same item, skill, attribute, mastery or message) updates while it is still showing instead of stacking, restarts its timer and gives a small bump. Item pop-ups add up while showing ("+3 Pine Log") and start over once they disappear. At most 4 show at once.
+- **Pop-up timer (v0.7.2):** a "Pop-ups last" slider in Settings, 1–10 seconds in half-second steps (default 3.5), for every pop-up including warnings. Saved per device.
 - **Themes:** six color themes in Settings: Ember (default), Forest, Ocean, Amethyst, Rose and Frost. Each sets an accent color and tints the backgrounds. The theme is saved per device and isn't part of the save code.
 - **Saves:** stored in the browser on each device, with an export/import save code to move them between devices.
 - **Save guard:** an outdated copy of the page never loads or overwrites a save made by a newer version. It shows "Update needed" with a refresh button instead (v0.4.1).

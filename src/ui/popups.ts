@@ -9,9 +9,14 @@ export interface PopupSettings {
   items: boolean;
   /** Add "(245 in bank)" to item pop-ups. Only matters while `items` is on. */
   bankTotals: boolean;
+  /** How long every pop-up stays on screen, warnings included. */
+  seconds: number;
 }
 
-export type PopupOption = keyof PopupSettings;
+/** The on/off switches. */
+export type PopupOption = Exclude<keyof PopupSettings, 'seconds'>;
+
+export const POPUP_SECONDS = { min: 1, max: 10, step: 0.5, default: 3.5 };
 
 export const POPUP_OPTIONS: { id: PopupOption; name: string; example: string }[] = [
   { id: 'skillLevels', name: 'Skill levels', example: '"Woodcutting level 12!" and new unlocks' },
@@ -29,7 +34,17 @@ const DEFAULTS: PopupSettings = {
   masteryLevels: true,
   items: true,
   bankTotals: true,
+  seconds: POPUP_SECONDS.default,
 };
+
+const SWITCHES: PopupOption[] = ['skillLevels', 'attributeLevels', 'masteryLevels', 'items', 'bankTotals'];
+
+/** Keeps the timer inside the slider's range, on a half-second step. */
+function cleanSeconds(n: unknown): number {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return POPUP_SECONDS.default;
+  const stepped = Math.round(n / POPUP_SECONDS.step) * POPUP_SECONDS.step;
+  return Math.min(POPUP_SECONDS.max, Math.max(POPUP_SECONDS.min, stepped));
+}
 
 let cached: PopupSettings | null = null;
 
@@ -38,9 +53,10 @@ export function popupSettings(): PopupSettings {
   const settings = { ...DEFAULTS };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Record<string, unknown>;
-    for (const key of Object.keys(DEFAULTS) as PopupOption[]) {
+    for (const key of SWITCHES) {
       if (typeof saved[key] === 'boolean') settings[key] = saved[key];
     }
+    if (saved.seconds !== undefined) settings.seconds = cleanSeconds(saved.seconds);
   } catch {
     // Storage blocked or unreadable: use the defaults.
   }
@@ -48,11 +64,23 @@ export function popupSettings(): PopupSettings {
   return settings;
 }
 
-export function setPopupSetting(id: PopupOption, on: boolean): void {
-  cached = { ...popupSettings(), [id]: on };
+export function popupSeconds(): number {
+  return popupSettings().seconds;
+}
+
+function store(next: PopupSettings): void {
+  cached = next;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Storage blocked: the choice still applies until the page is closed.
   }
+}
+
+export function setPopupSetting(id: PopupOption, on: boolean): void {
+  store({ ...popupSettings(), [id]: on });
+}
+
+export function setPopupSeconds(seconds: number): void {
+  store({ ...popupSettings(), seconds: cleanSeconds(seconds) });
 }

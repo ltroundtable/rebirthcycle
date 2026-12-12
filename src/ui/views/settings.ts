@@ -3,11 +3,11 @@ import type { GameState } from '../../game/state';
 import { h, setText } from '../dom';
 import { fmtDuration } from '../format';
 import { confirmModal } from '../modal';
-import { POPUP_OPTIONS, popupSettings, setPopupSetting } from '../popups';
+import { POPUP_OPTIONS, POPUP_SECONDS, popupSeconds, popupSettings, setPopupSeconds, setPopupSetting } from '../popups';
 import { currentThemeId, setTheme, THEMES } from '../theme';
 import type { AppContext, View } from '../types';
 
-export const GAME_VERSION = '0.7.1';
+export const GAME_VERSION = '0.7.2';
 
 /** Theme picker: one swatch per theme. Applies instantly; saved on this device only. */
 function themeSection(): HTMLElement {
@@ -46,8 +46,47 @@ function themeSection(): HTMLElement {
   );
 }
 
+/** Slider for how long pop-ups stay on screen. Shows a sample pop-up when you let go. */
+function popupTimer(ctx: AppContext): HTMLElement {
+  const value = h('span', { class: 'popup-timer-value' });
+  const slider = h('input', {
+    type: 'range',
+    min: String(POPUP_SECONDS.min),
+    max: String(POPUP_SECONDS.max),
+    step: String(POPUP_SECONDS.step),
+    'aria-label': 'How long pop-ups last, in seconds',
+  });
+  slider.value = String(popupSeconds());
+  const seconds = () => Number(slider.value);
+  const show = () => setText(value, `${seconds()}s`);
+  slider.addEventListener('input', () => {
+    setPopupSeconds(seconds());
+    show();
+  });
+  slider.addEventListener('change', () => {
+    ctx.toast(`Pop-ups now last ${seconds()} second${seconds() === 1 ? '' : 's'}.`, 'info', { key: 'popup-timer-sample' });
+  });
+  show();
+  return h(
+    'div',
+    { class: 'popup-timer' },
+    h(
+      'div',
+      { class: 'popup-timer-top' },
+      h(
+        'span',
+        { class: 'switch-text' },
+        h('span', { class: 'switch-name' }, 'Pop-ups last'),
+        h('span', { class: 'switch-example' }, `${POPUP_SECONDS.min} to ${POPUP_SECONDS.max} seconds, for every pop-up`),
+      ),
+      value,
+    ),
+    slider,
+  );
+}
+
 /** Pop-up switches: which progress pop-ups show in the corner. Saved on this device only. */
-function popupsSection(): HTMLElement {
+function popupsSection(ctx: AppContext): HTMLElement {
   const rows = POPUP_OPTIONS.map((opt) => {
     const input = h('input', { type: 'checkbox', class: 'switch-input', role: 'switch' });
     input.checked = popupSettings()[opt.id];
@@ -84,6 +123,7 @@ function popupsSection(): HTMLElement {
       'Choose which progress pop-ups show in the corner. Warnings, like running out of food, always show, and so does the Lucky Coin window. Saved on this device only.',
     ),
     h('div', { class: 'switch-list' }, ...rows.map((r) => r.row)),
+    popupTimer(ctx),
   );
 }
 
@@ -192,7 +232,7 @@ export function settingsView(ctx: AppContext): View {
 
     themeSection(),
 
-    popupsSection(),
+    popupsSection(ctx),
 
     h(
       'div',
