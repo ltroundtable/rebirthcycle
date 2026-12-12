@@ -138,6 +138,18 @@ export const UNARMED = { damage: 1, speedMs: 2400 };
 /** Each hit rolls between these multipliers. */
 export const DAMAGE_VARIANCE = [0.85, 1.15] as const;
 
+// Attribute training comes from what happens in a fight, not from time spent.
+/** XP per point of damage dealt, split evenly between the weapon's attributes. Overkill doesn't count. */
+export const XP_PER_DAMAGE_DEALT = 0.5;
+/** Constitution XP per point of damage taken, counted before armor so armor doesn't slow it down. */
+export const XP_PER_DAMAGE_TAKEN = 0.25;
+/** Dexterity XP per point of damage in an attack you dodged. */
+export const XP_PER_DAMAGE_DODGED = 0.5;
+/** Extra Dexterity XP per point of damage from a critical hit (on top of the weapon XP). */
+export const XP_PER_CRIT_DAMAGE = 0.5;
+/** Enemy mastery XP per second of fighting. */
+export const ENEMY_MASTERY_XP_PER_SECOND = 1;
+
 export function heroHitChance(dex: number, enemyLevel: number): number {
   return Math.max(0.3, Math.min(0.98, 0.8 + 0.004 * (dex - enemyLevel)));
 }

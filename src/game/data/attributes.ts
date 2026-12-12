@@ -1,4 +1,4 @@
-// The hero's attributes. Trained by doing skills (and later combat), but they do NOT
+// The hero's attributes. Trained by doing skills and fighting, but they do NOT
 // boost skills: their job is powering the hero in combat. Luck is special: it is
 // never trained, it equals 1 + the Lucky Coins you hold.
 
@@ -25,10 +25,8 @@ export const ATTRIBUTES: AttributeDef[] = [
 export const TRAINED_ATTRIBUTE_IDS: TrainedAttributeId[] = ['str', 'dex', 'con', 'int', 'wis'];
 
 /** Training sources that don't exist yet, shown on the Hero screen. */
-export const FUTURE_TRAINING: Record<TrainedAttributeId, string> = {
-  str: 'Heavy weapons in combat',
-  dex: 'Exploring, light weapons in combat',
-  con: 'Taking hits in combat',
+export const FUTURE_TRAINING: Partial<Record<TrainedAttributeId, string>> = {
+  dex: 'Exploring',
   int: 'Enchanting, attack spells',
   wis: 'Exploring, Enchanting, healing spells',
 };

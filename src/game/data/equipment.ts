@@ -1,5 +1,5 @@
-// Smithed gear: 5 metals x 6 gear types. Builds both the items and their Smithing recipes.
-// Stats are first guesses; combat (Milestone 4) will use and balance them.
+// Smithed gear: 5 metals x 7 gear types. Builds both the items and their Smithing recipes.
+// Stats are first guesses; tune after play.
 
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
@@ -42,9 +42,17 @@ const GEAR_TYPES: GearType[] = [
   { id: 'helmet', name: 'Helmet', slot: 'helmet', levelOffset: 2, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Keeps your head attached.' },
   { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 5, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Metal-capped and sturdy.' },
   { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 8, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A well-balanced blade.' },
+  { id: 'rapier', name: 'Rapier', slot: 'weapon', levelOffset: 10, ore: 2, logs: 1, damage: 4, speedMs: 2000, scales: 'Strength and Dexterity', scaleAttrs: ['str', 'dex'], requires: 'dex', blurb: 'Long, thin and precise.' },
   { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 11, ore: 3, logs: 1, damage: 8, speedMs: 3200, scales: 'Strength and Constitution', scaleAttrs: ['str', 'con'], requires: 'str', blurb: 'Slow, heavy and crushing.' },
   { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 14, ore: 4, logs: 0, armor: 5, requires: 'con', blurb: 'Heavy plate for the chest.' },
 ];
+
+/** Weapon kinds and the attributes their damage grows with (and trains in combat). */
+export const WEAPON_TYPES = GEAR_TYPES.filter((g) => g.slot === 'weapon').map((g) => ({
+  id: g.id,
+  name: g.name,
+  scaleAttrs: g.scaleAttrs ?? [],
+}));
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 

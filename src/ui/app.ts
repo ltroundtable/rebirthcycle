@@ -7,15 +7,16 @@ import { maxHp } from '../game/combat';
 import { ENEMIES } from '../game/data/combat';
 import { CRAFTING } from '../game/data/crafting';
 import { GATHERING } from '../game/data/gathering';
-import { ITEMS } from '../game/data/items';
+import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
 import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, isGatheringSkill, SKILL_IDS, SKILLS, type SkillId } from '../game/data/skills';
 import type { Game, TickResult } from '../game/game';
 import { itemView } from '../game/itemInfo';
 import { hasNews, type Summary } from '../game/summary';
 import { bar, h, setText } from './dom';
-import { fmtCountdown } from './format';
+import { fmt, fmtCountdown } from './format';
 import { openModal } from './modal';
 import { showOfflineReport } from './offline';
+import { popupSettings } from './popups';
 import { createToaster, type ToastKind } from './toast';
 import type { AppContext, TabId, View } from './types';
 import { bankView } from './views/bank';
@@ -193,34 +194,34 @@ export class App implements AppContext {
   }
 
   private handleSummary(summary: Summary): void {
-    for (const up of summary.levelUps) {
-      this.toast(`${SKILLS[up.skill].name} level ${up.to}!`, 'level');
-      const unlocks = isGatheringSkill(up.skill)
-        ? GATHERING[up.skill].nodes.map((n) => ({ level: n.level, name: n.name }))
-        : CRAFTING[up.skill].recipes.map((r) => ({ level: r.level, name: ITEMS[r.outputId]?.name ?? r.name }));
-      for (const u of unlocks) {
-        if (u.level > up.from && u.level <= up.to) this.toast(`Unlocked: ${u.name}`, 'good');
+    const popups = popupSettings();
+    if (popups.skillLevels) {
+      for (const up of summary.levelUps) {
+        this.toast(`${SKILLS[up.skill].name} level ${up.to}!`, 'level');
+        const unlocks = isGatheringSkill(up.skill)
+          ? GATHERING[up.skill].nodes.map((n) => ({ level: n.level, name: n.name }))
+          : CRAFTING[up.skill].recipes.map((r) => ({ level: r.level, name: ITEMS[r.outputId]?.name ?? r.name }));
+        for (const u of unlocks) {
+          if (u.level > up.from && u.level <= up.to) this.toast(`Unlocked: ${u.name}`, 'good');
+        }
       }
     }
-    for (const key of summary.notableCrafts) {
-      const made = itemView(key);
-      if (made) this.toast(`${made.name}!`, made.quality === 'masterwork' ? 'level' : 'good');
+    if (popups.items) this.toastItems(summary, popups.bankTotals);
+    if (popups.masteryLevels) {
+      for (const up of summary.masteryUps) {
+        const target = describeMasteryKey(up.key);
+        if (target) this.toast(`${target.name} mastery ${up.to}`, 'mastery');
+      }
+      for (const up of summary.attributeMasteryUps) {
+        const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
+        if (attr) this.toast(`${attr.name} mastery ${up.to}`, 'mastery');
+      }
     }
-    for (const up of summary.masteryUps) {
-      const target = describeMasteryKey(up.key);
-      if (target) this.toast(`${target.name} mastery ${up.to}`, 'mastery');
-    }
-    for (const up of summary.attributeUps) {
-      const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
-      if (attr) this.toast(`${attr.name} ${up.to}`, 'attribute');
-    }
-    for (const up of summary.attributeMasteryUps) {
-      const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
-      if (attr) this.toast(`${attr.name} mastery ${up.to}`, 'mastery');
-    }
-    for (const itemId of summary.rareFinds) {
-      const item = ITEMS[itemId];
-      if (item) this.toast(`Found: ${item.name}!`, 'good');
+    if (popups.attributeLevels) {
+      for (const up of summary.attributeUps) {
+        const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
+        if (attr) this.toast(`${attr.name} ${up.to}`, 'attribute');
+      }
     }
     if (summary.outOfFood) this.toast('Your hero is out of food!', 'warn');
     if (summary.stopped) this.toast(summary.stopped, 'warn');
@@ -228,6 +229,26 @@ export class App implements AppContext {
 
     if (summary.levelUps.length > 0) this.refresh();
     else this.view?.onSummary?.(summary);
+  }
+
+  /**
+   * One pop-up per item gained, with its icon. Rare finds and Fine-or-better crafts stand out.
+   * Lucky Coins are left out: they get their own window.
+   */
+  private toastItems(summary: Summary, bankTotals: boolean): void {
+    for (const [key, qty] of Object.entries(summary.items)) {
+      if (key === LUCKY_COIN_ID || qty <= 0) continue;
+      const view = itemView(key);
+      if (!view) continue;
+      const kind: ToastKind =
+        view.quality === 'masterwork'
+          ? 'level'
+          : summary.notableCrafts.includes(key) || summary.rareFinds.includes(key)
+            ? 'good'
+            : 'item';
+      const total = bankTotals ? ` (${fmt(this.game.state.inventory[key] ?? 0)} in bank)` : '';
+      this.toaster.toast(`+${fmt(qty)} ${view.name}${total}`, kind, sprite(view.sprite, 24));
+    }
   }
 
   private showLuckyCoin(count: number, bossIds: string[] = []): void {

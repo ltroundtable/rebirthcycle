@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v1.6 · 2026-12-12 · Milestones 1–4 are live (v0.7.0).
+**Status:** Draft v1.7 · 2026-12-12 · Milestones 1–4 are live, plus the v0.7.1 update (combat training, rapier, pop-up settings).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -80,9 +80,9 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 | Cooking | CON | DEX |
 | Enchanting | INT | WIS |
 | Exploring | WIS | DEX |
-| Combat: heavy weapons | STR | |
-| Combat: light weapons | DEX | |
-| Combat: taking hits | CON | |
+| Combat: damage dealt | The weapon's attribute(s) | |
+| Combat: damage taken | CON | |
+| Combat: dodges and critical hits | DEX | |
 | Combat: attack spells | INT | |
 | Combat: healing spells | WIS | |
 
@@ -90,6 +90,7 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 Each weapon type gets more from certain attributes:
 - **Swords and axes:** STR
 - **Daggers:** DEX
+- **Rapiers:** STR + DEX
 - **Maces:** STR + CON
 - **Staves and wands:** INT
 
@@ -148,7 +149,7 @@ All skills level from **1 to 100**, and a new material tier unlocks every **20 l
 | 60 | Moonsilver | Ashwood |
 | 80 | Emberite | Ironbark |
 
-- **Six items per metal,** unlocking a few levels apart (+0, +2, +5, +8, +11, +14 levels after the metal's tier):
+- **Seven items per metal,** unlocking a few levels apart (+0, +2, +5, +8, +10, +11, +14 levels after the metal's tier):
 
 | Item | Materials | First-guess stats (Copper) |
 |---|---|---|
@@ -156,6 +157,7 @@ All skills level from **1 to 100**, and a new material tier unlocks every **20 l
 | Helmet | 2 ore | 2 armor |
 | Boots | 2 ore | 2 armor |
 | Sword | 2 ore + 1 log | 5 damage, every 2.4s, scales with STR |
+| Rapier | 2 ore + 1 log | 4 damage, every 2.0s, scales with STR + DEX (added in v0.7.1) |
 | Mace | 3 ore + 1 log | 8 damage, every 3.2s, scales with STR + CON |
 | Chestplate | 4 ore | 5 armor |
 
@@ -227,13 +229,28 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 - **Losing:** at 0 HP the hero **retreats to camp and loses nothing**.
 - **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, only food heals.
 - **Offline:** fights run offline too. The summary shows kills, food eaten and drops.
-- **No Combat level:** fighting trains the weapon's attribute (1 XP/s) and some Constitution (0.5 XP/s) directly.
+- **No Combat level:** fighting trains attributes directly, from what happens in the fight (see below).
+
+### Combat training (decided 2026-12-12, v0.7.1)
+Attributes train from fight events, not from time spent:
+
+| Event | Trains | XP (first guess) |
+|---|---|---|
+| Dealing damage | The weapon's attribute; split evenly for two-attribute weapons (mace: STR + CON, rapier: STR + DEX) | 0.5 per point of damage |
+| Taking damage | CON | 0.25 per point, counted **before armor** so armor doesn't slow it |
+| Dodging an attack | DEX | 0.5 per point of the dodged attack's damage |
+| Critical hit | DEX, on top of the weapon XP | 0.5 per point of the crit's damage |
+
+- **Overkill doesn't count:** only damage the enemy had left counts, so every kill is worth the same XP.
+- **Pace:** about the old time-based pace on Greenmeadow Road, and 2–4× faster in Mirewood and Cinder Caves, since you hit (and get hit) harder there. Combat becomes the quicker way to train STR, CON and DEX later on.
+- **Weak enemies** barely train CON, because they rarely hurt you.
+- **Crits** come from Luck, so they only add much DEX once you hold some Lucky Coins.
 
 ### Hero combat stats
 | Stat | Formula (first guess) |
 |---|---|
 | Max HP | 50 + 5 × CON |
-| Damage per hit | Weapon damage × (1 + 2% per level of its attribute). Sword: STR; Dagger: DEX; Mace: average of STR and CON; bare hands: 1 damage, STR |
+| Damage per hit | Weapon damage × (1 + 2% per level of its attribute). Sword: STR; Dagger: DEX; Rapier: average of STR and DEX; Mace: average of STR and CON; bare hands: 1 damage, STR |
 | Attack speed | Weapon speed, 0.2% faster per DEX (20% at 100) |
 | Hit chance | 80% + 0.4% per DEX above the enemy's level (30–98%) |
 | Enemy hit chance | 80% + 0.4% per enemy level above your DEX (20–95%) |
@@ -243,7 +260,7 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 
 ### Gear requirements (decided 2026-12-12)
 - **Gear needs a level in its attribute:** Copper 1, Iron 20, Cobalt 40, Moonsilver 60, Emberite 80.
-- **Which attribute:** daggers need DEX, swords and maces need STR, and armor needs CON.
+- **Which attribute:** daggers and rapiers need DEX, swords and maces need STR, and armor needs CON.
 - **Enforcement:** you can't equip gear until you meet its requirement.
 
 ### Enemy mastery (decided 2026-12-12)
@@ -387,6 +404,7 @@ Cooking mastery adds up to +20% on top.
   - **Phones:** the bottom bar is **Skills · Fight · Bank · Hero · Settings**. The Skills page lists every skill.
   - **Computers:** a sidebar lists every skill directly.
   - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button.
+- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons and the Lucky Coin window always show. A Gold switch comes with gold and the shop.
 - **Themes:** six color themes in Settings: Ember (default), Forest, Ocean, Amethyst, Rose and Frost. Each sets an accent color and tints the backgrounds. The theme is saved per device and isn't part of the save code.
 - **Saves:** stored in the browser on each device, with an export/import save code to move them between devices.
 - **Save guard:** an outdated copy of the page never loads or overwrites a save made by a newer version. It shows "Update needed" with a refresh button instead (v0.4.1).

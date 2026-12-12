@@ -338,6 +338,26 @@ const DAGGER = [
   '.oo.............',
 ];
 
+// Rapier: a long, thin blade with a curved hand guard (knuckle bow) around the grip.
+const RAPIER = [
+  '..............oo',
+  '.............oLo',
+  '............oLDo',
+  '...........oLDo.',
+  '..........oLDo..',
+  '.........oLDo...',
+  '........oLDo....',
+  '.......oLDo.....',
+  '..oo..oLDo......',
+  '..oDooLDo.......',
+  '...oDDMDo.......',
+  '....oHDDo.......',
+  '...oHhoMDo......',
+  '..oHho.oDo......',
+  '.oMho.oDo.......',
+  '..ooDDDo........',
+];
+
 const MACE = [
   '...........o....',
   '.........ooMoo..',
@@ -941,6 +961,7 @@ export const SPRITES = {
   // Smithed gear (one per metal)
   ...gearSet('dagger', DAGGER, HANDLE),
   ...gearSet('sword', SWORD, HANDLE),
+  ...gearSet('rapier', RAPIER, HANDLE),
   ...gearSet('mace', MACE, HANDLE),
   ...helmetSet(),
   ...gearSet('chestplate', CHESTPLATE),

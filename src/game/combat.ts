@@ -17,6 +17,7 @@ import {
   DAMAGE_VARIANCE,
   ENEMIES,
   ENEMY_MASTERY_DAMAGE_PER_LEVEL,
+  ENEMY_MASTERY_XP_PER_SECOND,
   enemyHitChance,
   heroHitChance,
   HP_BASE,
@@ -24,6 +25,10 @@ import {
   RESPAWN_MS,
   SPEED_PER_DEX,
   UNARMED,
+  XP_PER_CRIT_DAMAGE,
+  XP_PER_DAMAGE_DEALT,
+  XP_PER_DAMAGE_DODGED,
+  XP_PER_DAMAGE_TAKEN,
   type EnemyDef,
 } from './data/combat';
 import { GATHERING } from './data/gathering';
@@ -50,8 +55,8 @@ export interface HeroStats {
   critChance: number;
   critMultiplier: number;
   dex: number;
-  /** Attribute trained most by fighting with the current weapon. */
-  trains: TrainedAttributeId;
+  /** Attributes the weapon's damage trains (XP split evenly between them). */
+  trains: TrainedAttributeId[];
   weaponName: string;
 }
 
@@ -78,7 +83,7 @@ export function heroStats(state: GameState): HeroStats {
     critChance: Math.min(CRIT_CHANCE_CAP, CRIT_CHANCE_PER_LUCK * luck(state)),
     critMultiplier: CRIT_BASE_MULTIPLIER + CRIT_MULTIPLIER_PER_STR * level(state, 'str'),
     dex,
-    trains: scaleAttrs[0],
+    trains: scaleAttrs,
     weaponName: weaponKey ? (itemView(weaponKey)?.name ?? 'Weapon') : 'Bare hands',
   };
 }
@@ -173,13 +178,15 @@ function onKill(state: GameState, enemy: EnemyDef, summary: Summary): void {
   }
 }
 
-/** Fighting trains the weapon's attribute (1 XP/s), some Constitution (0.5 XP/s) and enemy mastery (1/s). */
-function trainWhileFighting(state: GameState, enemy: EnemyDef, hero: HeroStats, ms: number, summary: Summary): void {
-  const seconds = ms / 1000;
-  if (seconds <= 0) return;
-  addAttributeXp(state, hero.trains, seconds, summary);
-  if (hero.trains !== 'con') addAttributeXp(state, 'con', seconds * 0.5, summary);
-  addMasteryXp(state, enemyMasteryKey(enemy.id), seconds, summary);
+/**
+ * Attribute training comes from fight events (see the XP_PER_* constants):
+ * damage dealt trains the weapon's attributes, damage taken trains Constitution,
+ * and dodges and critical hits train Dexterity. Enemy mastery still grows with time.
+ */
+function trainDamageDealt(state: GameState, hero: HeroStats, landed: number, crit: boolean, summary: Summary): void {
+  const each = (landed * XP_PER_DAMAGE_DEALT) / hero.trains.length;
+  for (const id of hero.trains) addAttributeXp(state, id, each, summary);
+  if (crit) addAttributeXp(state, 'dex', landed * XP_PER_CRIT_DAMAGE, summary);
 }
 
 /** Simulates `ms` of the current fight. Ends the fight (retreat) if the hero falls. */
@@ -217,7 +224,7 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
     c.heroTimerMs += step;
     c.enemyTimerMs += step;
     remaining -= step;
-    trainWhileFighting(state, enemy, hero, step, summary);
+    if (step > 0) addMasteryXp(state, enemyMasteryKey(enemy.id), (step / 1000) * ENEMY_MASTERY_XP_PER_SECOND, summary);
 
     if (c.heroTimerMs >= hero.intervalMs) {
       c.heroTimerMs = 0;
@@ -226,6 +233,8 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
         let dmg = hero.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - armorReduction(enemy.armor));
         if (crit) dmg *= hero.critMultiplier;
         dmg = Math.max(0.5, round1(dmg));
+        // Only damage the enemy actually had left counts for training, so every kill is worth the same.
+        trainDamageDealt(state, hero, Math.min(dmg, c.enemyHp), crit, summary);
         c.enemyHp -= dmg;
         log(summary, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
       } else {
@@ -241,9 +250,11 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
 
     if (c.enemyTimerMs >= enemy.attackMs) {
       c.enemyTimerMs = 0;
+      const raw = enemy.damage * variance();
       if (Math.random() < enemyHitChance(enemy.level, hero.dex)) {
-        const dmg = Math.max(0.5, round1(enemy.damage * variance() * (1 - hero.damageReduction)));
+        const dmg = Math.max(0.5, round1(raw * (1 - hero.damageReduction)));
         state.hero.hp -= dmg;
+        addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
         log(summary, `${enemy.name} hits you for ${dmg}.`);
         if (state.hero.hp <= 0) {
           state.hero.hp = 0;
@@ -253,7 +264,8 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
         }
         autoEat(state, hero, summary);
       } else {
-        log(summary, `${enemy.name} misses.`);
+        addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
+        log(summary, `You dodge the ${enemy.name}'s attack.`);
       }
     }
   }

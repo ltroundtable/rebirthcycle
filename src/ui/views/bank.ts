@@ -19,7 +19,10 @@ export function gearLines(key: string, game?: Game): Child[] {
   if (stats.damage !== null) lines.push(h('p', { class: 'stat-line' }, `Damage ${stats.damage}`));
   if (stats.speedMs !== null) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
   if (stats.armor !== null) lines.push(h('p', { class: 'stat-line' }, `Armor ${stats.armor}`));
-  if (view.def.gear.scales) lines.push(h('p', { class: 'stat-line muted' }, `Scales with ${view.def.gear.scales} in combat`));
+  if (view.def.gear.scales) {
+    const both = (view.def.gear.scaleAttrs?.length ?? 1) > 1;
+    lines.push(h('p', { class: 'stat-line muted' }, `Damage grows with ${view.def.gear.scales}, and its hits train ${both ? 'both' : 'it'}`));
+  }
   const req = view.def.gear.requires;
   if (req && req.level > 1) {
     const name = ATTRIBUTES.find((a) => a.id === req.attribute)?.name ?? req.attribute;

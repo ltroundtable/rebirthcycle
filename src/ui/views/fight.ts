@@ -260,7 +260,7 @@ export function fightView(ctx: AppContext): View {
       h(
         'p',
         { class: 'hint' },
-        'Pick an enemy to fight it automatically, again and again. Your hero eats the food you choose when HP gets low. If your hero falls, they retreat to camp and lose nothing. Fighting trains your weapon\'s attribute and some Constitution, and each enemy has its own mastery (+0.1% damage against it per level).',
+        'Pick an enemy to fight it automatically, again and again. Your hero eats the food you choose when HP gets low. If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes, damage you take trains Constitution, and dodges and critical hits train Dexterity. Each enemy has its own mastery (+0.1% damage against it per level).',
       ),
       battle,
       tabs,

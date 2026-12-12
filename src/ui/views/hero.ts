@@ -3,6 +3,7 @@ import { luckyCoinChance } from '../../game/actions';
 import { attributeProgress, luck, MAX_ATTRIBUTE_LEVEL } from '../../game/attributes';
 import { ATTRIBUTES, FUTURE_TRAINING, type TrainedAttributeId } from '../../game/data/attributes';
 import { CRAFTING } from '../../game/data/crafting';
+import { WEAPON_TYPES } from '../../game/data/equipment';
 import { GATHERING } from '../../game/data/gathering';
 import { LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
 import { isGatheringSkill, SKILL_IDS, SKILLS } from '../../game/data/skills';
@@ -81,6 +82,23 @@ function equipmentSection(ctx: AppContext): HTMLElement {
   return el;
 }
 
+/** "a, b or c" */
+function orList(items: string[]): string {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
+}
+
+/** What trains an attribute in the Fight tab, or null if nothing does yet. */
+function combatTraining(id: TrainedAttributeId): string | null {
+  const weapons = WEAPON_TYPES.filter((w) => w.scaleAttrs.includes(id)).map((w) => w.name.toLowerCase());
+  const dealt = weapons.length ? `damage you deal with a ${orList(weapons)}${id === 'str' ? ' (or bare hands)' : ''}` : null;
+  const parts: string[] = [];
+  if (id === 'con') parts.push('damage you take');
+  if (id === 'dex') parts.push('dodges', 'critical hits');
+  if (dealt) parts.push(dealt);
+  if (!parts.length) return null;
+  return `Fighting: ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`}`;
+}
+
 function trainedBy(id: TrainedAttributeId): string {
   const sources: string[] = [];
   for (const skill of SKILL_IDS) {
@@ -88,7 +106,9 @@ function trainedBy(id: TrainedAttributeId): string {
     if (trains.main === id) sources.push(SKILLS[skill].name);
     else if (trains.minor === id) sources.push(`${SKILLS[skill].name} (a little)`);
   }
-  return sources.length ? sources.join(', ') : 'Nothing yet';
+  const combat = combatTraining(id);
+  if (combat) sources.push(combat);
+  return sources.length ? sources.join(' · ') : 'Nothing yet';
 }
 
 /** Up to 3 decimals, without trailing zeros: 0.1 → "0.1", 0.0123 → "0.012" */
@@ -160,7 +180,7 @@ export function heroView(ctx: AppContext): View {
       xpText,
       h('div', { class: 'attr-mastery' }, masteryText, masteryBar.el),
       h('p', { class: 'attr-line' }, h('strong', null, 'Trained by: '), trainedBy(id)),
-      h('p', { class: 'attr-line muted' }, `Later: ${FUTURE_TRAINING[id]}`),
+      FUTURE_TRAINING[id] ? h('p', { class: 'attr-line muted' }, `Later: ${FUTURE_TRAINING[id]}`) : null,
       h('p', { class: 'attr-line muted' }, `In combat: ${attr.combat}`),
     );
   });

@@ -3,10 +3,11 @@ import type { GameState } from '../../game/state';
 import { h, setText } from '../dom';
 import { fmtDuration } from '../format';
 import { confirmModal } from '../modal';
+import { POPUP_OPTIONS, popupSettings, setPopupSetting } from '../popups';
 import { currentThemeId, setTheme, THEMES } from '../theme';
 import type { AppContext, View } from '../types';
 
-export const GAME_VERSION = '0.7.0';
+export const GAME_VERSION = '0.7.1';
 
 /** Theme picker: one swatch per theme. Applies instantly; saved on this device only. */
 function themeSection(): HTMLElement {
@@ -42,6 +43,47 @@ function themeSection(): HTMLElement {
     h('h2', null, 'Theme'),
     h('p', null, 'Pick a color theme. It is saved on this device only, so your phone and computer can use different themes.'),
     h('div', { class: 'theme-grid' }, ...swatches.map((s) => s.btn)),
+  );
+}
+
+/** Pop-up switches: which progress pop-ups show in the corner. Saved on this device only. */
+function popupsSection(): HTMLElement {
+  const rows = POPUP_OPTIONS.map((opt) => {
+    const input = h('input', { type: 'checkbox', class: 'switch-input', role: 'switch' });
+    input.checked = popupSettings()[opt.id];
+    const row = h(
+      'label',
+      { class: `switch-row${opt.id === 'bankTotals' ? ' sub' : ''}` },
+      h('span', { class: 'switch-text' }, h('span', { class: 'switch-name' }, opt.name), h('span', { class: 'switch-example' }, opt.example)),
+      input,
+      h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
+    );
+    input.addEventListener('change', () => {
+      setPopupSetting(opt.id, input.checked);
+      sync();
+    });
+    return { opt, input, row };
+  });
+  // Bank totals only apply to item pop-ups.
+  function sync() {
+    const itemsOn = popupSettings().items;
+    for (const r of rows) {
+      if (r.opt.id !== 'bankTotals') continue;
+      r.input.disabled = !itemsOn;
+      r.row.classList.toggle('disabled', !itemsOn);
+    }
+  }
+  sync();
+  return h(
+    'div',
+    { class: 'settings-section' },
+    h('h2', null, 'Pop-ups'),
+    h(
+      'p',
+      null,
+      'Choose which progress pop-ups show in the corner. Warnings, like running out of food, always show, and so does the Lucky Coin window. Saved on this device only.',
+    ),
+    h('div', { class: 'switch-list' }, ...rows.map((r) => r.row)),
   );
 }
 
@@ -149,6 +191,8 @@ export function settingsView(ctx: AppContext): View {
     ),
 
     themeSection(),
+
+    popupsSection(),
 
     h(
       'div',
