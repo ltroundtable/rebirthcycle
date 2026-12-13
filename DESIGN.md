@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–7 are live; Milestone 8 (Polish) is under way (v0.12.1).
+**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–9 are live (v0.13.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -105,20 +105,21 @@ Each weapon type gets more from certain attributes:
 
 ## 5. Skills
 
-All skills level from **1 to 100**, and a new material tier unlocks every **20 levels** (1, 20, 40, 60, 80), so each skill has 5 tiers. In-between tiers can be added later. First-guess pace for Woodcutting: level 50 after about 2 hours of chopping, and level 100 after about 12 hours.
+More skills are planned: see **§16**. All skills level from **1 to 100**, and a new material tier unlocks every **20 levels** (1, 20, 40, 60, 80), so each skill has 5 tiers. In-between tiers can be added later. First-guess pace for Woodcutting: level 50 after about 2 hours of chopping, and level 100 after about 12 hours.
 
 ### Gathering
-*(Built in v0.4.0, Milestone 2.)* All three skills share the same times and XP so they level at the same pace:
+*(Built in v0.4.0, Milestone 2; Foraging in v0.13.0, Milestone 9.)* All gathering skills share the same times and XP so they level at the same pace:
 
-| Level | Time / XP | Woodcutting | Mining | Fishing |
-|---|---|---|---|---|
-| 1 | 3s / 10 | Pine | Copper | Shiner |
-| 20 | 4s / 25 | Birch | Iron | Trout |
-| 40 | 5s / 60 | Oak | Cobalt | Pike |
-| 60 | 6s / 140 | Ashwood | Moonsilver | Glass Eel |
-| 80 | 8s / 280 | Ironbark | Emberite | Ember Koi |
+| Level | Time / XP | Woodcutting | Mining | Fishing | Foraging |
+|---|---|---|---|---|---|
+| 1 | 3s / 10 | Pine | Copper | Shiner | Sunpetal (+ Bitterweed) |
+| 20 | 4s / 25 | Birch | Iron | Trout | Marshmint (+ Bogshade) |
+| 40 | 5s / 60 | Oak | Cobalt | Pike | Emberleaf (+ Ashcap) |
+| 60 | 6s / 140 | Ashwood | Moonsilver | Glass Eel | Frostleaf (+ Moonshade) |
+| 80 | 8s / 280 | Ironbark | Emberite | Ember Koi | Starbloom (+ Dreadroot) |
 
 - **Woodcutting** gives logs, **Mining** gives ore, and **Fishing** gives raw fish.
+- **Foraging** (v0.13.0) gives **herbs** from forage patches, and **1 in 4** finds also turns up the tier's **toxic plant** (in brackets above), the base of poisons. Trains WIS and some DEX. Seeds come later, with Farming.
 - **Spots are found by exploring** (v0.9.0): each tree, rock and fishing spot must be found while exploring before it can be gathered idly (see §8). Tiers 4–5 (level 60 and 80) wait for later areas.
 - **Collectibles:** these have no use yet.
   - **Mining:** about 1 in 100 actions finds a **gem**: Quartz, Garnet, Topaz, Sapphire, or the rare Starstone.
@@ -133,6 +134,20 @@ All skills level from **1 to 100**, and a new material tier unlocks every **20 l
 | **Smithing** | Ore + logs → weapons and armor | STR / INT |
 | **Cooking** | Raw fish → cooked food that heals in combat and while exploring | CON / DEX |
 | **Enchanting** | Logs → wands and staves (built in v0.8.0). Gem enchantments on gear (e.g. +2 STR) come later. | INT / WIS |
+| **Alchemy** | Herbs, toxic plants, logs and ore → potions and weapon poisons (built in v0.13.0, see below) | INT / WIS |
+
+### Alchemy (v0.13.0, Milestone 9)
+Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 1, 6 and 11):
+
+| Recipe | Ingredients (tier 1) | Effect (tier 1 / 2 / 3 / 4 / 5) | Lasts |
+|---|---|---|---|
+| **Potion of Might** (Minor, plain, Greater, Superior, Grand) | 2 Sunpetal + 1 Pine Log | +10 / 15 / 20 / 25 / 30% damage (weapon and spells) | 10 fights |
+| **Potion of Warding** | 2 Sunpetal + 1 Copper Ore | −10 / 15 / 20 / 25 / 30% damage taken | 10 fights |
+| **Weapon Poison** (Bitterweed, Bogshade, Ashcap, Moonshade, Dreadroot) | 2 Bitterweed + 1 Sunpetal | Each weapon hit that lands poisons the enemy for 2 / 5 / 9 / 14 / 20 damage a second for 5 seconds (a new hit restarts it; it doesn't stack). Poison ignores armor and magic resist, and can finish an enemy. Spells don't apply it. | 30 hits |
+
+- Higher tiers use that tier's herb, toxic plant, log and ore.
+- **Recipe mastery** makes what it brews last longer: +0.5% per level, so +50% at mastery 100 (15 fights, 45 hits).
+- **Using them:** the Fight and Explore pages have a **Potion** and a **Poison** picker next to Food. When a fight starts and no potion is active, the hero drinks the chosen one. When the weapon's coating runs out, the next hit that lands re-coats it. Both work offline, and every enemy met while exploring counts as a fight. The battle panel shows what's active and how long it has left; a poisoned enemy's HP bar turns green.
 
 **Crafting rules:**
 - Crafting uses materials from the Bank and stops with a message when you run out, offline too.
@@ -403,9 +418,10 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ### Finds unlock idle play (decided 2026-12-12)
 - Every gathering spot and regular enemy must be **found while exploring** before it can be done idly on the Skills or Fight pages.
 - **How many finds:** 10 for tier 1, +5 per tier after that:
-  - **10** in Greenmeadow Road (Pine, Copper, Shiner and its three enemies).
-  - **15** in Mirewood Marsh (Birch, Iron, Trout and its three enemies).
-  - **20** in Cinder Caves (Oak, Cobalt, Pike and its three enemies).
+  - **10** in Greenmeadow Road (Pine, Copper, Shiner, Sunpetal and its three enemies).
+  - **15** in Mirewood Marsh (Birch, Iron, Trout, Marshmint and its three enemies).
+  - **20** in Cinder Caves (Oak, Cobalt, Pike, Emberleaf and its three enemies).
+  - Each area has 4 gathering spots since v0.13.0 (Foraging joined), so charting means 7 unlocks.
 - A find counts the moment the encounter appears, win or lose.
 - Skill levels still apply: idle Birch needs 15 finds **and** Woodcutting 20. A spot you're too low for still counts as a find, but the hero can't work it.
 - **Bosses are only found while exploring.** They aren't on the Fight page.
@@ -415,10 +431,10 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ### Encounters
 | Encounter | Chance | What happens |
 |---|---|---|
-| Enemy | 40% | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
-| Gathering spot | 35% | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
-| Treasure cache | 12% | Two handfuls (1–3 each) of the area's materials, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
-| Trap | 12% | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
+| Enemy | 38% (40% before v0.13.0) | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
+| Gathering spot | 45% (35% before v0.13.0, raised so a fourth spot doesn't slow charting) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
+| Treasure cache | 8% (12% before v0.13.0) | Two handfuls (1–3 each) of the area's materials, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
+| Trap | 8% (12% before v0.13.0) | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
 | Wayside shrine | 1% | +25% skill and attribute XP for 10 minutes. A new shrine restarts the timer. |
 
 - **Your past life's grave** (v0.10.0): after a rebirth, about **1 in 1,000** encounters is your last life's grave, **once per life**, in any area. It holds **10% of each Bank stack** that life left behind (rounded down). Only the newest grave counts: being reborn again before finding it replaces it.
@@ -569,8 +585,9 @@ You approve each milestone's plan before it's built, and get a playable test bui
    - ✅ Part 1, pace report: a headless bot plays a first life to the Cinder Drake and records when things happen (`scripts/pacebot.ts`). Results and the open balance questions are in **PACE-REPORT.md**.
    - ✅ Part 2, visual polish (v0.12.0): fight effects, the hero sprite in fights, level-up glow, folding page intros, the saved trip log, attribute icons and a phone-width check of every page.
    - ✅ Part 3, tuning (v0.12.1): fight attribute XP cut to 60%, a starting Copper Dagger, tougher Mirewood and Cinder enemies, and enemies that turn up gradually by Exploration level. Rebirth payoff deliberately left as it is. Before and after are in **PACE-REPORT.md**.
+9. ✅ **Foraging + Alchemy** (v0.13.0): the first two skills from §16. Forage spots in every area, herbs and toxic plants, potions of Might and Warding, weapon poisons, and Potion and Poison pickers for fights and exploring. Charting and boss times stayed the same (pace bot).
 
-**Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses.
+**Later:** quests (with guaranteed Lucky Coins), more exploration areas (including towns and cities), more bosses, and the 13 new skills planned in **§16**.
 
 ---
 
@@ -583,5 +600,73 @@ These don't block early milestones and will be proposed when we reach them:
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8) and tuned in Milestone 8 Part 3 (v0.12.1).
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Gem enchantments:** what gems can add to gear (Enchanting, later).
+- **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
+- **Astrology details:** which half (constellations or planets) goes with the hero and which with skills, and what they give. Classes are a possibility.
+- **Ranged combat:** Woodworking's bows and arrows would add it.
+- **Shields:** Woodworking makes some, so the hero may need an off-hand slot.
+- **Towns and cities:** a new kind of area the hero visits (shops, people to steal from).
 - **World name and story.**
 - **Landmarks** in exploring (see §8).
+
+---
+
+## 16. Planned skills (decided 2026-12-13)
+*(Each skill, or group of skills, gets its own plan to approve before it's built. **Foraging and Alchemy are built** (v0.13.0, Milestone 9); the rest are not yet.)*
+
+The game grows from 6 skills (plus Exploration) to 19. The list is yours:
+
+| Skill | Kind | What it does |
+|---|---|---|
+| Woodcutting | Gathering (built) | Chops wood. |
+| Mining | Gathering (built) | Mines ore, and turns up gems. |
+| Fishing | Gathering (built) | Fishes. |
+| **Foraging** | Gathering | Forages items off the ground and out of bushes: mainly flora for Alchemy and seeds for Farming. |
+| **Hunting** | Gathering | Hunts animals and harvests their materials. |
+| **Extracting** | Gathering | Harvests some of the magic from naturally occurring magic nexuses, for Enchanting. |
+| **Thieving** | Gathering | Steals from people, places and things (see below). |
+| **Farming** | Growing | Grows food, plants and trees. Mostly passive. |
+| **Husbandry** | Growing | Raises livestock. Mostly passive. |
+| Smithing | Crafting (built) | Uses ore to make metal equipment and items. |
+| Cooking | Crafting (built) | Cooks food. |
+| Enchanting | Crafting (built; changes with Woodworking) | Makes magical items. |
+| **Alchemy** | Crafting | Uses flora and other materials to make potions that help the hero, and poisons the hero coats their weapon with. |
+| **Jewelcrafting** | Crafting | Crafts rings and accessories. |
+| **Leatherworking** | Crafting | Uses pelts and hides to make leather armor. |
+| **Tailoring** | Crafting | Uses materials to make clothes. |
+| **Woodworking** | Crafting | Bows, arrows, wooden melee weapons, some shields, base staves and similar wooden things. |
+| **Construction** | Camp | The all-encompassing skill that builds up the camp. It makes its own planks. |
+| **Astrology** | Study | Studies the constellations and planets. |
+
+### Decided so far
+- **Astrology** has two halves, **constellations** and **planets**. One is tied to the hero (combat stats, or maybe classes) and the other to skills. Which is which, and what they give, is still open (§15). Luck keeps its own rule (§9).
+- **Thieving** pulls from the areas: people in the areas, shops and higher-profile people in **towns and cities**, and even **bandit camps** and **enemy strongholds**.
+- **Towns and cities:** some new areas will be towns and cities the hero visits.
+- **Woodworking and Enchanting:** Woodworking makes the base staves and Enchanting makes them magical. (Today Enchanting makes wands and staves straight from logs; that changes when Woodworking arrives.)
+- **Planks** are made in Construction, not Woodworking.
+- **Farming and Husbandry** are mostly passive.
+- **Alchemy** makes the potions and poisons; Cooking stays food. **Brewing** is on the reassess-later list (§15).
+
+### What they'll bring with them (planned when we get there)
+- **Armor for every build:** metal from Smithing (needs Constitution), leather from Leatherworking and clothes from Tailoring, so Dexterity and Intelligence heroes get armor of their own.
+- **New gear:** rings and accessories (Jewelcrafting), shields (Woodworking), and bows and arrows (Woodworking; ranged combat would be new).
+- **New consumables:** potions, and weapon poisons (Alchemy).
+- **Background growing** for Farming and Husbandry, alongside the one-action-at-a-time rule.
+- **Camp buildings** from Construction, including the to-do item: slower HP regen.
+- **Gold,** for Thieving and the shops in towns.
+- **For every new skill:**
+  - Materials and products for 5 tiers.
+  - The attributes it trains.
+  - Achievements and Completion Log entries.
+  - New pixel art.
+
+### Suggested order (not decided)
+1. Foraging + Alchemy
+2. Hunting + Leatherworking + Tailoring
+3. Woodworking, with the Enchanting change
+4. Extracting + Jewelcrafting
+5. Construction: camp building
+6. Farming + Husbandry
+7. Towns and cities, gold, shops and Thieving
+8. Astrology
+
+New skills start with tiers 1–3 in today's three areas. Tiers 4–5 come with the Moonsilver and Emberite areas.

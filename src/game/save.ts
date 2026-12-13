@@ -11,6 +11,8 @@ import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
+import { poisonInfo, potionInfo } from './potions';
+import { POISON_DURATION_MS } from './data/alchemy';
 import {
   GEAR_SLOTS,
   newGame,
@@ -172,7 +174,13 @@ function sanitizeBattle(v: Record<string, unknown>, version: number, exploring: 
     respawnMs: Math.min(MAX_ACTION_MS, nonNegative(v.respawnMs)),
     cooldowns: version >= 9 ? sanitizeCooldowns(v.cooldowns) : {},
     healOverTime: null,
+    poison: null,
   };
+  // Poison on the enemy (save v14).
+  const poison = v.poison;
+  if (enemy && isObject(poison) && nonNegative(poison.perMs) > 0 && nonNegative(poison.msLeft) > 0) {
+    fight.poison = { perMs: Math.min(1, nonNegative(poison.perMs)), msLeft: Math.min(POISON_DURATION_MS, nonNegative(poison.msLeft)) };
+  }
   const hot = v.healOverTime;
   if (isObject(hot) && nonNegative(hot.perMs) > 0 && nonNegative(hot.msLeft) > 0) {
     fight.healOverTime = { perMs: nonNegative(hot.perMs), msLeft: Math.min(MAX_ACTION_MS, nonNegative(hot.msLeft)) };
@@ -273,6 +281,17 @@ function sanitize(raw: unknown, now: number): GameState {
   }
   const buffs = isObject(raw.buffs) ? raw.buffs : {};
   state.buffs.shrineMs = Math.min(SHRINE_MS, nonNegative(buffs.shrineMs));
+  // The active potion and weapon coating (save v14): a real potion or poison, with a sensible count left.
+  const potion = buffs.potion;
+  if (isObject(potion) && typeof potion.itemId === 'string' && potionInfo(potion.itemId)) {
+    const left = Math.min(1000, Math.floor(nonNegative(potion.fightsLeft)));
+    if (left > 0) state.buffs.potion = { itemId: potion.itemId, fightsLeft: left };
+  }
+  const coat = buffs.poison;
+  if (isObject(coat) && typeof coat.itemId === 'string' && poisonInfo(coat.itemId)) {
+    const left = Math.min(1000, Math.floor(nonNegative(coat.hitsLeft)));
+    if (left > 0) state.buffs.poison = { itemId: coat.itemId, hitsLeft: left };
+  }
 
   // ---- Rebirth (added in save v11): life number, shop upgrades, the grave and achievements ----
   // Read before anything that checks finds, since Old Trails changes how many are needed.
@@ -357,6 +376,9 @@ function sanitize(raw: unknown, now: number): GameState {
   state.combatSettings.foodKey = typeof foodKey === 'string' && itemView(foodKey)?.def.food ? foodKey : null;
   const eatBelow = typeof settings.eatBelow === 'number' ? settings.eatBelow : 0.5;
   state.combatSettings.eatBelow = Math.max(0.1, Math.min(0.9, eatBelow));
+  // Potion and poison slots (save v14).
+  state.combatSettings.potionKey = typeof settings.potionKey === 'string' && potionInfo(settings.potionKey) ? settings.potionKey : null;
+  state.combatSettings.poisonKey = typeof settings.poisonKey === 'string' && poisonInfo(settings.poisonKey) ? settings.poisonKey : null;
 
   // ---- Magic (added in save v8) ----
   // Older saves keep the new game's defaults: Ember Dart and Mend in the slots, heal below 60%.

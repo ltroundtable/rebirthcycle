@@ -407,6 +407,7 @@ export function exploreView(ctx: AppContext): View {
   // ---------- Per-frame update ----------
   function update(now: number) {
     header.update();
+    supplies.update();
     const s = game.state;
     const ex = s.explore;
     const area = ex ? exploreArea(ex.areaId) : undefined;
@@ -489,7 +490,8 @@ export function exploreView(ctx: AppContext): View {
         );
       } else if (enemy) {
         foeHp.set(c.enemyHp / enemy.maxHp);
-        setText(foeHpText, `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP`);
+        setText(foeHpText, `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP${c.poison ? ' · poisoned' : ''}`);
+        foeHp.el.classList.toggle('poisoned', !!c.poison);
         foeAtk.set(c.enemyTimerMs / enemy.attackMs);
       } else {
         foeHp.set(0);

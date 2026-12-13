@@ -17,6 +17,7 @@ import { decodeSave, encodeSave, loadFromStorage, writeToStorage } from './save'
 import { performRebirth, rebirthError, type RebirthPlan } from './rebirth';
 import { newGame, TRIP_LOG_LINES, type ActiveAction, type GameState } from './state';
 import { emptySummary, type Summary } from './summary';
+import { beginFight, poisonInfo, potionInfo } from './potions';
 import { offlineCapHours } from './upgrades';
 import { levelForXp } from './xp';
 
@@ -121,6 +122,7 @@ export class Game {
     this.state.explore = null;
     this.state.autoExplore.returnTo = null;
     this.state.combat = newBattle(enemyId, enemy.maxHp, 0);
+    beginFight(this.state, emptySummary(), () => {});
     this.save();
     return null;
   }
@@ -169,6 +171,18 @@ export class Game {
 
   setFood(key: string | null): void {
     this.state.combatSettings.foodKey = key;
+    this.save();
+  }
+
+  /** The potion drunk before fights (Alchemy), or null for none. A potion already active keeps going. */
+  setPotion(key: string | null): void {
+    this.state.combatSettings.potionKey = key && potionInfo(key) ? key : null;
+    this.save();
+  }
+
+  /** The poison the weapon is coated with when the coating runs out, or null for none. */
+  setPoison(key: string | null): void {
+    this.state.combatSettings.poisonKey = key && poisonInfo(key) ? key : null;
     this.save();
   }
 

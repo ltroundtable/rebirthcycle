@@ -23,8 +23,10 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  *      and `stats.masterworks`.
  * v12: `itemsSeen` (Completion Log) and `autoExplore` (Wanderlust).
  * v13: `tripLog`: the Explore page's trip log is saved, so it survives reloads.
+ * v14: Foraging and Alchemy: potion and poison slots in `combatSettings`, the active potion and
+ *      weapon coating in `buffs`, and a poison on the enemy in `CombatState`.
  */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -59,6 +61,8 @@ export interface CombatState {
   cooldowns: Record<string, number>;
   /** A heal-over-time spell in progress (Renewal, Verdant Tide). */
   healOverTime: { perMs: number; msLeft: number } | null;
+  /** Poison on the enemy from a coated weapon (v14): damage per ms, and how long it has left. */
+  poison: { perMs: number; msLeft: number } | null;
 }
 
 /** A gathering spot the hero is working while exploring. */
@@ -117,8 +121,15 @@ export interface GameState {
    * ("woodcutting:pine", "combat:field_rat"). Enough finds unlock it for idle play.
    */
   found: Record<string, number>;
-  /** Time left on the wayside shrine's XP bonus. */
-  buffs: { shrineMs: number };
+  /**
+   * Time left on the wayside shrine's XP bonus, the potion the hero drank (fights left) and the
+   * poison on their weapon (hits left).
+   */
+  buffs: {
+    shrineMs: number;
+    potion: { itemId: string; fightsLeft: number } | null;
+    poison: { itemId: string; hitsLeft: number } | null;
+  };
   hero: { hp: number; mana: number };
   combatSettings: {
     /** Cooked food the hero eats automatically (item key), or null. */
@@ -130,6 +141,10 @@ export interface GameState {
     supportSpell: string | null;
     /** Cast the support spell when HP falls below this share of max HP. */
     healBelow: number;
+    /** Potion drunk at the start of a fight when none is active (item id), or null. */
+    potionKey: string | null;
+    /** Poison the weapon is coated with when the coating runs out (item id), or null. */
+    poisonKey: string | null;
   };
   stats: {
     actionsCompleted: number;
@@ -184,10 +199,10 @@ export function newGame(now: number): GameState {
     combat: null,
     explore: null,
     found: {},
-    buffs: { shrineMs: 0 },
+    buffs: { shrineMs: 0, potion: null, poison: null },
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
-    combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6 },
+    combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6, potionKey: null, poisonKey: null },
     stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0 },
     rebirth: { life: 1, upgrades: {}, grave: null },
     achievements: [],

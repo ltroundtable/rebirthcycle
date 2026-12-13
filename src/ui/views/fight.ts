@@ -251,7 +251,7 @@ export function fightView(ctx: AppContext): View {
     enemyArt.classList.toggle('defeated', !!(c && enemy && c.respawnMs));
     if (c && enemy) {
       enemyHp.set(c.enemyHp / enemy.maxHp);
-      setText(enemyHpText, c.respawnMs ? 'Defeated!' : `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP`);
+      setText(enemyHpText, c.respawnMs ? 'Defeated!' : `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP${c.poison ? ' · poisoned' : ''}`);
       enemyAtk.set(c.respawnMs ? 0 : c.enemyTimerMs / enemy.attackMs);
       setText(
         status,
@@ -273,6 +273,9 @@ export function fightView(ctx: AppContext): View {
       );
     }
     retreatBtn.hidden = !c;
+    supplies.update();
+    // Poison on the enemy (Milestone 9).
+    enemyHp.el.classList.toggle('poisoned', !!c?.poison);
     setText(
       statsLine,
       `${hero.weaponName}: ${r1(hero.damage)} ${hero.magicWeapon ? 'magic ' : ''}damage every ${fmtSeconds(Math.round(hero.intervalMs))} · Armor ${r1(hero.armor)} (−${pct(hero.damageReduction)} physical) · Magic resist ${r1(hero.magicResist)} (−${pct(hero.magicReduction)} magic) · Crit ${pct(hero.critChance)} (×${r1(hero.critMultiplier)})`,

@@ -39,7 +39,10 @@ function obtainableItems(): Set<string> {
   const got = new Set<string>([LUCKY_COIN_ID, BURNT_FISH_ID]);
   for (const skill of GATHERING_SKILL_IDS) {
     const def = GATHERING[skill];
-    def.nodes.slice(0, TIERS_IN_GAME).forEach((n) => got.add(n.itemId));
+    def.nodes.slice(0, TIERS_IN_GAME).forEach((n) => {
+      got.add(n.itemId);
+      if (n.bonus) got.add(n.bonus.itemId);
+    });
     def.rareFinds?.entries.forEach((e) => got.add(e.itemId));
   }
   for (const enemy of Object.values(ENEMIES)) {

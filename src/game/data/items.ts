@@ -1,5 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
+import { ALCHEMY_ITEMS, FLORA_ITEMS, type PoisonInfo, type PotionInfo } from './alchemy';
 import { GEAR_ITEMS, MAGIC_ITEMS } from './equipment';
 
 export type ItemCategory =
@@ -12,6 +13,8 @@ export type ItemCategory =
   | 'gems'
   | 'treasure'
   | 'trophies'
+  | 'flora'
+  | 'potions'
   | 'special';
 
 export type GearSlot = 'weapon' | 'helmet' | 'body' | 'boots';
@@ -43,6 +46,10 @@ export interface ItemDef {
   gear?: GearInfo;
   /** Cooked food: the Cooking recipe whose mastery boosts its healing. */
   food?: { recipeId: string; heals: number };
+  /** A potion the hero drinks before fights (Alchemy). */
+  potion?: PotionInfo;
+  /** A poison the hero coats their weapon with (Alchemy). */
+  poison?: PoisonInfo;
 }
 
 export const CATEGORY_NAMES: Record<ItemCategory, string> = {
@@ -55,10 +62,12 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   gems: 'Gems',
   treasure: 'Treasure',
   trophies: 'Trophies',
+  flora: 'Flora',
+  potions: 'Potions and poisons',
   special: 'Special',
 };
 
-export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'food', 'logs', 'ores', 'fish', 'gems', 'treasure', 'trophies'];
+export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'food', 'potions', 'logs', 'ores', 'fish', 'flora', 'gems', 'treasure', 'trophies'];
 
 const COOKED: ItemDef[] = [
   { id: 'cooked_shiner', name: 'Cooked Shiner', description: 'Crispy and small. A quick bite between fights.', sprite: 'cooked_shiner', category: 'food', food: { recipeId: 'shiner', heals: 20 } },
@@ -79,6 +88,8 @@ const ITEM_LIST: ItemDef[] = [
   ...GEAR_ITEMS,
   ...MAGIC_ITEMS,
   ...COOKED,
+  ...ALCHEMY_ITEMS,
+  ...FLORA_ITEMS,
   ...TROPHIES,
   // Special
   {

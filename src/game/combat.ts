@@ -47,6 +47,7 @@ import { masteryKey, masteryLevel } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, removeItem, tickBuffs } from './rewards';
 import { GEAR_SLOTS, type CombatState, type GameState } from './state';
 import { pushFightFx, type Summary } from './summary';
+import { beginFight, endFight, mightBonus, usePoisonHit, wardBonus } from './potions';
 
 const level = (state: GameState, id: TrainedAttributeId) => attributeLevel(state.attributes[id].xp);
 
@@ -107,9 +108,11 @@ export function heroStats(state: GameState): HeroStats {
 
   const magicResist = MAGIC_RESIST_PER_WIS * level(state, 'wis');
 
+  // A Potion of Might raises weapon and spell damage alike (Milestone 9).
+  const might = 1 + mightBonus(state);
   return {
     maxHp: maxHp(state),
-    damage: (weapon?.damage ?? UNARMED.damage) * (1 + DAMAGE_PER_ATTRIBUTE_LEVEL * scaleLevel),
+    damage: (weapon?.damage ?? UNARMED.damage) * (1 + DAMAGE_PER_ATTRIBUTE_LEVEL * scaleLevel) * might,
     intervalMs: (weapon?.speedMs ?? UNARMED.speedMs) * (1 - SPEED_PER_DEX * dex),
     armor,
     damageReduction: armorReduction(armor),
@@ -123,7 +126,7 @@ export function heroStats(state: GameState): HeroStats {
     magicWeapon: !!weapon?.magic,
     maxMana: maxMana(state),
     manaRegen: manaRegen(state),
-    spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)),
+    spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)) * might,
     healPower: 1 + HEAL_PER_WIS * level(state, 'wis'),
   };
 }
@@ -213,7 +216,7 @@ export interface Battle {
 
 /** A fresh fight state: no action on the bar, no cooldowns. */
 export function newBattle(enemyId: string, enemyHp: number, respawnMs: number): CombatState {
-  return { enemyId, enemyHp, heroAction: null, enemyTimerMs: 0, respawnMs, cooldowns: {}, healOverTime: null };
+  return { enemyId, enemyHp, heroAction: null, enemyTimerMs: 0, respawnMs, cooldowns: {}, healOverTime: null, poison: null };
 }
 
 /** The fight in progress, on the Fight page or while exploring. */
@@ -251,6 +254,8 @@ export function autoEat(state: GameState, hero: HeroStats, summary: Summary, lin
 
 function onKill(b: Battle, enemy: EnemyDef): void {
   const { state, summary } = b;
+  b.c.poison = null;
+  endFight(state);
   summary.actions++;
   state.stats.actionsCompleted++;
   state.stats.kills[enemy.id] = (state.stats.kills[enemy.id] ?? 0) + 1;
@@ -499,6 +504,9 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   dmg = Math.max(0.5, round1(dmg));
   log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
   pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
+  // A coated weapon poisons the enemy: a new hit restarts the poison (it doesn't stack).
+  const poison = usePoisonHit(state, b.summary, (line) => log(b, line));
+  if (poison) c.poison = { perMs: poison.dps / 1000, msLeft: poison.durationMs };
   return hitEnemy(b, enemy, dmg, hero.trains, crit);
 }
 
@@ -513,13 +521,16 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
     pushFightFx(summary, { on: 'hero', kind: 'dodge', amount: 0 });
     return;
   }
-  const dmg = Math.max(0.5, round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction))));
+  // A Potion of Warding cuts the damage that gets through (Milestone 9).
+  const dmg = Math.max(0.5, round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state))));
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
   log(b, magic ? `${TheName(enemy)}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
   pushFightFx(summary, { on: 'hero', kind: 'hit', amount: dmg });
   if (state.hero.hp <= 0) {
     state.hero.hp = 0;
+    b.c.poison = null;
+    endFight(state);
     b.hooks.stop(`Your hero was defeated by ${theName(enemy)} and retreated to camp. Nothing was lost.`);
     return;
   }
@@ -571,6 +582,8 @@ export function runBattle(b: Battle, ms: number): number {
       passTime(b, hero, step);
       hooks.timePassed?.(step);
       tickBuffs(state, step);
+      // Poison on the enemy works through the fight (and can finish it).
+      if (fighting && enemy && c.poison && poisonTick(b, enemy, step)) continue;
     }
 
     // The timer between fights runs out: the next enemy arrives, or (exploring) the next encounter.
@@ -595,6 +608,24 @@ export function runBattle(b: Battle, ms: number): number {
   return hooks.active() ? 0 : remaining;
 }
 
+/** Poison on the enemy for `ms`. It ignores armor and magic resistance. Returns true if it finished the enemy. */
+function poisonTick(b: Battle, enemy: EnemyDef, ms: number): boolean {
+  const { c } = b;
+  const p = c.poison;
+  if (!p) return false;
+  const dmg = p.perMs * Math.min(ms, p.msLeft);
+  p.msLeft -= ms;
+  if (p.msLeft <= EPSILON) c.poison = null;
+  if (dmg <= 0) return false;
+  c.enemyHp -= dmg;
+  if (c.enemyHp > EPSILON) return false;
+  c.enemyHp = 0;
+  log(b, `${TheName(enemy)} succumbs to the poison.`);
+  onKill(b, enemy);
+  b.hooks.killed(enemy);
+  return true;
+}
+
 /** Simulates `ms` of the Fight page's fight: the same enemy, again and again. */
 export function advanceCombat(state: GameState, ms: number, summary: Summary): void {
   const c = state.combat;
@@ -611,6 +642,7 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
           if (!enemy) return;
           c.enemyHp = enemy.maxHp;
           c.enemyTimerMs = 0;
+          beginFight(state, summary, (line) => pushLine(summary.combatLog, line));
         },
         killed() {
           c.respawnMs = RESPAWN_MS;

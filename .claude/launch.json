@@ -110,6 +110,20 @@
         "--bypass-lock"
       ],
       "port": 5180
+    },
+    {
+      "name": "rebirth-cycle-scratch6",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5181",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 5181
     }
   ]
 }

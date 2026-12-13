@@ -4,7 +4,7 @@
 
 import { gatherDurationMs, gatherRewards, rollLuckyCoin, rollRareFind } from './actions';
 import { luck } from './attributes';
-import { autoEat, heroStats, newBattle, runBattle, theName } from './combat';
+import { autoEat, heroStats, newBattle, pushLine, runBattle, theName } from './combat';
 import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN } from './data/combat';
 import {
   BOSS_SHARE,
@@ -38,6 +38,7 @@ import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
 import { TRIP_LOG_LINES, type ExploreState, type GameState } from './state';
 import { pushFightFx, type Summary } from './summary';
+import { beginFight } from './potions';
 import { levelForXp } from './xp';
 
 /** Lines kept in the exploring journal. */
@@ -48,6 +49,7 @@ export const SPOT_WORDS: Record<GatheringSkillId, { noun: string; past: string; 
   woodcutting: { noun: 'tree', past: 'Chopped', verb: 'chop' },
   mining: { noun: 'vein', past: 'Mined', verb: 'mine' },
   fishing: { noun: 'fishing spot', past: 'Fished', verb: 'fish' },
+  foraging: { noun: 'patch', past: 'Foraged', verb: 'forage' },
 };
 
 export function explorationLevel(state: GameState): number {
@@ -161,6 +163,8 @@ function meetEnemy(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
   c.enemyHp = enemy.maxHp;
   c.enemyTimerMs = 0;
   c.respawnMs = 0;
+  c.poison = null;
+  beginFight(state, summary, (line) => pushLine(summary.exploreFightLog, line));
 }
 
 function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
@@ -202,14 +206,17 @@ function finishSpot(state: GameState, ex: ExploreState, summary: Summary): void 
   const key = masteryKey(spot.skill, node.id);
   const xpBefore = state.skills[spot.skill].xp;
   const masteryBefore = state.mastery[key] ?? 0;
+  const bonusBefore = node.bonus ? (state.inventory[node.bonus.itemId] ?? 0) : 0;
   gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
   const item = ITEMS[node.itemId];
+  const bonusGot = node.bonus ? (state.inventory[node.bonus.itemId] ?? 0) - bonusBefore : 0;
+  const bonusText = node.bonus && bonusGot > 0 ? `, +${bonusGot} ${ITEMS[node.bonus.itemId]?.name ?? node.bonus.itemId}` : '';
   const xpGained = round1(state.skills[spot.skill].xp - xpBefore);
   const masteryGained = round1((state.mastery[key] ?? 0) - masteryBefore);
   journal(
     summary,
     `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${node.name}` : aOrAn(node.name)} ${SPOT_WORDS[spot.skill].noun}: ` +
-      `+${qty} ${item?.name ?? node.itemId}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP.`,
+      `+${qty} ${item?.name ?? node.itemId}${bonusText}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP.`,
   );
 }
 

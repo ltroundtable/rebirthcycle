@@ -1,6 +1,7 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import type { GatheringSkillId } from './skills';
+import { FLORA, TOXIC_CHANCE } from './alchemy';
 
 /** One thing you can gather: a tree, a rock, a fishing spot. */
 export interface GatherNode {
@@ -15,6 +16,8 @@ export interface GatherNode {
   itemId: string;
   /** Sprite shown on the card. */
   sprite: SpriteId;
+  /** A second item some actions also give (Foraging's toxic plants). */
+  bonus?: { itemId: string; chance: number };
 }
 
 /** A small chance per action to find one collectible from a weighted list. */
@@ -35,17 +38,12 @@ export interface GatheringDef {
   rareHint: string | null;
 }
 
-// Tiers every 20 levels. All three skills share the same times and XP so they level
-// at the same pace. First-guess numbers for playtesting; tune after play.
-export const TIER_STATS = [
-  { level: 1, durationMs: 3000, xp: 10 },
-  { level: 20, durationMs: 4000, xp: 25 },
-  { level: 40, durationMs: 5000, xp: 60 },
-  { level: 60, durationMs: 6000, xp: 140 },
-  { level: 80, durationMs: 8000, xp: 280 },
-];
+// Tiers every 20 levels (shared by every skill): see tiers.ts.
+export { TIER_STATS } from './tiers';
+import { TIER_STATS } from './tiers';
 
 function tiers(defs: Omit<GatherNode, 'level' | 'durationMs' | 'xp'>[]): GatherNode[] {
+  // (Foraging's toxic plants ride along as each node's bonus item.)
   return defs.map((d, i) => ({ ...d, ...TIER_STATS[i] }));
 }
 
@@ -109,6 +107,23 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
       ],
     },
     rareHint: 'About 1 in 100 casts hooks a piece of treasure.',
+  },
+  // Foraging (Milestone 9): flora off the ground and out of bushes, for Alchemy. Seeds come with Farming.
+  foraging: {
+    skill: 'foraging',
+    noun: 'forage spots',
+    nodes: tiers(
+      FLORA.map((f) => ({
+        id: f.herb,
+        name: f.herbName,
+        itemId: f.herb,
+        sprite: `spot_${f.herb}` as SpriteId,
+        bonus: { itemId: f.toxic, chance: TOXIC_CHANCE },
+      })),
+    ),
+    trains: { main: 'wis', minor: 'dex' },
+    rareFinds: null,
+    rareHint: 'About 1 in 4 finds also turns up a toxic plant, for poisons.',
   },
 };
 

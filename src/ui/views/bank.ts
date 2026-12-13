@@ -1,5 +1,7 @@
 import { sprite } from '../../art/sprites';
 import { foodHeal, heroStats } from '../../game/combat';
+import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potions';
+import { brewEffectText } from './supplies';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER } from '../../game/data/items';
 import type { Game } from '../../game/game';
@@ -185,6 +187,16 @@ export function bankView(ctx: AppContext): View {
         ),
       );
       if (comparing) extra.push(comparePanel(game, v.key));
+    } else if (v.def.potion || v.def.poison) {
+      // Potions and poisons (Milestone 9).
+      const lasts = v.def.potion ? `${potionFights(game.state, v.def.id)} fights` : `${poisonHits(game.state, v.def.id)} weapon hits`;
+      extra.push(
+        h(
+          'p',
+          { class: 'stat-line' },
+          `${brewEffectText(v.def.id)}. Lasts ${lasts} (+${Math.round(alchemyDurationBonus(game.state, (v.def.potion ?? v.def.poison)!.recipeId) * 1000) / 10}% from Alchemy mastery). Pick it next to Food on the Fight or Explore page.`,
+        ),
+      );
     } else if (v.def.food) {
       extra.push(
         h(

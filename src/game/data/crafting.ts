@@ -1,5 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
+import { ALCHEMY_RECIPES } from './alchemy';
 import { ENCHANTING_RECIPES, SMITHING_RECIPES } from './equipment';
 import { TIER_STATS } from './gathering';
 import type { CraftingSkillId } from './skills';
@@ -34,8 +35,9 @@ export interface CraftingDef {
    * What recipe mastery does here (instead of speed):
    * - quality: better odds of Fine/Superior/Masterwork (Smithing)
    * - healing: the food heals more, up to +20% at mastery 100 (Cooking)
+   * - duration: potions and poisons last longer, up to +50% at mastery 100 (Alchemy)
    */
-  masteryEffect: 'quality' | 'healing';
+  masteryEffect: 'quality' | 'healing' | 'duration';
   /** Whether a recipe can fail into Burnt Fish (Cooking). */
   burns: boolean;
 }
@@ -80,6 +82,13 @@ export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
     recipes: ENCHANTING_RECIPES,
     trains: { main: 'int', minor: 'wis' },
     masteryEffect: 'quality',
+    burns: false,
+  },
+  alchemy: {
+    skill: 'alchemy',
+    recipes: ALCHEMY_RECIPES,
+    trains: { main: 'int', minor: 'wis' },
+    masteryEffect: 'duration',
     burns: false,
   },
 };

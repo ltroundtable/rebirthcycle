@@ -2882,3 +2882,37 @@ textarea.code[hidden] {
 .find-row.not-yet {
   opacity: 0.55;
 }
+
+/* ---- Foraging and Alchemy (v0.13.0) ---- */
+.brew-active {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--accent-2);
+}
+
+.bar.bar-enemy.poisoned .bar-fill {
+  background: linear-gradient(90deg, #6fbf4a, #3f8a2a);
+}
+
+.card-yield.bonus-yield {
+  opacity: 0.8;
+  font-size: 11px;
+}
+
+.brew-effect {
+  font-size: 11px;
+  color: var(--text);
+}
+
+/* Potion and poison pickers: long names shrink to fit instead of spilling out (phones). */
+.food-label.brew-label {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.food-label.brew-label .food-select {
+  width: 100%;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}

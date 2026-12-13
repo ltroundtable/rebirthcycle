@@ -1,6 +1,8 @@
 import { sprite } from '../../art/sprites';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { burnChance, COOKING_HEAL_BONUS_PER_LEVEL, CRAFTING, type Recipe } from '../../game/data/crafting';
+import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potions';
+import { brewEffectText } from './supplies';
 import { ITEMS } from '../../game/data/items';
 import type { CraftingSkillId } from '../../game/data/skills';
 import { MAX_MASTERY, masteryKey, masteryProgress } from '../../game/mastery';
@@ -125,6 +127,14 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
           effect.replaceChildren(
             ...QUALITIES.map((q) => h('span', { class: `q-chip q-${q}`, title: QUALITY_INFO[q].name }, pct(odds[q]))),
           );
+        } else if (def.masteryEffect === 'duration') {
+          // Alchemy: what it does, and how long it lasts with this recipe's mastery.
+          const bonus = alchemyDurationBonus(game.state, recipe.id);
+          const lasts = output.potion ? `${potionFights(game.state, output.id)} fights` : output.poison ? `${poisonHits(game.state, output.id)} hits` : '';
+          effect.replaceChildren(
+            h('span', { class: 'brew-effect' }, brewEffectText(output.id).split(' for ')[0]),
+            h('span', { class: 'heal' }, `Lasts ${lasts} (+${pct(bonus)})`),
+          );
         } else {
           const burn = burnChance(game.level(skill), recipe.level);
           const bonus = mastery.level * COOKING_HEAL_BONUS_PER_LEVEL;
@@ -150,7 +160,9 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
   }
 
   const hint =
-    def.masteryEffect === 'quality'
+    def.masteryEffect === 'duration'
+      ? `Tap a recipe to start, and tap it again to stop. It uses flora and other materials from your Bank and stops when you run out. Potions are drunk before fights and poisons coat your weapon: pick them next to Food on the Fight or Explore page. A recipe's mastery makes what it brews last longer (up to +50%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
+      : def.masteryEffect === 'quality'
       ? `Tap a recipe to start, and tap it again to stop. It uses materials from your Bank and stops when you run out. Each item rolls a quality: ${QUALITIES.map((q) => QUALITY_INFO[q].name).join(', ')}. A recipe's mastery raises the odds of better quality. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : `Tap a recipe to start, and tap it again to stop. It uses fish from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
 
