@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview", "--", "--port", "5174", "--strictPort"],
       "port": 5174
+    },
+    {
+      "name": "rebirth-cycle-check",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview", "--", "--port", "5175", "--strictPort", "--bypass-lock"],
+      "port": 5175
     }
   ]
 }

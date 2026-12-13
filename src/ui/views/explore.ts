@@ -23,9 +23,9 @@ import {
   walkMs,
 } from '../../game/explore';
 import { foundCount, isFound } from '../../game/finds';
-import { MAX_MASTERY, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
+import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier, masteryXpForLevel } from '../../game/mastery';
 import type { Summary } from '../../game/summary';
-import { levelForXp } from '../../game/xp';
+import { levelForXp, levelProgress, MAX_LEVEL } from '../../game/xp';
 import { bar, h, setText } from '../dom';
 import { fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
@@ -101,6 +101,13 @@ export function exploreView(ctx: AppContext): View {
   const foeHp = bar('enemy');
   const foeHpText = h('span', { class: 'hp-text' });
   const foeAtk = bar('action', 'atk-bar');
+  // While gathering, the foe side shows the spot's skill and mastery instead.
+  const spotXp = bar('xp');
+  const spotXpText = h('span', { class: 'hp-text' });
+  const spotMastery = bar('mastery');
+  const spotMasteryText = h('span', { class: 'hp-text' });
+  const foeBars = [foeHp.el, foeHpText, foeAtk.el];
+  const spotBars = [spotXp.el, spotXpText, spotMastery.el, spotMasteryText];
   const shrineLine = h('p', { class: 'battle-stats shrine-line' });
   const supplies = suppliesRow(game);
   const fightLog = h('ul', { class: 'combat-log explore-fight-log', 'aria-live': 'off' });
@@ -126,7 +133,7 @@ export function exploreView(ctx: AppContext): View {
         heroActionText,
       ),
       h('div', { class: 'battle-vs' }, 'vs'),
-      h('div', { class: 'battle-side' }, foeArt, foeName, foeHp.el, foeHpText, foeAtk.el),
+      h('div', { class: 'battle-side' }, foeArt, foeName, ...foeBars, ...spotBars),
     ),
     shrineLine,
     supplies.el,
@@ -349,7 +356,8 @@ export function exploreView(ctx: AppContext): View {
         const words = SPOT_WORDS[ex.spot.skill];
         setText(
           status,
-          `${SKILLS[ex.spot.skill].verb} ${ex.spot.rich ? 'a rich' : 'a'} ${node.name} ${words.noun}… ${fmtCountdown(c.respawnMs)}`,
+          `${SKILLS[ex.spot.skill].verb} ${ex.spot.rich ? 'a rich' : 'a'} ${node.name} ${words.noun}` +
+            `${ex.spot.rich ? ' (3× materials and XP)' : ''}… ${fmtCountdown(c.respawnMs)}`,
         );
         phaseBar.set(ex.phaseMs > 0 ? 1 - c.respawnMs / ex.phaseMs : 0);
       } else {
@@ -376,13 +384,34 @@ export function exploreView(ctx: AppContext): View {
         foeArt.replaceChildren(enemy ? sprite(enemy.sprite, 48) : node ? sprite(node.sprite, 48) : sprite(area.art, 48));
         setText(foeName, enemy ? enemy.name : node && ex.spot ? `${node.name} ${SPOT_WORDS[ex.spot.skill].noun}` : 'The road ahead');
       }
-      if (enemy) {
+      const gathering = !!(node && ex.spot);
+      for (const el of foeBars) el.hidden = gathering;
+      for (const el of spotBars) el.hidden = !gathering;
+      if (node && ex.spot) {
+        const skillName = SKILLS[ex.spot.skill].name;
+        const p = levelProgress(s.skills[ex.spot.skill].xp);
+        spotXp.set(p.fraction);
+        setText(
+          spotXpText,
+          p.level >= MAX_LEVEL ? `${skillName} ${p.level} · Max level` : `${skillName} ${p.level} · ${fmt(p.into)} / ${fmt(p.needed)} XP`,
+        );
+        const mxp = s.mastery[masteryKey(ex.spot.skill, node.id)] ?? 0;
+        const m = masteryProgress(mxp);
+        const mStart = masteryXpForLevel(m.level);
+        spotMastery.set(m.fraction);
+        setText(
+          spotMasteryText,
+          m.level >= MAX_MASTERY
+            ? `${node.name} mastery ${m.level} · Max`
+            : `${node.name} mastery ${m.level} · ${fmt(mxp - mStart)} / ${fmt(masteryXpForLevel(m.level + 1) - mStart)}`,
+        );
+      } else if (enemy) {
         foeHp.set(c.enemyHp / enemy.maxHp);
         setText(foeHpText, `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP`);
         foeAtk.set(c.enemyTimerMs / enemy.attackMs);
       } else {
         foeHp.set(0);
-        setText(foeHpText, node && ex.spot?.rich ? 'Rich spot: 3× materials and XP' : '');
+        setText(foeHpText, '');
         foeAtk.set(0);
       }
     }

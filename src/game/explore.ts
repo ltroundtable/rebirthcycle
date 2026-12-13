@@ -176,11 +176,17 @@ function finishSpot(state: GameState, ex: ExploreState, summary: Summary): void 
   const node = spot ? findNode(spot.skill, spot.nodeId) : undefined;
   if (!spot || !node) return;
   const qty = spot.rich ? RICH_MULTIPLIER : 1;
+  const key = masteryKey(spot.skill, node.id);
+  const xpBefore = state.skills[spot.skill].xp;
+  const masteryBefore = state.mastery[key] ?? 0;
   gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
   const item = ITEMS[node.itemId];
+  const xpGained = round1(state.skills[spot.skill].xp - xpBefore);
+  const masteryGained = round1((state.mastery[key] ?? 0) - masteryBefore);
   journal(
     summary,
-    `${SPOT_WORDS[spot.skill].past} ${spot.rich ? 'a rich' : 'a'} ${node.name} ${SPOT_WORDS[spot.skill].noun}: +${qty} ${item?.name ?? node.itemId}.`,
+    `${SPOT_WORDS[spot.skill].past} ${spot.rich ? 'a rich' : 'a'} ${node.name} ${SPOT_WORDS[spot.skill].noun}: ` +
+      `+${qty} ${item?.name ?? node.itemId}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP.`,
   );
 }
 
