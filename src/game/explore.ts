@@ -31,6 +31,7 @@ import { ITEMS } from './data/items';
 import { GRAVE_CHANCE } from './data/rebirth';
 import { SKILLS, type GatheringSkillId } from './data/skills';
 import { areaChartProgress, areaCharted, findsNeededFor, foundCount } from './finds';
+import { upgradeRank } from './upgrades';
 import { itemView } from './itemInfo';
 import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
@@ -102,7 +103,7 @@ function journal(summary: Summary, line: string): void {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
-const aOrAn = (name: string) => (/^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`);
+export const aOrAn = (name: string) => (/^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`);
 
 function rollKind(): EncounterKind {
   const entries = Object.entries(ENCOUNTER_WEIGHTS) as [EncounterKind, number][];
@@ -174,7 +175,7 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
   if (levelForXp(state.skills[spot.skill].xp) < node.level) {
     journal(
       summary,
-      `You find ${rich ? 'a rich' : 'a'} ${node.name} ${words.noun}, but you need ${skill.name} ${node.level} to ${words.verb} it.`,
+      `You find ${rich ? `a rich ${node.name}` : aOrAn(node.name)} ${words.noun}, but you need ${skill.name} ${node.level} to ${words.verb} it.`,
     );
     startWalk(state, ex, area);
     return;
@@ -200,7 +201,7 @@ function finishSpot(state: GameState, ex: ExploreState, summary: Summary): void 
   const masteryGained = round1((state.mastery[key] ?? 0) - masteryBefore);
   journal(
     summary,
-    `${SPOT_WORDS[spot.skill].past} ${spot.rich ? 'a rich' : 'a'} ${node.name} ${SPOT_WORDS[spot.skill].noun}: ` +
+    `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${node.name}` : aOrAn(node.name)} ${SPOT_WORDS[spot.skill].noun}: ` +
       `+${qty} ${item?.name ?? node.itemId}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP.`,
   );
 }
@@ -313,16 +314,16 @@ function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
 }
 
 /** Simulates `ms` of exploring. A fallen hero retreats to camp and rests until you pick something else. */
-export function advanceExplore(state: GameState, ms: number, summary: Summary): void {
+export function advanceExplore(state: GameState, ms: number, summary: Summary): number {
   const ex = state.explore;
-  if (!ex) return;
+  if (!ex) return ms;
   const area = exploreArea(ex.areaId);
   if (!area || !areaUnlocked(state, area)) {
     state.explore = null;
     summary.stopped = 'Your hero stopped exploring.';
-    return;
+    return 0;
   }
-  runBattle(
+  return runBattle(
     {
       state,
       c: ex.battle,
@@ -343,7 +344,12 @@ export function advanceExplore(state: GameState, ms: number, summary: Summary): 
         },
         stop(message) {
           state.explore = null;
-          summary.stopped = `${message} Your hero will rest there until you choose what to do next.`;
+          // Wanderlust's Auto-explore: rest until healed, then head back out to this area.
+          const auto = state.autoExplore.on && upgradeRank(state, 'wanderlust') > 0;
+          state.autoExplore.returnTo = auto ? area.id : null;
+          summary.stopped = auto
+            ? `${message} Your hero will rest until healed, then head back out to ${area.name} (Auto-explore).`
+            : `${message} Your hero will rest there until you choose what to do next.`;
           journal(summary, 'You retreat to camp.');
         },
         active: () => state.explore === ex,

@@ -1,6 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 import { sprite } from '../../art/sprites';
-import { heroStats } from '../../game/combat';
+import { heroStats, maxHp } from '../../game/combat';
 import { ENEMIES, heroHitChance } from '../../game/data/combat';
 import {
   enemyFindKey,
@@ -19,6 +19,7 @@ import {
   bossAppears,
   bossWaitingOn,
   explorationLevel,
+  aOrAn,
   JOURNAL_LINES,
   SPOT_WORDS,
   walkMs,
@@ -27,6 +28,8 @@ import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier, masteryXpForLevel } from '../../game/mastery';
 import type { Summary } from '../../game/summary';
 import { levelForXp, levelProgress, MAX_LEVEL } from '../../game/xp';
+import { autoExploreWaiting, hasAutoExplore } from '../../game/camp';
+import { REGEN_PER_SECOND } from '../../game/data/combat';
 import { bar, h, setText } from '../dom';
 import { fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
@@ -149,6 +152,48 @@ export function exploreView(ctx: AppContext): View {
 
   function renderFightLog() {
     fightLog.replaceChildren(...fightLines.map((line) => h('li', null, line)));
+  }
+
+  // ---------- Camp: shown whenever the hero isn't exploring ----------
+  const campScene = h('div', { class: 'explore-scene camp-scene' });
+  const campStatus = h('p', { class: 'explore-status' });
+  const campHp = bar('hp');
+  const campHpText = h('span', { class: 'hp-text' });
+  const camp = h(
+    'div',
+    { class: 'battle explore-camp' },
+    campScene,
+    campStatus,
+    h('div', { class: 'camp-hp' }, campHp.el, campHpText),
+  );
+  let campAreaId = '';
+  function renderCamp(area: ExploreAreaDef) {
+    if (campAreaId === area.id) return;
+    campAreaId = area.id;
+    campScene.className = `explore-scene camp-scene scene-${area.id}`;
+    campScene.replaceChildren(
+      sceneryLayer(area),
+      h('div', { class: 'camp-tent', 'aria-hidden': 'true' }, sprite('camp_tent', 48)),
+      h('div', { class: 'camp-hero', 'aria-hidden': 'true' }, sprite('hero_sit', 48)),
+      h('div', { class: 'camp-fire', 'aria-hidden': 'true' }, sprite('campfire_a', 48, 'frame-a'), sprite('campfire_b', 48, 'frame-b')),
+    );
+  }
+  function updateCamp() {
+    const s = game.state;
+    const returnArea = s.autoExplore.returnTo ? exploreArea(s.autoExplore.returnTo) : undefined;
+    renderCamp(autoExploreWaiting(s) && returnArea ? returnArea : (exploreArea(selectedAreaId) ?? EXPLORE_AREAS[0]));
+    const full = maxHp(s);
+    const healing = s.hero.hp < full - 0.01 && !s.combat;
+    const fullIn = fmtDuration(((full - s.hero.hp) / (full * REGEN_PER_SECOND)) * 1000);
+    const busy = s.action || s.combat ? game.activityLabel() : null;
+    let text: string;
+    if (autoExploreWaiting(s) && returnArea) text = `Resting at camp, then back to ${returnArea.name} (Auto-explore) · full HP in ${fullIn}`;
+    else if (busy) text = `Your hero is busy: ${busy}. Pick an area and press Explore to set out.`;
+    else if (healing) text = `Resting at camp · full HP in ${fullIn}`;
+    else text = 'At camp. Pick an area and press Explore.';
+    setText(campStatus, text);
+    campHp.set(s.hero.hp / full);
+    setText(campHpText, `${r1(s.hero.hp)} / ${full} HP`);
   }
 
   // ---------- Areas ----------
@@ -282,10 +327,31 @@ export function exploreView(ctx: AppContext): View {
       });
     }
 
+    // Wanderlust's Auto-explore switch.
+    let autoRow: HTMLElement | null = null;
+    if (hasAutoExplore(game.state)) {
+      const input = h('input', { type: 'checkbox', class: 'switch-input', role: 'switch' }) as HTMLInputElement;
+      input.checked = game.state.autoExplore.on;
+      input.addEventListener('change', () => game.setAutoExplore(input.checked));
+      autoRow = h(
+        'label',
+        { class: 'switch-row auto-explore-row' },
+        h(
+          'span',
+          { class: 'switch-text' },
+          h('span', { class: 'switch-name' }, 'Auto-explore'),
+          h('span', { class: 'switch-example' }, 'After a fall, your hero rests until healed, then heads back out to the same area (Wanderlust).'),
+        ),
+        input,
+        h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
+      );
+    }
+
     areaPanel.replaceChildren(
       info,
       h('div', { class: 'card-mastery area-mastery' }, masteryText, masteryBar.el),
       goBtn,
+      autoRow ?? '',
       h('h2', { class: 'section-title' }, `Found in ${area.name}`),
       h(
         'p',
@@ -338,6 +404,8 @@ export function exploreView(ctx: AppContext): View {
     const ex = s.explore;
     const area = ex ? exploreArea(ex.areaId) : undefined;
     trip.hidden = !ex;
+    camp.hidden = !!ex;
+    if (!ex) updateCamp();
     if (ex && area) {
       renderScene(area);
       const c = ex.battle;
@@ -363,7 +431,7 @@ export function exploreView(ctx: AppContext): View {
         const words = SPOT_WORDS[ex.spot.skill];
         setText(
           status,
-          `${SKILLS[ex.spot.skill].verb} ${ex.spot.rich ? 'a rich' : 'a'} ${node.name} ${words.noun}` +
+          `${SKILLS[ex.spot.skill].verb} ${ex.spot.rich ? `a rich ${node.name}` : aOrAn(node.name)} ${words.noun}` +
             `${ex.spot.rich ? ' (3× materials and XP)' : ''}… ${fmtCountdown(c.respawnMs)}`,
         );
         phaseBar.set(ex.phaseMs > 0 ? 1 - c.respawnMs / ex.phaseMs : 0);
@@ -448,9 +516,10 @@ export function exploreView(ctx: AppContext): View {
         'Your hero walks through an area and meets whatever turns up: enemies, gathering spots, treasure caches, traps and shrines. Find a spot or enemy enough times to unlock it on the Skills or Fight page. HP doesn\'t refill while exploring, so bring food and a healing spell.',
       ),
       trip,
+      camp,
       tabs,
       areaPanel,
-      h('h2', { class: 'section-title' }, 'Journal'),
+      h('h2', { class: 'section-title' }, 'Trip log'),
       journalEl,
     ),
     update,

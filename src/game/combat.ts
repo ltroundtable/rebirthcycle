@@ -524,7 +524,8 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
  * only the support spell can start. Steps from one event to the next, so a few milliseconds
  * (live play) and 12 hours (offline) work the same way.
  */
-export function runBattle(b: Battle, ms: number): void {
+/** Runs the fight for up to `ms`. Returns the time left unused if it stopped early (a fall, or the end of the trip). */
+export function runBattle(b: Battle, ms: number): number {
   const { state, c, hooks } = b;
   let remaining = ms;
   let guard = 0;
@@ -533,7 +534,7 @@ export function runBattle(b: Battle, ms: number): void {
     const enemy = c.enemyId ? (ENEMIES[c.enemyId] ?? null) : null;
     if (fighting && !enemy) {
       hooks.stop('The fight ended.');
-      return;
+      return remaining;
     }
     const hero = heroStats(state);
 
@@ -567,7 +568,7 @@ export function runBattle(b: Battle, ms: number): void {
     if (!fighting && c.respawnMs <= EPSILON) {
       c.respawnMs = 0;
       hooks.timerDone();
-      if (!hooks.active()) return;
+      if (!hooks.active()) return remaining;
     }
 
     // Your action finishes (before the enemy's attack, if both land together).
@@ -582,6 +583,7 @@ export function runBattle(b: Battle, ms: number): void {
       enemyAttack(b, hero, enemy);
     }
   }
+  return hooks.active() ? 0 : remaining;
 }
 
 /** Simulates `ms` of the Fight page's fight: the same enemy, again and again. */

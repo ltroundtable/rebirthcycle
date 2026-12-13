@@ -1,4 +1,5 @@
 import { offlineCapHours } from '../../game/upgrades';
+import { journalTabs } from './journal';
 import type { GameState } from '../../game/state';
 import { h, setText } from '../dom';
 import { fmtDuration } from '../format';
@@ -7,7 +8,7 @@ import { POPUP_OPTIONS, POPUP_SECONDS, popupSeconds, popupSettings, setPopupSeco
 import { currentThemeId, setTheme, THEMES } from '../theme';
 import type { AppContext, View } from '../types';
 
-export const GAME_VERSION = '0.10.1';
+export const GAME_VERSION = '0.11.0';
 
 /** Theme picker: one swatch per theme. Applies instantly; saved on this device only. */
 function themeSection(): HTMLElement {
@@ -120,7 +121,7 @@ function popupsSection(ctx: AppContext): HTMLElement {
     h(
       'p',
       null,
-      'Choose which progress pop-ups show in the corner. Warnings, like running out of food, always show, and so does the Lucky Coin window. Saved on this device only.',
+      'Choose which progress pop-ups show in the corner. Warnings, like running out of food, always show, and so do Lucky Coins (as a window or a notification) and achievements. Saved on this device only.',
     ),
     h('div', { class: 'switch-list' }, ...rows.map((r) => r.row)),
     popupTimer(ctx),
@@ -208,6 +209,7 @@ export function settingsView(ctx: AppContext): View {
     'section',
     { class: 'page' },
     h('h1', { class: 'page-title' }, 'Settings'),
+    journalTabs(ctx, 'settings'),
 
     h(
       'div',

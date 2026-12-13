@@ -10,7 +10,14 @@ import { levelForXp } from './xp';
 
 export function addItem(state: GameState, itemId: string, qty: number, summary: Summary): void {
   state.inventory[itemId] = (state.inventory[itemId] ?? 0) + qty;
+  markSeen(state, itemId);
   summary.items[itemId] = (summary.items[itemId] ?? 0) + qty;
+}
+
+/** Records an item (any quality) in the Completion Log. */
+export function markSeen(state: GameState, itemKey: string): void {
+  const baseId = itemKey.split('@')[0];
+  if (!state.itemsSeen.includes(baseId)) state.itemsSeen.push(baseId);
 }
 
 export function removeItem(state: GameState, itemKey: string, qty: number, summary: Summary): void {

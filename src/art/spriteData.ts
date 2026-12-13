@@ -1235,6 +1235,104 @@ const STALAGMITE = [
   '................',
 ];
 
+// Camp (v0.11.0): the hero sitting by the fire, the fire's two frames and a tent.
+const HERO_SIT = ['................', '................', ...HERO_UPPER.slice(1), '...oPPPPPPPo....', '...oPPPPPPbbo...', '...oooooooooo...'];
+
+const CAMPFIRE_A = [
+  '................',
+  '................',
+  '................',
+  '.......Y........',
+  '......YY........',
+  '......YOY.......',
+  '.....YOOY..Y....',
+  '.....YORY..Y....',
+  '....YORRYOYY....',
+  '....YORRROY.....',
+  '.....YRRROY.....',
+  '...LLYRRRYLL....',
+  '..LLLLYYYLLLL...',
+  '..oLLLLLLLLLo...',
+  '...ooooooooo....',
+  '................',
+];
+
+const CAMPFIRE_B = [
+  '................',
+  '................',
+  '................',
+  '........Y.......',
+  '........YY......',
+  '.......YOY......',
+  '....Y..YOOY.....',
+  '....Y..YROY.....',
+  '....YYOYRROY....',
+  '.....YORRROY....',
+  '.....YORRRY.....',
+  '...LLYRRRYLL....',
+  '..LLLLYYYLLLL...',
+  '..oLLLLLLLLLo...',
+  '...ooooooooo....',
+  '................',
+];
+
+const TENT = [
+  '................',
+  '.......oo.......',
+  '......oCco......',
+  '......oCco......',
+  '.....oCCcco.....',
+  '.....oCCcco.....',
+  '....oCCCccco....',
+  '....oCCCDcco....',
+  '...oCCCDDDcco...',
+  '...oCCCDDDcco...',
+  '..oCCCDDDDDcco..',
+  '..oCCCDDDDDcco..',
+  '.oCCCCDDDDDccco.',
+  '.oCCCCDDDDDccco.',
+  'oooooooooooooooo',
+  '................',
+];
+
+const TROPHY = [
+  '................',
+  '...oooooooooo...',
+  '.ooYYYYYYYYYYoo.',
+  'oYoYYYYYYYYYYoYo',
+  'oYoYYYWYYYYYYoYo',
+  '.ooYYYWYYYYYYoo.',
+  '...oYYYYYYYYo...',
+  '....oYYYYYYo....',
+  '.....oYYYYo.....',
+  '......oYYo......',
+  '......oyyo......',
+  '.....oyyyyo.....',
+  '....oDDDDDDo....',
+  '....oDDDDDDo....',
+  '....oooooooo....',
+  '................',
+];
+
+const JOURNAL = [
+  '................',
+  '...oooooooooo...',
+  '..oPPPPPPPPPPo..',
+  '..oPkkkkkkkPPo..',
+  '..oPPPPPPPPPPo..',
+  '..oPkkkkkkPPPo..',
+  '..oPPPPPPPPPPo..',
+  '..oPkkkkkkkPPo..',
+  '..oPPPPPPPPPPo..',
+  '..oPkkkkkPPPPo..',
+  '..oPPPPPPPPPPo..',
+  '..oPkkkkkkkPPo..',
+  '..oPPPPPPPPRPo..',
+  '..oPPPPPPPRPRo..',
+  '...oooooooooo...',
+  '................',
+];
+
 export const SPRITES = {
   // Trees
   tree_pine: make(CONIFER, { L: '#6fae4f', M: '#3f7d3a', D: '#25512c', T: '#8a5a3b', t: '#5e3b27' }),
@@ -1360,6 +1458,12 @@ export const SPRITES = {
   event_shrine: make(SHRINE, { W: '#ffffff', Y: '#ffe680', g: '#fff3b0', S: '#b8b0a8', s: '#8a827c', D: '#5f5852' }),
   event_trap: make(TRAP, { W: '#e8eef4', M: '#9aa3b2', P: '#6e4a28', p: '#3a2a18' }),
   event_grave: make(GRAVE, { S: '#b8b0a8', s: '#8a827c', D: '#5f5852', m: '#7a9a4a', G: '#6fae4f', g: '#3f7d3a', d: '#5e3b27' }),
+  hero_sit: make(HERO_SIT, { H: '#6b4226', S: '#f0c090', k: OUTLINE, T: '#3f8a5a', t: '#2a5e40', B: '#8a5a3b', P: '#4a4a6a', b: '#5e3b27' }),
+  campfire_a: make(CAMPFIRE_A, { Y: '#ffd24a', O: '#ff9a3c', R: '#e5532b', L: '#8a5a3b' }),
+  campfire_b: make(CAMPFIRE_B, { Y: '#ffd24a', O: '#ff9a3c', R: '#e5532b', L: '#8a5a3b' }),
+  camp_tent: make(TENT, { C: '#d9c79a', c: '#a8946a', D: '#3a2a20' }),
+  icon_trophy: make(TROPHY, { Y: '#f2c14e', y: '#c99a2e', W: '#fff3b0', D: '#6b4a2a' }),
+  icon_journal: make(JOURNAL, { P: '#efe6cf', k: '#8a7a5a', R: '#e5534b' }),
   scenery_reeds: make(REEDS, { B: '#7a4a2a', G: '#5f8a3a', g: '#3f6a2a', W: '#4a7a8a', w: '#6a9aa8' }),
   scenery_stalagmite: make(STALAGMITE, { L: '#a8988a', M: '#6c5e58', D: '#3e3436', Y: '#ff8a2a' }),
 } satisfies Record<string, SpriteDef>;

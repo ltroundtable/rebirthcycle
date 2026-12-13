@@ -1,10 +1,11 @@
 import { checkAchievements } from './achievements';
 import { describeAction, type ActionInfo } from './actions';
+import { autoExploreWaiting, hasAutoExplore, restFor } from './camp';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
-import { manaRegen, maxHp, maxMana, newBattle, spellUnlocked } from './combat';
+import { newBattle, spellUnlocked } from './combat';
 import { ATTRIBUTES } from './data/attributes';
-import { ENEMIES, REGEN_PER_SECOND } from './data/combat';
+import { ENEMIES } from './data/combat';
 import { areaForFind, enemyFindKey, exploreArea } from './data/exploration';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import type { GearSlot } from './data/items';
@@ -73,11 +74,9 @@ export class Game {
     const capMs = capHours * 60 * 60 * 1000;
     const simulated = Math.min(elapsed, capMs);
     // Resting (not fighting or exploring), HP slowly refills, and so does mana. Fights and exploring
-    // refill mana themselves, and HP doesn't refill on its own while exploring.
-    if (!s.combat && !s.explore) {
-      s.hero.hp = Math.min(maxHp(s), s.hero.hp + maxHp(s) * REGEN_PER_SECOND * (simulated / 1000));
-      s.hero.mana = Math.min(maxMana(s), s.hero.mana + manaRegen(s) * (simulated / 1000));
-    }
+    // refill mana themselves, and HP doesn't refill on its own while exploring. A hero waiting to
+    // head back out (Auto-explore) rests inside the simulation instead, so it can set out on time.
+    if (!s.combat && !s.explore && !autoExploreWaiting(s)) restFor(s, simulated);
     advance(s, simulated, summary);
     checkAchievements(s, summary);
     s.lastTick = now;
@@ -116,6 +115,7 @@ export class Game {
     }
     this.state.action = null;
     this.state.explore = null;
+    this.state.autoExplore.returnTo = null;
     this.state.combat = newBattle(enemyId, enemy.maxHp, 0);
     this.save();
     return null;
@@ -123,6 +123,7 @@ export class Game {
 
   retreat(): void {
     this.state.combat = null;
+    this.state.autoExplore.returnTo = null;
     this.save();
   }
 
@@ -133,6 +134,7 @@ export class Game {
     if (!areaUnlocked(this.state, area)) return `Reach Exploration level ${area.unlockLevel} to explore ${area.name}.`;
     this.state.action = null;
     this.state.combat = null;
+    this.state.autoExplore.returnTo = null;
     this.state.explore = newTrip(this.state, area);
     this.save();
     return null;
@@ -140,6 +142,7 @@ export class Game {
 
   stopExplore(): void {
     this.state.explore = null;
+    this.state.autoExplore.returnTo = null;
     this.save();
   }
 
@@ -148,6 +151,15 @@ export class Game {
     this.state.action = null;
     this.state.combat = null;
     this.state.explore = null;
+    this.state.autoExplore.returnTo = null;
+    this.save();
+  }
+
+  /** The Explore page's Auto-explore switch (needs Wanderlust). Turning it off cancels a pending return. */
+  setAutoExplore(on: boolean): void {
+    if (!hasAutoExplore(this.state)) return;
+    this.state.autoExplore.on = on;
+    if (!on) this.state.autoExplore.returnTo = null;
     this.save();
   }
 
@@ -210,6 +222,7 @@ export class Game {
     if (info.blockedReason) return info.blockedReason;
     this.state.combat = null; // one thing at a time
     this.state.explore = null;
+    this.state.autoExplore.returnTo = null;
     this.state.action = action;
     this.save();
     return null;

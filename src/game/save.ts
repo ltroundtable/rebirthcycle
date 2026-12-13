@@ -6,7 +6,7 @@ import { enemyFindKey, exploreArea, isFindKey, SHRINE_MS, WALK_MS } from './data
 import { findNode } from './data/gathering';
 import { isFound } from './finds';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
-import { LUCKY_COIN_ID } from './data/items';
+import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
@@ -297,6 +297,18 @@ function sanitize(raw: unknown, now: number): GameState {
   state.achievements = achievements.filter(
     (id, i): id is string => typeof id === 'string' && !!ACHIEVEMENT_BY_ID[id] && achievements.indexOf(id) === i,
   );
+
+  // ---- Added in save v12: items ever obtained (Completion Log) and Auto-explore ----
+  const seen = Array.isArray(raw.itemsSeen) ? raw.itemsSeen : [];
+  state.itemsSeen = seen.filter((id, i): id is string => typeof id === 'string' && !!ITEMS[id] && seen.indexOf(id) === i);
+  // Older saves: whatever is in the Bank or worn has been obtained.
+  for (const key of [...Object.keys(state.inventory), ...GEAR_SLOTS.map((slot) => state.equipment[slot])]) {
+    const baseId = key?.split('@')[0];
+    if (baseId && ITEMS[baseId] && !state.itemsSeen.includes(baseId)) state.itemsSeen.push(baseId);
+  }
+  const auto = isObject(raw.autoExplore) ? raw.autoExplore : {};
+  state.autoExplore.on = typeof auto.on === 'boolean' ? auto.on : true;
+  state.autoExplore.returnTo = typeof auto.returnTo === 'string' && exploreArea(auto.returnTo) ? auto.returnTo : null;
 
   const action = raw.action;
   if (

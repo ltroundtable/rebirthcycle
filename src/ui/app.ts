@@ -2,6 +2,7 @@ import type { SpriteId } from '../art/spriteData';
 import { sprite } from '../art/sprites';
 import { ACHIEVEMENT_BY_ID } from '../game/achievements';
 import { describeMasteryKey } from '../game/actions';
+import { autoExploreWaiting } from '../game/camp';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
 import { maxHp } from '../game/combat';
@@ -26,11 +27,12 @@ import {
 import type { Game, TickResult } from '../game/game';
 import { itemView } from '../game/itemInfo';
 import { hasNews, type Summary } from '../game/summary';
-import { bar, h, setText } from './dom';
+import { bar, h, setText, type Bar } from './dom';
+import { levelProgress } from '../game/xp';
 import { fmt, fmtCountdown } from './format';
 import { openModal } from './modal';
 import { showOfflineReport } from './offline';
-import { popupSettings } from './popups';
+import { popupSettings, setPopupSetting } from './popups';
 import { createToaster, type ToastKind, type ToastOptions } from './toast';
 import type { AppContext, TabId, View } from './types';
 import { bankView } from './views/bank';
@@ -39,6 +41,7 @@ import { exploreView, recordExploreSummary } from './views/explore';
 import { fightView } from './views/fight';
 import { gatheringView } from './views/gathering';
 import { heroView } from './views/hero';
+import { achievementsView, isJournalTab, logView, type JournalTab } from './views/journal';
 import { settingsView } from './views/settings';
 import { skillsView } from './views/skills';
 
@@ -61,6 +64,10 @@ function makeView(ctx: AppContext, tab: TabId): View {
       return bankView(ctx);
     case 'hero':
       return heroView(ctx);
+    case 'achievements':
+      return achievementsView(ctx);
+    case 'log':
+      return logView(ctx);
     case 'settings':
       return settingsView(ctx);
     default:
@@ -102,7 +109,7 @@ function bossRoamsText(area: (typeof EXPLORE_AREAS)[number]): string {
   return `${ENEMIES[area.bossId]?.name ?? 'A boss'} now roams ${area.name}`;
 }
 
-const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'fight', 'bank', 'hero', 'settings'];
+const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'fight', 'bank', 'hero', 'achievements', 'log', 'settings'];
 
 export class App implements AppContext {
   readonly game: Game;
@@ -117,6 +124,10 @@ export class App implements AppContext {
   private readonly workIndicators: { btn: HTMLButtonElement; isWorking: () => boolean }[] = [];
   private readonly actionBar = this.createActionBar();
   private tab: TabId = 'skills';
+  /** The Journal page the phone's Journal button opens (the last one used). */
+  private lastJournal: JournalTab = 'achievements';
+  /** Sidebar XP bars, one per skill. */
+  private readonly xpBars = new Map<SkillId, Bar>();
   private view: View | null = null;
 
   constructor(root: HTMLElement, game: Game) {
@@ -141,16 +152,24 @@ export class App implements AppContext {
     const addButton = (
       label: string,
       icon: SpriteId,
-      target: TabId,
+      target: TabId | 'journal',
       isActive: (tab: TabId) => boolean,
       extra = '',
       end: HTMLElement | null = null,
+      xpSkill: SkillId | null = null,
     ) => {
+      // Skills get a thin XP bar under their name (computer sidebar only).
+      let labelEl: HTMLElement = h('span', { class: 'nav-label' }, label);
+      if (xpSkill) {
+        const xp = bar('xp', 'nav-xp');
+        this.xpBars.set(xpSkill, xp);
+        labelEl = h('span', { class: 'nav-label-col' }, labelEl, xp.el);
+      }
       const btn = h(
         'button',
-        { type: 'button', class: `nav-btn ${extra}`, onClick: () => this.navigate(target) },
+        { type: 'button', class: `nav-btn ${extra}`, onClick: () => this.navigate(target === 'journal' ? this.lastJournal : target) },
         sprite(icon, 24),
-        h('span', { class: 'nav-label' }, label),
+        labelEl,
         end,
       );
       this.navButtons.push({ btn, isActive });
@@ -178,7 +197,7 @@ export class App implements AppContext {
         this.levelBadges.set(id, badge);
         const end = h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Working on this now' }), badge);
         this.workIndicators.push({
-          btn: addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', end),
+          btn: addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', end, id),
           isWorking: () => this.game.state.action?.skill === id,
         });
       }
@@ -200,13 +219,19 @@ export class App implements AppContext {
         (t) => t === 'exploration',
         '',
         h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Exploring now' }), exploreBadge),
+        'exploration',
       ),
       isWorking: () => this.game.state.explore !== null,
     });
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Character'));
     addButton('Bank', 'icon_chest', 'bank', (t) => t === 'bank');
     addButton('Hero', 'icon_helmet', 'hero', (t) => t === 'hero');
-    addButton('Settings', 'icon_gear', 'settings', (t) => t === 'settings');
+    // Journal: three pages on a computer, one button (with tabs on each page) on a phone.
+    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Journal'));
+    addButton('Achievements', 'icon_trophy', 'achievements', (t) => t === 'achievements', 'desktop-only');
+    addButton('Completion Log', 'icon_journal', 'log', (t) => t === 'log', 'desktop-only');
+    addButton('Settings', 'icon_gear', 'settings', (t) => t === 'settings', 'desktop-only');
+    addButton('Journal', 'icon_journal', 'journal', (t) => isJournalTab(t), 'phone-only');
 
     const topbar = h('header', { class: 'topbar' }, this.actionBar.el);
     this.root.replaceChildren(h('div', { class: 'shell' }, topbar, nav, this.viewEl));
@@ -248,6 +273,7 @@ export class App implements AppContext {
     this.actionBar.update();
     this.view?.update(now);
     for (const [id, badge] of this.levelBadges) setText(badge, String(this.game.level(id)));
+    for (const [id, xp] of this.xpBars) xp.set(levelProgress(this.game.state.skills[id].xp).fraction);
     for (const { btn, isWorking } of this.workIndicators) btn.classList.toggle('working', isWorking());
   }
 
@@ -255,6 +281,7 @@ export class App implements AppContext {
 
   private show(tab: TabId, resetScroll: boolean): void {
     this.tab = tab;
+    if (isJournalTab(tab)) this.lastJournal = tab;
     try {
       localStorage.setItem(TAB_STORAGE_KEY, tab);
     } catch {
@@ -370,8 +397,24 @@ export class App implements AppContext {
     this.view?.update(performance.now());
   }
 
+  /**
+   * A Lucky Coin: a window, or a gold corner notification if the player turned the window off.
+   * The first Cinder Drake win always gets the window, because it carries the rebirth news.
+   */
   private showLuckyCoin(count: number, bossIds: string[] = []): void {
     const bossNames = bossIds.map((id) => ENEMIES[id]?.name).filter(Boolean);
+    const rebirthNews = bossIds.includes(REBIRTH_BOSS_ID) && this.game.state.rebirth.life === 1;
+    if (!popupSettings().coinWindow && !rebirthNews) {
+      const coins = count === 1 ? 'a Lucky Coin' : `${count} Lucky Coins`;
+      const text = bossNames.length
+        ? `${bossNames.join(' and ')} defeated for the first time: +${count} Lucky Coin${count === 1 ? '' : 's'} (Luck ${luck(this.game.state)})`
+        : `You found ${coins}! Luck is now ${luck(this.game.state)}.`;
+      this.toaster.toast(text, 'level', { key: 'lucky-coin', icon: sprite('lucky_coin', 24) });
+      return;
+    }
+    const windowToggle = h('input', { type: 'checkbox', class: 'coin-window-toggle' }) as HTMLInputElement;
+    windowToggle.checked = true;
+    windowToggle.addEventListener('change', () => setPopupSetting('coinWindow', windowToggle.checked));
     openModal(
       bossNames.length
         ? `${bossNames.join(' and ')} defeated for the first time!`
@@ -389,6 +432,12 @@ export class App implements AppContext {
           'p',
           { class: 'muted' },
           'Lucky Coins survive rebirth. You can spend them in the rebirth shop, but every coin you spend lowers your Luck.',
+        ),
+        h(
+          'label',
+          { class: 'coin-window-row' },
+          windowToggle,
+          h('span', null, 'Show this window for Lucky Coins (off: a notification in the corner instead, also in Settings)'),
         ),
       ],
       [{ label: 'Lucky me!', kind: 'primary' }],
@@ -443,7 +492,9 @@ export class App implements AppContext {
         const current = combat || ex ? null : this.game.currentAction();
         const fullHp = maxHp(s);
         // After a fall (or any time HP is low and nothing is going on), the hero rests at camp.
-        const resting = !area && !enemy && !current && s.hero.hp < fullHp - 0.01;
+        const waiting = autoExploreWaiting(s);
+        const returnArea = waiting && s.autoExplore.returnTo ? exploreArea(s.autoExplore.returnTo) : undefined;
+        const resting = !area && !enemy && !current && (s.hero.hp < fullHp - 0.01 || waiting);
         const key = area
           ? `explore:${area.id}`
           : enemy
@@ -451,7 +502,7 @@ export class App implements AppContext {
             : current
               ? `${current.action.skill}:${current.action.target}`
               : resting
-                ? 'resting'
+                ? `resting:${returnArea?.id ?? ''}`
                 : '';
         if (key !== shownKey) {
           shownKey = key;
@@ -466,7 +517,7 @@ export class App implements AppContext {
                 : current
                   ? sprite(current.info.sprite, 24)
                   : resting
-                    ? sprite('event_shrine', 24)
+                    ? sprite('campfire_a', 24)
                     : '',
           );
           setText(
@@ -478,7 +529,9 @@ export class App implements AppContext {
                 : current
                   ? current.info.label
                   : resting
-                    ? 'Resting at camp'
+                    ? returnArea
+                      ? `Resting at camp, then back to ${returnArea.name}`
+                      : 'Resting at camp'
                     : 'Idle: pick something to do in Skills, Fight or Explore',
           );
           stop.setAttribute('aria-label', enemy ? 'Retreat' : 'Stop');

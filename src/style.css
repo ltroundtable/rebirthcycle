@@ -2400,3 +2400,277 @@ textarea.code[hidden] {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* ---------- v0.11.0 ---------- */
+
+.coin-window-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.coin-window-row input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+/* Sidebar XP bars (computer only). */
+.nav-label-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
+
+.nav-xp {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .nav-label-col {
+    flex: 1;
+  }
+
+  .nav-xp {
+    display: block;
+    height: 3px;
+    width: 100%;
+  }
+}
+
+/* The Journal pages' tabs (phones only: computers have the sidebar). */
+.journal-tabs {
+  margin-top: -4px;
+}
+
+@media (min-width: 768px) {
+  .tier-tabs.journal-tabs {
+    display: none;
+  }
+}
+
+/* Completion Log */
+.log-overall {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.log-overall-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.log-total {
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+.log-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 720px;
+}
+
+.log-head .section-title {
+  margin-bottom: 2px;
+}
+
+.log-count {
+  color: var(--muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-count.complete {
+  color: var(--good);
+}
+
+.log-section .hint {
+  margin-bottom: 8px;
+}
+
+.log-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+}
+
+.log-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.log-entry.done {
+  border-color: var(--good);
+}
+
+.log-entry:not(.done) .log-art {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.log-name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.log-entry:not(.done) .log-name {
+  color: var(--muted);
+}
+
+.log-note {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+/* Bank: Compare */
+.btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.compare-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.compare-box p {
+  margin: 0;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 4px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.compare-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.compare-table tbody th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.compare-table td.changed {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.compare-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+/* Explore: the camp */
+.explore-camp[hidden] {
+  display: none;
+}
+
+.camp-tent,
+.camp-hero,
+.camp-fire {
+  position: absolute;
+  bottom: 8px;
+  width: 48px;
+  height: 48px;
+}
+
+.camp-tent {
+  left: 8%;
+}
+
+.camp-hero {
+  left: calc(8% + 64px);
+}
+
+.camp-fire {
+  left: calc(8% + 108px);
+}
+
+.camp-fire .sprite {
+  position: absolute;
+  inset: 0;
+}
+
+.camp-fire .frame-a {
+  animation: hero-step 0.6s steps(1) infinite;
+}
+
+.camp-fire .frame-b {
+  opacity: 0;
+  animation: hero-step 0.6s steps(1) infinite;
+  animation-delay: -0.3s;
+}
+
+.camp-hp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+}
+
+.auto-explore-row {
+  max-width: 720px;
+  margin-top: 10px;
+  border-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camp-fire .frame-a,
+  .camp-fire .frame-b {
+    animation: none;
+  }
+
+  .camp-fire .frame-a {
+    opacity: 1;
+  }
+}
+
+/* Clear the background trees behind the camp so the tent, hero and fire stand out. */
+.camp-scene .scene-cell:nth-child(-n + 2) {
+  visibility: hidden;
+}

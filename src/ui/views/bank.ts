@@ -1,5 +1,5 @@
 import { sprite } from '../../art/sprites';
-import { foodHeal } from '../../game/combat';
+import { foodHeal, heroStats } from '../../game/combat';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER } from '../../game/data/items';
 import type { Game } from '../../game/game';
@@ -8,6 +8,7 @@ import { itemKey, QUALITIES } from '../../game/quality';
 import { h, type Child } from '../dom';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
+import { diffChips } from './gearDiff';
 
 /** Stat lines for a piece of gear (and its requirement, if a game is given), shared with the Hero screen. */
 export function gearLines(key: string, game?: Game): Child[] {
@@ -33,6 +34,54 @@ export function gearLines(key: string, game?: Game): Child[] {
   return lines;
 }
 
+/** Side by side: the selected gear and what's worn in that slot, plus how the hero's totals change. */
+function comparePanel(game: Game, key: string): HTMLElement {
+  const s = game.state;
+  const view = itemView(key);
+  const gear = view?.def.gear;
+  if (!view || !gear) return h('div');
+  const slot = gear.slot;
+  const worn = s.equipment[slot];
+  if (worn === key) return h('div', { class: 'compare-box' }, h('p', { class: 'muted' }, 'Same as worn: you\u2019re wearing one of these.'));
+  const wornView = worn ? itemView(worn) : null;
+  const a = worn ? gearStats(worn) : null;
+  const b = gearStats(key);
+  const dash = '\u2014';
+  const req = (k: string | null) => {
+    const r = k ? itemView(k)?.def.gear?.requires : undefined;
+    if (!r || r.level <= 1) return dash;
+    const name = ATTRIBUTES.find((x) => x.id === r.attribute)?.short ?? r.attribute;
+    return `${name} ${r.level}`;
+  };
+  const rows: [string, string, string][] = [];
+  if (b?.damage !== null || a?.damage) rows.push(['Damage', a?.damage != null ? String(a.damage) : dash, b?.damage != null ? String(b.damage) : dash]);
+  if (b?.speedMs !== null || a?.speedMs) rows.push(['Attacks every', a?.speedMs != null ? fmtSeconds(a.speedMs) : dash, b?.speedMs != null ? fmtSeconds(b.speedMs) : dash]);
+  if (b?.spellBonus || a?.spellBonus) {
+    const pct = (n: number | null | undefined) => (n ? `+${Math.round(n * 1000) / 10}%` : dash);
+    rows.push(['Attack spells', pct(a?.spellBonus), pct(b?.spellBonus)]);
+  }
+  if (b?.armor !== null || a?.armor) rows.push(['Armor', a?.armor != null ? String(a.armor) : dash, b?.armor != null ? String(b.armor) : dash]);
+  if (req(worn) !== dash || req(key) !== dash) rows.push(['Requires', req(worn), req(key)]);
+  const before = heroStats(s);
+  const after = heroStats({ ...s, equipment: { ...s.equipment, [slot]: key } });
+  return h(
+    'div',
+    { class: 'compare-box' },
+    h(
+      'table',
+      { class: 'compare-table' },
+      h(
+        'thead',
+        null,
+        h('tr', null, h('th', null, ''), h('th', null, wornView ? `Worn: ${wornView.name}` : 'Nothing worn'), h('th', null, view.name)),
+      ),
+      h('tbody', null, ...rows.map(([label, x, y]) => h('tr', null, h('th', null, label), h('td', null, x), h('td', { class: x !== y ? 'changed' : '' }, y)))),
+    ),
+    h('div', { class: 'compare-chips' }, h('span', { class: 'muted' }, 'Your hero: '), ...diffChips(before, after, slot)),
+    game.meetsRequirement(key) ? null : h('p', { class: 'stat-line unmet' }, 'Your hero doesn\u2019t meet this item\u2019s requirement yet.'),
+  );
+}
+
 /** Every inventory key you own, in display order (each quality is its own stack). */
 export function ownedKeys(inventory: Record<string, number>): ItemView[] {
   const out: ItemView[] = [];
@@ -52,6 +101,8 @@ export function ownedKeys(inventory: Record<string, number>): ItemView[] {
 export function bankView(ctx: AppContext): View {
   const { game } = ctx;
   let selected: string | null = null;
+  /** The Compare panel stays open while you click through gear. */
+  let comparing = false;
   const detail = h('div', { class: 'bank-detail-slot' });
   const sections = h('div', { class: 'bank-sections' });
 
@@ -118,8 +169,22 @@ export function bankView(ctx: AppContext): View {
             },
             'Equip',
           ),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: `btn${comparing ? ' active' : ''}`,
+              'aria-pressed': String(comparing),
+              onClick: () => {
+                comparing = !comparing;
+                render();
+              },
+            },
+            comparing ? 'Hide compare' : 'Compare',
+          ),
         ),
       );
+      if (comparing) extra.push(comparePanel(game, v.key));
     } else if (v.def.food) {
       extra.push(
         h(

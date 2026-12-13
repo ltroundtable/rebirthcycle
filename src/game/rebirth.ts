@@ -92,6 +92,8 @@ export function performRebirth(state: GameState, plan: RebirthPlan, now: number)
     bossCoinsClaimed: [...state.stats.bossCoinsClaimed],
   };
   next.achievements = [...state.achievements];
+  next.itemsSeen = [...state.itemsSeen];
+  next.autoExplore = { on: state.autoExplore.on, returnTo: null };
 
   const upgrades = { ...state.rebirth.upgrades };
   for (const [id, count] of Object.entries(plan.buys) as [UpgradeId, number][]) {

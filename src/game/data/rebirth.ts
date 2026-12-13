@@ -2,7 +2,7 @@
 
 import type { SpriteId } from '../../art/spriteData';
 
-export type UpgradeId = 'quick_hands' | 'quick_study' | 'born_strong' | 'long_rest' | 'old_trails' | 'heirloom';
+export type UpgradeId = 'quick_hands' | 'quick_study' | 'born_strong' | 'long_rest' | 'old_trails' | 'heirloom' | 'wanderlust';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -68,6 +68,13 @@ export const UPGRADES: UpgradeDef[] = [
     icon: 'icon_chest',
     costs: [5],
     effect: () => 'Keep one item through each rebirth (picked on the rebirth screen)',
+  },
+  {
+    id: 'wanderlust',
+    name: 'Wanderlust',
+    icon: 'hero_walk_a',
+    costs: [4],
+    effect: () => 'Unlocks Auto-explore: after a fall, your hero rests until healed, then sets out again',
   },
 ];
 

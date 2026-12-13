@@ -1,4 +1,5 @@
 import { describeAction } from './actions';
+import { autoExploreWaiting, restFor, restThenSetOut } from './camp';
 import { advanceCombat } from './combat';
 import { advanceExplore } from './explore';
 import { tickBuffs } from './rewards';
@@ -15,15 +16,32 @@ const MAX_COMPLETIONS_PER_ADVANCE = 1_000_000;
  * Exploring and fighting run their own step-by-step simulations (which also use up buff time).
  */
 export function advance(state: GameState, ms: number, summary: Summary): void {
-  if (state.explore) {
-    advanceExplore(state, ms, summary);
-    return;
-  }
-  if (state.combat) {
-    advanceCombat(state, ms, summary);
-    return;
-  }
+  // Exploring can end part-way (a fall). The rest of the time is spent resting at camp, and with
+  // Auto-explore the hero heads back out once healed, so loop until the time is used up.
   let remaining = ms;
+  let fell = false;
+  for (let guard = 0; guard < 10_000 && remaining > 0; guard++) {
+    if (state.explore) {
+      remaining = advanceExplore(state, remaining, summary);
+      if (remaining > 0 && !state.explore) fell = true;
+      continue;
+    }
+    if (state.combat) {
+      advanceCombat(state, remaining, summary);
+      return;
+    }
+    if (autoExploreWaiting(state)) {
+      remaining = restThenSetOut(state, remaining, summary);
+      continue;
+    }
+    break;
+  }
+  // After a fall this tick (the game only refills HP for ticks that start at camp), rest for the rest of it.
+  if (fell && remaining > 0 && !state.action && !state.combat && !state.explore) {
+    restFor(state, remaining);
+    tickBuffs(state, remaining);
+    return;
+  }
   let completions = 0;
   while (state.action && remaining > 0) {
     const info = describeAction(state, state.action);

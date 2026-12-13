@@ -24,6 +24,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview", "--", "--port", "5176", "--strictPort", "--bypass-lock"],
       "port": 5176
+    },
+    {
+      "name": "rebirth-cycle-scratch2",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview", "--", "--port", "5177", "--strictPort", "--bypass-lock"],
+      "port": 5177
     }
   ]
 }

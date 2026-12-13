@@ -8,12 +8,12 @@ import { WEAPON_TYPES } from '../../game/data/equipment';
 import { GATHERING } from '../../game/data/gathering';
 import { LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
 import { ACTION_SKILL_IDS, isGatheringSkill, SKILLS } from '../../game/data/skills';
-import { heroStats, type HeroStats } from '../../game/combat';
+import { heroStats } from '../../game/combat';
 import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
 import { gearLines, ownedKeys } from './bank';
 import { spellbookSection } from './spellbook';
-import { achievementsSection } from './achievements';
+import { diffChips } from './gearDiff';
 import { rebirthSection } from './rebirth';
 import { rebirthUnlocked } from '../../game/upgrades';
 import {
@@ -40,28 +40,6 @@ let pickingSlot: GearSlot | null = null;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const pctOf = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
-
-/** How an item would change the hero's combat stats, as short good/bad chips. */
-function diffChips(before: HeroStats, after: HeroStats, slot: GearSlot): HTMLElement[] {
-  const chips: HTMLElement[] = [];
-  const chip = (text: string, good: boolean) => chips.push(h('span', { class: `diff-chip ${good ? 'up' : 'down'}` }, text));
-  if (slot === 'weapon') {
-    const dmg = r1(after.damage - before.damage);
-    if (dmg !== 0) chip(`${dmg > 0 ? '+' : '−'}${Math.abs(dmg)} damage`, dmg > 0);
-    const speed = Math.round(after.intervalMs - before.intervalMs) / 1000;
-    if (Math.abs(speed) >= 0.05) chip(`${r1(Math.abs(speed))}s ${speed < 0 ? 'faster' : 'slower'}`, speed < 0);
-    const spells = after.spellPower / before.spellPower - 1;
-    if (Math.abs(spells) >= 0.001) chip(`${spells > 0 ? '+' : '−'}${pctOf(Math.abs(spells))} spell damage`, spells > 0);
-    if (after.magicWeapon !== before.magicWeapon) {
-      chips.push(h('span', { class: 'diff-chip' }, after.magicWeapon ? 'Magic damage' : 'Physical damage'));
-    }
-  } else {
-    const armor = r1(after.armor - before.armor);
-    if (armor !== 0) chip(`${armor > 0 ? '+' : '−'}${Math.abs(armor)} armor`, armor > 0);
-  }
-  if (!chips.length) chips.push(h('span', { class: 'diff-chip' }, 'Same as now'));
-  return chips;
-}
 
 /** The four gear slots plus combat totals. Change opens a list of that slot's items in the Bank. */
 function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => void } {
@@ -314,7 +292,6 @@ export function heroView(ctx: AppContext): View {
 
   const equipment = equipmentSection(ctx);
   const book = spellbookSection(ctx);
-  const achievements = achievementsSection(game);
   const rebirth = rebirthSection(ctx);
   // The Rebirth tab appears once the Cinder Drake has fallen.
   const tabsShown = () => HERO_TABS.filter((t) => t.id !== 'rebirth' || rebirthUnlocked(game.state) || game.state.rebirth.life > 1);
@@ -322,7 +299,6 @@ export function heroView(ctx: AppContext): View {
   const panels: Record<HeroTab, HTMLElement> = {
     equipment: h('div', { class: 'hero-panel' }, equipment.el),
     spellbook: h('div', { class: 'hero-panel' }, book.el),
-    achievements: h('div', { class: 'hero-panel' }, achievements.el),
     rebirth: h('div', { class: 'hero-panel' }, rebirth.el),
     attributes: h(
       'div',
@@ -364,7 +340,6 @@ export function heroView(ctx: AppContext): View {
   function update() {
     if (heroTab === 'attributes') for (const u of updaters) u();
     if (heroTab === 'spellbook') book.update();
-    if (heroTab === 'achievements') achievements.update();
     if (heroTab === 'rebirth') rebirth.update();
   }
   showTab();
@@ -378,7 +353,6 @@ export function heroView(ctx: AppContext): View {
       panels.equipment,
       panels.spellbook,
       panels.attributes,
-      panels.achievements,
       panels.rebirth,
     ),
     update,
@@ -395,12 +369,11 @@ export function heroView(ctx: AppContext): View {
   };
 }
 
-type HeroTab = 'equipment' | 'spellbook' | 'attributes' | 'achievements' | 'rebirth';
+type HeroTab = 'equipment' | 'spellbook' | 'attributes' | 'rebirth';
 const HERO_TABS: { id: HeroTab; label: string }[] = [
   { id: 'equipment', label: 'Equipment' },
   { id: 'spellbook', label: 'Spellbook' },
   { id: 'attributes', label: 'Attributes' },
-  { id: 'achievements', label: 'Achievements' },
   { id: 'rebirth', label: 'Rebirth' },
 ];
 /** The open Hero tab (kept while the page is rebuilt). */

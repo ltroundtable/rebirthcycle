@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.3 · 2026-12-13 · Milestones 1–7 are live (v0.10.1).
+**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–7 are live (v0.11.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -209,6 +209,7 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 *(Built in v0.6.0.)*
 - **Four slots** on the Hero screen's **Equipment** tab: weapon, helmet, chestplate and boots.
 - **Equipping** (v0.8.1): on the Equipment tab, each slot has **Change** (lists that slot's items in the Bank, with stats, what changes compared with what you wear, and any unmet requirement; tap one to equip it) and **Unequip**. The Bank's Equip button works too. An equipped item leaves the Bank while it's worn.
+- **Compare** (v0.11.0): gear in the Bank has a Compare button: the item and what's worn in that slot side by side (damage, attack speed, spell damage or armor, requirement), plus how the hero's combat totals change.
 - **Gear requirements** (for example, Iron gear needing STR 20) will be **decided in Milestone 4** with combat.
 
 ### Mastery
@@ -381,8 +382,10 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **The action:** exploring is an action like any other (one thing at a time). The hero walks for **5 seconds**, then something turns up. It runs offline too.
 - **Fully automatic:** encounters resolve on their own and nothing pauses for input.
 - **Supplies:** HP does **not** refill while exploring (mana does). Food, "Eat below", "Heal below" and the spell slots are the same as on the Fight page, and the hero can cast the support spell while walking.
-- **Falling:** at 0 HP the hero retreats to camp, loses nothing, and **rests at camp until you choose another action** (decided 2026-12-12). HP refills while resting.
-- **Display:** a pixel-art strip shows the hero walking past the area's scenery, with whatever turned up ahead. Below it are the hero's bars, the area's finds, and a journal of the last 30 events.
+- **Falling:** at 0 HP the hero retreats to camp, loses nothing, and **rests at camp until you choose another action** (decided 2026-12-12). HP refills while resting (1% of max HP per second), offline too.
+- **Auto-explore** (v0.11.0, needs **Wanderlust** from the rebirth shop): a switch on the Explore page. When it's on and the hero falls, they rest until HP is full, then head back out to the same area, offline too. Stopping yourself or starting anything else cancels the return.
+- **Display:** a pixel-art strip shows the hero walking past the area's scenery, with whatever turned up ahead. Below it are the hero's bars, the area's finds, and a **trip log** of the last 30 events (renamed from "journal" in v0.11.0, since Journal is now a sidebar section).
+- **Camp** (v0.11.0): when the hero isn't exploring, the strip shows them sitting by a campfire next to a tent, with their HP and how long until it's full (or what they're busy with).
 
 ### Exploration skill and area mastery (decided 2026-12-12)
 - **Exploration** is a skill (level 1–100, resets on rebirth). Every encounter pays a **fixed amount** of Exploration XP (decided 2026-12-13, v0.10.1; it was per second before): **6** in Greenmeadow Road, **25** in Mirewood Marsh and **80** in Cinder Caves. With gear that fits each area (about 250 / 130 / 75 encounters an hour), the Bandit Captain appears after about **1.2 hours** of exploring, Mirewood Marsh opens at **3.6 h**, The Mire King at **5.6 h**, Cinder Caves at **9.5 h** and the Cinder Drake at **13.4 h**.
@@ -469,8 +472,9 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | **Long Rest** | +4 hours offline time (16 / 20 / 24) | 3 | 1 / 2 / 3 |
 | **Old Trails** | 2 fewer finds needed per spot or enemy | 2 | 3 / 6 |
 | **Heirloom** | Keep **one piece** of one item through each rebirth (picked on the rebirth screen; it goes to the new life's Bank) | 1 | 5 |
+| **Wanderlust** (v0.11.0) | Unlocks the **Auto-explore** switch (see §8) | 1 | 4 |
 
-- **Everything:** 62 coins.
+- **Everything:** 66 coins.
 - **Later:** better starting tools (once tools exist), and new skills and areas that unlock after several rebirths.
 
 ### Your past life's grave
@@ -482,7 +486,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 *(Built in v0.10.0.)*
 
 - One-time goals that pay **Lucky Coins once per save**, kept through rebirth. Goals already met when the update loads are paid then.
-- Shown on the Hero page's **Achievements** tab with progress (e.g. "Woodcutting 18 / 25"). Each one pops up when earned; several at once show in one window.
+- Shown on the **Achievements** page (Journal section, v0.11.0; it was a Hero tab before) with progress (e.g. "Woodcutting 18 / 25"). Each one pops up when earned; several at once show in one window.
 - **19 achievements, 22 coins:**
 
 | Achievement | Goal | Coins |
@@ -501,6 +505,14 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Born Again | Your first rebirth | 1 |
 | Cycle of Ages | Your 5th rebirth | 2 |
 
+### Completion Log
+*(Built in v0.11.0, in the Journal section.)*
+
+- Everything in the game so far, with a tracker: an overall completion % and a counter per section. Things you haven't done yet are dimmed.
+- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Gathering spots (gathered once) · Recipes (crafted once) · Spells (cast once) · Items (obtained once) · Achievements. 137 things in all today.
+- **Lifetime:** kept through rebirth. Items are tracked from v0.11.0 on; older saves count what's in the Bank and worn.
+- Things that only come from areas not in the game yet (the tier 4–5 woods, ores, fish and their gear) are left out until those areas exist.
+
 ---
 
 ## 12. Art and sound
@@ -514,12 +526,12 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 - **Web game:** TypeScript + Vite. Menus are HTML/CSS, which keeps text crisp on a phone, and pixel sprites provide the art.
 - **Layout:** built for phones first.
-  - **Phones:** the bottom bar is **Skills · Fight · Explore · Bank · Hero · Settings** (Explore added in v0.9.0). The Skills page lists every skill.
-  - **Computers:** a sidebar lists every skill directly.
+  - **Phones:** the bottom bar is **Skills · Fight · Explore · Bank · Hero · Journal** (Explore added in v0.9.0, Journal in v0.11.0). The Skills page lists every skill. Journal opens the last Journal page used, with tabs for Achievements, Completion Log and Settings.
+  - **Computers:** a sidebar lists every skill directly, each with a thin XP bar under its name (v0.11.0). Sections: Gathering · Crafting · Adventure · Character (Bank, Hero) · **Journal** (Achievements, Completion Log, Settings).
   - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button. Fight and Explore get the dot while fighting or exploring.
   - **Resting:** after a fall, the top strip shows "Resting at camp" with the hero's HP until you pick something to do.
-  - **Hero page tabs:** Equipment · Spellbook · Attributes · Achievements · Rebirth (Rebirth appears once the Cinder Drake falls). After a rebirth the page title shows the life number.
-- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons, the Lucky Coin window and achievements always show. A Gold switch comes with gold and the shop.
+  - **Hero page tabs:** Equipment · Spellbook · Attributes · Rebirth (Rebirth appears once the Cinder Drake falls). After a rebirth the page title shows the life number.
+- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons, Lucky Coins and achievements always show. **Lucky Coin window** switch (v0.11.0): on, each coin opens a window; off, a gold corner notification instead. The window has the same switch as a checkbox. The first Cinder Drake win always opens the window, because it carries the rebirth news. A Gold switch comes with gold and the shop.
 - **Pop-ups update in place (v0.7.2):** a pop-up for the same thing (the same item, skill, attribute, mastery or message) updates while it is still showing instead of stacking, restarts its timer and gives a small bump. Item pop-ups add up while showing ("+3 Pine Log") and start over once they disappear. At most 4 show at once.
 - **Pop-up timer (v0.7.2):** a "Pop-ups last" slider in Settings, 1–10 seconds in half-second steps (default 3.5), for every pop-up including warnings. Saved per device.
 - **Themes:** six color themes in Settings: Ember (default), Forest, Ocean, Amethyst, Rose and Frost. Each sets an accent color and tints the backgrounds. The theme is saved per device and isn't part of the save code.
