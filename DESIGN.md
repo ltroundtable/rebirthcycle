@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–7 are live (v0.11.0).
+**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–7 are live (v0.11.1).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -487,14 +487,15 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 - One-time goals that pay **Lucky Coins once per save**, kept through rebirth. Goals already met when the update loads are paid then.
 - Shown on the **Achievements** page (Journal section, v0.11.0; it was a Hero tab before) with progress (e.g. "Woodcutting 18 / 25"). Each one pops up when earned; several at once show in one window.
-- **19 achievements, 22 coins:**
+- **24 achievements, 25 coins:**
 
 | Achievement | Goal | Coins |
 |---|---|---|
 | Apprentice / Journeyman / Expert | Any skill to level 25 / 50 / 75 | 1 each |
-| Grandmaster | Any skill to level 100 | 2 |
+| Grandmaster | Any skill to level 100 | 1 (2 before v0.11.1) |
 | Jack of All Trades | Every gathering and crafting skill to 25 | 1 |
 | Toughened / Hardened | Any attribute to 25 / 50 | 1 each |
+| Strong / Quick / Hardy / Smart / Wise (v0.11.1) | Strength / Dexterity / Constitution / Intelligence / Wisdom to 100, within one life (attributes reset on rebirth) | 1 each |
 | Masterwork | Craft your first Masterwork | 1 |
 | Fully Equipped | Wear something in all four slots | 1 |
 | Monster Hunter / Monster Slayer | 100 / 1,000 kills | 1 each |
@@ -503,13 +504,13 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Practiced Hands | Any gathering or crafting action to mastery 50 | 1 |
 | True Master | Any gathering or crafting action to mastery 100 | 2 |
 | Born Again | Your first rebirth | 1 |
-| Cycle of Ages | Your 5th rebirth | 2 |
+| Cycle of Ages | Your 5th rebirth | 1 (2 before v0.11.1) |
 
 ### Completion Log
 *(Built in v0.11.0, in the Journal section.)*
 
 - Everything in the game so far, with a tracker: an overall completion % and a counter per section. Things you haven't done yet are dimmed.
-- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Gathering spots (gathered once) · Recipes (crafted once) · Spells (cast once) · Items (obtained once) · Achievements. 137 things in all today.
+- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Gathering spots (gathered once) · Recipes (crafted once) · Spells (cast once) · Items (obtained once) · Achievements. 142 things in all today.
 - **Lifetime:** kept through rebirth. Items are tracked from v0.11.0 on; older saves count what's in the Bank and worn.
 - Things that only come from areas not in the game yet (the tier 4–5 woods, ores, fish and their gear) are left out until those areas exist.
 

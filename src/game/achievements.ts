@@ -2,7 +2,7 @@
 
 import type { SpriteId } from '../art/spriteData';
 import { attributeLevel } from './attributes';
-import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
+import { ATTRIBUTES, TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
 import { AREAS } from './data/combat';
 import { EXPLORE_AREAS, type ExploreAreaDef } from './data/exploration';
 import { LUCKY_COIN_ID } from './data/items';
@@ -46,6 +46,16 @@ const skillGoal = (level: number, id: string, name: string, coins: number): Achi
   progress: (s) => ({ have: bestSkill(s), need: level }),
 });
 
+/** Level 100 in one attribute. Attributes reset on rebirth, so it has to happen within one life. */
+const attributeGoal = (attr: TrainedAttributeId, name: string, icon: SpriteId): AchievementDef => ({
+  id: `attr_100_${attr}`,
+  name,
+  goal: `Reach level 100 in ${ATTRIBUTES.find((a) => a.id === attr)?.name ?? attr}`,
+  coins: 1,
+  icon,
+  progress: (s) => ({ have: attributeLevel(s.attributes[attr].xp), need: 100 }),
+});
+
 const areaGoal = (area: ExploreAreaDef): AchievementDef => ({
   id: `area_${area.id}`,
   name: `${area.name} Charted`,
@@ -59,7 +69,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   skillGoal(25, 'skill_25', 'Apprentice', 1),
   skillGoal(50, 'skill_50', 'Journeyman', 1),
   skillGoal(75, 'skill_75', 'Expert', 1),
-  skillGoal(100, 'skill_100', 'Grandmaster', 2),
+  skillGoal(100, 'skill_100', 'Grandmaster', 1),
   {
     id: 'all_25',
     name: 'Jack of All Trades',
@@ -84,6 +94,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     icon: 'icon_swords',
     progress: (s) => ({ have: bestAttribute(s), need: 50 }),
   },
+  attributeGoal('str', 'Strong', 'icon_swords'),
+  attributeGoal('dex', 'Quick', 'hero_walk_a'),
+  attributeGoal('con', 'Hardy', 'icon_helmet'),
+  attributeGoal('int', 'Smart', 'spell_starfall'),
+  attributeGoal('wis', 'Wise', 'spell_mend'),
   {
     id: 'masterwork',
     name: 'Masterwork',
@@ -153,7 +168,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: 'rebirth_5',
     name: 'Cycle of Ages',
     goal: 'Be reborn 5 times',
-    coins: 2,
+    coins: 1,
     icon: 'tree_ashwood',
     progress: (s) => ({ have: s.rebirth.life - 1, need: 5 }),
   },
