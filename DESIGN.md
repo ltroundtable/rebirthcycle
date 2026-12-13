@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–9 are live (v0.13.0).
+**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–10 are live (v0.14.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -110,16 +110,17 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 ### Gathering
 *(Built in v0.4.0, Milestone 2; Foraging in v0.13.0, Milestone 9.)* All gathering skills share the same times and XP so they level at the same pace:
 
-| Level | Time / XP | Woodcutting | Mining | Fishing | Foraging |
-|---|---|---|---|---|---|
-| 1 | 3s / 10 | Pine | Copper | Shiner | Sunpetal (+ Bitterweed) |
-| 20 | 4s / 25 | Birch | Iron | Trout | Marshmint (+ Bogshade) |
-| 40 | 5s / 60 | Oak | Cobalt | Pike | Emberleaf (+ Ashcap) |
-| 60 | 6s / 140 | Ashwood | Moonsilver | Glass Eel | Frostleaf (+ Moonshade) |
-| 80 | 8s / 280 | Ironbark | Emberite | Ember Koi | Starbloom (+ Dreadroot) |
+| Level | Time / XP | Woodcutting | Mining | Fishing | Foraging | Hunting |
+|---|---|---|---|---|---|---|
+| 1 | 3s / 10 | Pine | Copper | Shiner | Sunpetal (+ Bitterweed, Nettle Fibre) | Meadow Hare |
+| 20 | 4s / 25 | Birch | Iron | Trout | Marshmint (+ Bogshade, Reed Fibre) | Marsh Otter |
+| 40 | 5s / 60 | Oak | Cobalt | Pike | Emberleaf (+ Ashcap, Ashweb Silk) | Ember Fox |
+| 60 | 6s / 140 | Ashwood | Moonsilver | Glass Eel | Frostleaf (+ Moonshade, Frostcotton) | Frost Wolf |
+| 80 | 8s / 280 | Ironbark | Emberite | Ember Koi | Starbloom (+ Dreadroot, Starsilk) | Dusk Bear |
 
 - **Woodcutting** gives logs, **Mining** gives ore, and **Fishing** gives raw fish.
-- **Foraging** (v0.13.0) gives **herbs** from forage patches, and **1 in 4** finds also turns up the tier's **toxic plant** (in brackets above), the base of poisons. Trains WIS and some DEX. Seeds come later, with Farming.
+- **Foraging** (v0.13.0) gives **herbs** from forage patches. **1 in 4** finds also turns up the tier's **toxic plant**, the base of poisons, and (v0.14.0) **1 in 3** a **fibre** for Tailoring (both in brackets above). Trains WIS and some DEX. Seeds come later, with Farming.
+- **Hunting** (v0.14.0): small animals found while exploring. **Every hunt** gives the animal's **hide** (Leatherworking), its **fur** (Tailoring) and a **Meat Chunk** (Cooking). Trains DEX and some STR. Real cuts of meat come later, with Husbandry or bigger game.
 - **Spots are found by exploring** (v0.9.0): each tree, rock and fishing spot must be found while exploring before it can be gathered idly (see §8). Tiers 4–5 (level 60 and 80) wait for later areas.
 - **Collectibles:** these have no use yet.
   - **Mining:** about 1 in 100 actions finds a **gem**: Quartz, Garnet, Topaz, Sapphire, or the rare Starstone.
@@ -132,7 +133,22 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 | Skill | Makes | Trains |
 |---|---|---|
 | **Smithing** | Ore + logs → weapons and armor | STR / INT |
-| **Cooking** | Raw fish → cooked food that heals in combat and while exploring | CON / DEX |
+| **Cooking** | Raw fish → cooked food that heals in combat and while exploring. Meat Chunks (v0.14.0) cook into Cooked Meat Chunks (level 1, heal 25) | CON / DEX |
+| **Leatherworking** | Hides → leather armor for DEX heroes (built in v0.14.0, see below) | DEX / CON |
+| **Tailoring** | Fur → robes for INT heroes, and fibre → vestments for WIS heroes (built in v0.14.0, see below) | INT / DEX |
+
+### Leather and cloth armor (v0.14.0, Milestone 10)
+Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helmet, Chestplate and Boots), and you can mix them. Each piece needs its attribute at the tier's level (Iron/Otter/Reed tier: 20, and so on). All of them roll quality, which scales every stat.
+
+| Full set | Made by, from | Needs | Tier 1 / 2 / 3 |
+|---|---|---|---|
+| **Metal** (Helmet, Chestplate, Boots) | Smithing, ore | CON | Armor 9 / 18 / 31.5 |
+| **Leather** (Cap, Jerkin, Boots) | Leatherworking, 2 / 4 / 2 hides | DEX | Armor 5.4 / 10.8 / 18.9, and **dodge** 4 / 8 / 12% (points off every enemy's hit chance, never below 10%; traps too) |
+| **Fur cloth** (Hood, Robe, Shoes) | Tailoring, 2 / 4 / 2 fur | INT | Armor 2.7 / 5.4 / 9.5, **magic resist** 8 / 16 / 28, **+8 / 16 / 24% spell damage** |
+| **Fibre cloth** (Cowl, Vestments, Sandals) | Tailoring, 2 / 4 / 2 fibre | WIS | Armor 2.7 / 5.4 / 9.5, magic resist 4 / 8 / 14, **+10 / 20 / 30% healing** and **mana refill** |
+
+- **Recipe levels:** leather and fur pieces at the tier's level, +5 and +10 (head, feet, body); fibre pieces at +2, +7 and +12.
+- **Where they show:** the Hero page, the Bank (with Compare rows and chips for each stat) and the Fight page's stat line.
 | **Enchanting** | Logs → wands and staves (built in v0.8.0). Gem enchantments on gear (e.g. +2 STR) come later. | INT / WIS |
 | **Alchemy** | Herbs, toxic plants, logs and ore → potions and weapon poisons (built in v0.13.0, see below) | INT / WIS |
 
@@ -418,10 +434,10 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ### Finds unlock idle play (decided 2026-12-12)
 - Every gathering spot and regular enemy must be **found while exploring** before it can be done idly on the Skills or Fight pages.
 - **How many finds:** 10 for tier 1, +5 per tier after that:
-  - **10** in Greenmeadow Road (Pine, Copper, Shiner, Sunpetal and its three enemies).
-  - **15** in Mirewood Marsh (Birch, Iron, Trout, Marshmint and its three enemies).
-  - **20** in Cinder Caves (Oak, Cobalt, Pike, Emberleaf and its three enemies).
-  - Each area has 4 gathering spots since v0.13.0 (Foraging joined), so charting means 7 unlocks.
+  - **10** in Greenmeadow Road (Pine, Copper, Shiner, Sunpetal, Meadow Hare and its three enemies).
+  - **15** in Mirewood Marsh (Birch, Iron, Trout, Marshmint, Marsh Otter and its three enemies).
+  - **20** in Cinder Caves (Oak, Cobalt, Pike, Emberleaf, Ember Fox and its three enemies).
+  - Each area has 5 gathering spots since v0.14.0 (Foraging joined in v0.13.0, Hunting in v0.14.0), so charting means 8 unlocks.
 - A find counts the moment the encounter appears, win or lose.
 - Skill levels still apply: idle Birch needs 15 finds **and** Woodcutting 20. A spot you're too low for still counts as a find, but the hero can't work it.
 - **Bosses are only found while exploring.** They aren't on the Fight page.
@@ -431,10 +447,10 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ### Encounters
 | Encounter | Chance | What happens |
 |---|---|---|
-| Enemy | 38% (40% before v0.13.0) | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
-| Gathering spot | 45% (35% before v0.13.0, raised so a fourth spot doesn't slow charting) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
-| Treasure cache | 8% (12% before v0.13.0) | Two handfuls (1–3 each) of the area's materials, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
-| Trap | 8% (12% before v0.13.0) | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
+| Enemy | 36% (40% before v0.13.0, 38% in v0.13.0) | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
+| Gathering spot | 54% (35% before v0.13.0, 45% in v0.13.0; raised with each new spot so charting doesn't slow down) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
+| Treasure cache | 5% (12% before v0.13.0, 8% in v0.13.0) | Two handfuls (1–3 each) of the area's materials, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
+| Trap | 4% (12% before v0.13.0, 8% in v0.13.0) | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
 | Wayside shrine | 1% | +25% skill and attribute XP for 10 minutes. A new shrine restarts the timer. |
 
 - **Your past life's grave** (v0.10.0): after a rebirth, about **1 in 1,000** encounters is your last life's grave, **once per life**, in any area. It holds **10% of each Bank stack** that life left behind (rounded down). Only the newest grave counts: being reborn again before finding it replaces it.
@@ -586,6 +602,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
    - ✅ Part 2, visual polish (v0.12.0): fight effects, the hero sprite in fights, level-up glow, folding page intros, the saved trip log, attribute icons and a phone-width check of every page.
    - ✅ Part 3, tuning (v0.12.1): fight attribute XP cut to 60%, a starting Copper Dagger, tougher Mirewood and Cinder enemies, and enemies that turn up gradually by Exploration level. Rebirth payoff deliberately left as it is. Before and after are in **PACE-REPORT.md**.
 9. ✅ **Foraging + Alchemy** (v0.13.0): the first two skills from §16. Forage spots in every area, herbs and toxic plants, potions of Might and Warding, weapon poisons, and Potion and Poison pickers for fights and exploring. Charting and boss times stayed the same (pace bot).
+10. ✅ **Hunting + Leatherworking + Tailoring** (v0.14.0): hunting grounds in every area (hide, fur and a Meat Chunk per hunt), fibre from Foraging, leather armor (DEX, dodge), fur cloth (INT, magic resist and spell damage) and fibre cloth (WIS, healing and mana), and Cooked Meat Chunks. Charting and boss times stayed about the same (pace bot).
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas (including towns and cities), more bosses, and the 13 new skills planned in **§16**.
 
@@ -601,6 +618,7 @@ These don't block early milestones and will be proposed when we reach them:
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Gem enchantments:** what gems can add to gear (Enchanting, later).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
+- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix (spots keep getting a bigger share as skills join), poison strength and the new armor numbers.
 - **Astrology details:** which half (constellations or planets) goes with the hero and which with skills, and what they give. Classes are a possibility.
 - **Ranged combat:** Woodworking's bows and arrows would add it.
 - **Shields:** Woodworking makes some, so the hero may need an off-hand slot.
@@ -611,7 +629,7 @@ These don't block early milestones and will be proposed when we reach them:
 ---
 
 ## 16. Planned skills (decided 2026-12-13)
-*(Each skill, or group of skills, gets its own plan to approve before it's built. **Foraging and Alchemy are built** (v0.13.0, Milestone 9); the rest are not yet.)*
+*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10).)*
 
 The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 

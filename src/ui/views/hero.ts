@@ -11,7 +11,7 @@ import { ACTION_SKILL_IDS, isGatheringSkill, SKILLS } from '../../game/data/skil
 import { heroStats } from '../../game/combat';
 import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
-import { gearLines, ownedKeys } from './bank';
+import { armorExtras, gearLines, ownedKeys } from './bank';
 import { spellbookSection } from './spellbook';
 import { diffChips } from './gearDiff';
 import { rebirthSection } from './rebirth';
@@ -27,7 +27,8 @@ import { pageIntro } from '../intro';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
-const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', helmet: 'Helmet', body: 'Chestplate', boots: 'Boots' };
+// v0.14.0: leather and cloth share these slots with metal, so the names are general (helmets, caps, hoods…).
+const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', helmet: 'Head', body: 'Body', boots: 'Feet' };
 const SLOT_CHOOSE: Record<GearSlot, string> = { weapon: 'a weapon', helmet: 'a helmet', body: 'a chestplate', boots: 'boots' };
 const SLOT_EMPTY: Record<GearSlot, string> = {
   weapon: 'No weapons in the Bank. Smith one, or make a wand or staff with Enchanting.',
@@ -60,7 +61,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
       const statText =
         slot === 'weapon'
           ? `Hits for ${r1(after.damage)}${after.magicWeapon ? ' magic' : ''} every ${fmtSeconds(Math.round(after.intervalMs))}${stats?.spellBonus ? ` · attack spells +${pctOf(stats.spellBonus)}` : ''}`
-          : `Armor ${stats?.armor ?? 0}`;
+          : [`Armor ${stats?.armor ?? 0}`, ...(stats ? armorExtras(stats) : [])].join(' · ');
       return h(
         'button',
         {
@@ -166,7 +167,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
       h(
         'p',
         { class: 'hint' },
-        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage) · ${pctOf(hero.critChance)} crit chance.`,
+        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage)${hero.dodge ? ` · ${pctOf(hero.dodge)} dodge` : ''} · ${pctOf(hero.critChance)} crit chance.`,
       ),
       h('div', { class: 'gear-grid' }, ...slots, ...(pickingSlot ? [placedPicker(pickingSlot)] : [])),
     );

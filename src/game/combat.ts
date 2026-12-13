@@ -78,6 +78,8 @@ export interface HeroStats {
   critChance: number;
   critMultiplier: number;
   dex: number;
+  /** Leather armor: points taken off enemies' hit chance (0.04 = 4 points). */
+  dodge: number;
   /** Attributes the weapon's damage trains (XP split evenly between them). */
   trains: TrainedAttributeId[];
   weaponName: string;
@@ -100,13 +102,28 @@ export function heroStats(state: GameState): HeroStats {
   const scaleLevel = scaleAttrs.reduce((sum, id) => sum + level(state, id), 0) / scaleAttrs.length;
   const dex = level(state, 'dex');
 
+  // Armor, plus the extras leather and cloth add (v0.14.0).
   let armor = 0;
+  let dodge = 0;
+  let gearResist = 0;
+  let gearSpell = 0;
+  let gearHeal = 0;
+  let gearMana = 0;
   for (const slot of GEAR_SLOTS) {
     const key = state.equipment[slot];
-    if (key) armor += gearStats(key)?.armor ?? 0;
+    const g = key ? gearStats(key) : null;
+    if (!g) continue;
+    armor += g.armor ?? 0;
+    // A weapon's own spell bonus is counted separately (it's `weapon.spellBonus`).
+    if (slot === 'weapon') continue;
+    dodge += g.dodge ?? 0;
+    gearResist += g.magicResist ?? 0;
+    gearSpell += g.spellPower ?? 0;
+    gearHeal += g.healPower ?? 0;
+    gearMana += g.manaRegen ?? 0;
   }
 
-  const magicResist = MAGIC_RESIST_PER_WIS * level(state, 'wis');
+  const magicResist = MAGIC_RESIST_PER_WIS * level(state, 'wis') + gearResist;
 
   // A Potion of Might raises weapon and spell damage alike (Milestone 9).
   const might = 1 + mightBonus(state);
@@ -121,14 +138,20 @@ export function heroStats(state: GameState): HeroStats {
     critChance: Math.min(CRIT_CHANCE_CAP, CRIT_CHANCE_PER_LUCK * luck(state)),
     critMultiplier: CRIT_BASE_MULTIPLIER + CRIT_MULTIPLIER_PER_STR * level(state, 'str'),
     dex,
+    dodge,
     trains: scaleAttrs,
     weaponName: weaponKey ? (itemView(weaponKey)?.name ?? 'Weapon') : 'Bare hands',
     magicWeapon: !!weapon?.magic,
     maxMana: maxMana(state),
-    manaRegen: manaRegen(state),
-    spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)) * might,
-    healPower: 1 + HEAL_PER_WIS * level(state, 'wis'),
+    manaRegen: manaRegen(state) * (1 + gearMana),
+    spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)) * (1 + gearSpell) * might,
+    healPower: (1 + HEAL_PER_WIS * level(state, 'wis')) * (1 + gearHeal),
   };
+}
+
+/** An enemy's (or a trap's) chance to hit after the hero's dodge from leather armor; never below 10%. */
+export function landChance(hitChance: number, hero: HeroStats): number {
+  return Math.max(0.1, hitChance - hero.dodge);
 }
 
 /** Whether the hero's Intelligence (attack) or Wisdom (support) is high enough for a spell. */
@@ -515,7 +538,7 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
   const { state, summary } = b;
   const raw = enemy.damage * variance();
   const magic = enemy.attackType === 'magic';
-  if (Math.random() >= enemyHitChance(enemy.level, hero.dex)) {
+  if (Math.random() >= landChance(enemyHitChance(enemy.level, hero.dex), hero)) {
     addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
     log(b, magic ? `You dodge ${theName(enemy)}'s spell.` : `You dodge ${theName(enemy)}'s attack.`);
     pushFightFx(summary, { on: 'hero', kind: 'dodge', amount: 0 });

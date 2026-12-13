@@ -41,7 +41,7 @@ function obtainableItems(): Set<string> {
     const def = GATHERING[skill];
     def.nodes.slice(0, TIERS_IN_GAME).forEach((n) => {
       got.add(n.itemId);
-      if (n.bonus) got.add(n.bonus.itemId);
+      for (const b of n.bonuses ?? []) got.add(b.itemId);
     });
     def.rareFinds?.entries.forEach((e) => got.add(e.itemId));
   }

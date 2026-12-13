@@ -164,7 +164,7 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
       ? `Tap a recipe to start, and tap it again to stop. It uses flora and other materials from your Bank and stops when you run out. Potions are drunk before fights and poisons coat your weapon: pick them next to Food on the Fight or Explore page. A recipe's mastery makes what it brews last longer (up to +50%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : def.masteryEffect === 'quality'
       ? `Tap a recipe to start, and tap it again to stop. It uses materials from your Bank and stops when you run out. Each item rolls a quality: ${QUALITIES.map((q) => QUALITY_INFO[q].name).join(', ')}. A recipe's mastery raises the odds of better quality. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
-      : `Tap a recipe to start, and tap it again to stop. It uses fish from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
+      : `Tap a recipe to start, and tap it again to stop. It uses fish and meat from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
 
   const el = h(
     'section',

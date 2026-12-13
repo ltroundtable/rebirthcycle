@@ -8,12 +8,15 @@ import type { ItemDef } from './items';
 
 /** One tier of flora: the herb a forage spot gives, and the toxic plant it sometimes turns up. */
 export const FLORA = [
-  { tier: 1, herb: 'sunpetal', herbName: 'Sunpetal', toxic: 'bitterweed', toxicName: 'Bitterweed', logId: 'pine_log', oreId: 'copper_ore' },
-  { tier: 2, herb: 'marshmint', herbName: 'Marshmint', toxic: 'bogshade', toxicName: 'Bogshade', logId: 'birch_log', oreId: 'iron_ore' },
-  { tier: 3, herb: 'emberleaf', herbName: 'Emberleaf', toxic: 'ashcap', toxicName: 'Ashcap', logId: 'oak_log', oreId: 'cobalt_ore' },
-  { tier: 4, herb: 'frostleaf', herbName: 'Frostleaf', toxic: 'moonshade', toxicName: 'Moonshade', logId: 'ashwood_log', oreId: 'moonsilver_ore' },
-  { tier: 5, herb: 'starbloom', herbName: 'Starbloom', toxic: 'dreadroot', toxicName: 'Dreadroot', logId: 'ironbark_log', oreId: 'emberite_ore' },
+  { tier: 1, herb: 'sunpetal', herbName: 'Sunpetal', toxic: 'bitterweed', toxicName: 'Bitterweed', fibre: 'nettle_fibre', fibreName: 'Nettle Fibre', fibreWord: 'Nettle', logId: 'pine_log', oreId: 'copper_ore' },
+  { tier: 2, herb: 'marshmint', herbName: 'Marshmint', toxic: 'bogshade', toxicName: 'Bogshade', fibre: 'reed_fibre', fibreName: 'Reed Fibre', fibreWord: 'Reed', logId: 'birch_log', oreId: 'iron_ore' },
+  { tier: 3, herb: 'emberleaf', herbName: 'Emberleaf', toxic: 'ashcap', toxicName: 'Ashcap', fibre: 'ashweb_silk', fibreName: 'Ashweb Silk', fibreWord: 'Ashweb', logId: 'oak_log', oreId: 'cobalt_ore' },
+  { tier: 4, herb: 'frostleaf', herbName: 'Frostleaf', toxic: 'moonshade', toxicName: 'Moonshade', fibre: 'frostcotton', fibreName: 'Frostcotton', fibreWord: 'Frostcotton', logId: 'ashwood_log', oreId: 'moonsilver_ore' },
+  { tier: 5, herb: 'starbloom', herbName: 'Starbloom', toxic: 'dreadroot', toxicName: 'Dreadroot', fibre: 'starsilk', fibreName: 'Starsilk', fibreWord: 'Starsilk', logId: 'ironbark_log', oreId: 'emberite_ore' },
 ] as const;
+
+/** Share of foraging actions that also turn up the tier's fibre, for Tailoring (v0.14.0). */
+export const FIBRE_CHANCE = 1 / 3;
 
 /** Share of foraging actions that also turn up the tier's toxic plant. */
 export const TOXIC_CHANCE = 0.25;
@@ -63,6 +66,13 @@ export const FLORA_ITEMS: ItemDef[] = FLORA.flatMap((f) => [
     name: f.toxicName,
     description: ['A bitter, scraggly weed. Don\'t eat it.', 'A dark marsh plant that numbs the fingers.', 'A grey cave fungus that stings to touch.', 'Pale and beautiful, and deadly.', 'A black, twisted root. Even animals avoid it.'][f.tier - 1],
     sprite: `toxic_${f.toxic}` as SpriteId,
+    category: 'flora',
+  },
+  {
+    id: f.fibre,
+    name: f.fibreName,
+    description: ['Tough stalks of nettle, stripped into thread.', 'Long marsh reeds, split and dried.', 'Fine grey silk from cave webs. It never burns.', 'Fluffy white bolls that never melt.', 'Thread that glitters like the night sky.'][f.tier - 1] + ' Tailoring weaves it into clothes for healers.',
+    sprite: `fibre_${f.fibre}` as SpriteId,
     category: 'flora',
   },
 ]);

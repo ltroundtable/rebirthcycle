@@ -1,6 +1,7 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import { ALCHEMY_RECIPES } from './alchemy';
+import { LEATHERWORKING_RECIPES, MEAT_RECIPE, TAILORING_RECIPES } from './hunting';
 import { ENCHANTING_RECIPES, SMITHING_RECIPES } from './equipment';
 import { TIER_STATS } from './gathering';
 import type { CraftingSkillId } from './skills';
@@ -50,7 +51,7 @@ const FISH: [string, string][] = [
   ['ember_koi', 'Ember Koi'],
 ];
 
-const COOKING_RECIPES: Recipe[] = FISH.map(([id, name], tier) => ({
+const COOKING_RECIPES: Recipe[] = [MEAT_RECIPE, ...FISH.map(([id, name], tier) => ({
   id,
   name,
   level: TIER_STATS[tier].level,
@@ -60,7 +61,7 @@ const COOKING_RECIPES: Recipe[] = FISH.map(([id, name], tier) => ({
   outputId: `cooked_${id}`,
   sprite: `cooked_${id}` as SpriteId,
   group: null,
-}));
+}))];
 
 export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
   smithing: {
@@ -81,6 +82,20 @@ export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
     skill: 'enchanting',
     recipes: ENCHANTING_RECIPES,
     trains: { main: 'int', minor: 'wis' },
+    masteryEffect: 'quality',
+    burns: false,
+  },
+  leatherworking: {
+    skill: 'leatherworking',
+    recipes: LEATHERWORKING_RECIPES,
+    trains: { main: 'dex', minor: 'con' },
+    masteryEffect: 'quality',
+    burns: false,
+  },
+  tailoring: {
+    skill: 'tailoring',
+    recipes: TAILORING_RECIPES,
+    trains: { main: 'int', minor: 'dex' },
     masteryEffect: 'quality',
     burns: false,
   },

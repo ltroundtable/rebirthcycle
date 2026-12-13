@@ -43,7 +43,11 @@ type Kind = 'explore' | 'gather' | 'craft' | 'rest';
 interface Step { kind: Kind; label: string; skill?: SkillId; start(): string | null; done(): boolean; end?(): void }
 
 const gatherSource: Record<string, { skill: GatheringSkillId; node: GatherNode }> = {};
-for (const skill of Object.keys(GATHERING) as GatheringSkillId[]) for (const node of GATHERING[skill].nodes) gatherSource[node.itemId] = { skill, node };
+for (const skill of Object.keys(GATHERING) as GatheringSkillId[]) for (const node of GATHERING[skill].nodes) {
+  gatherSource[node.itemId] = { skill, node };
+  // Bonus items (fur, meat, toxic plants, fibre) come from the same spot.
+  for (const b of node.bonuses ?? []) gatherSource[b.itemId] ??= { skill, node };
+}
 
 /** 1 for tier-1 materials (Pine, Copper, Shiner) up to 5. */
 const itemTier = (itemId: string) => {

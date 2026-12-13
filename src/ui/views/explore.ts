@@ -22,7 +22,7 @@ import {
   explorationLevel,
   aOrAn,
   enemyAppears,
-  SPOT_WORDS,
+  spotName,
   walkMs,
 } from '../../game/explore';
 import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
@@ -267,7 +267,7 @@ export function exploreView(ctx: AppContext): View {
       if (!node) continue;
       const key = gatherFindKey(spot.skill, node.id);
       const skill = SKILLS[spot.skill];
-      const r = findRow({ art: node.sprite, name: `${node.name} ${SPOT_WORDS[spot.skill].noun}`, sub: '', key, boss: false });
+      const r = findRow({ art: node.sprite, name: spotName(spot.skill, node.name), sub: '', key, boss: false });
       rows.push({
         row: r.row,
         update() {
@@ -436,10 +436,9 @@ export function exploreView(ctx: AppContext): View {
         setText(status, `Fighting ${enemy.name} · your hit chance ${pct(heroHitChance(hero.dex, enemy.level))}`);
         phaseBar.set(0);
       } else if (node && ex.spot) {
-        const words = SPOT_WORDS[ex.spot.skill];
         setText(
           status,
-          `${SKILLS[ex.spot.skill].verb} ${ex.spot.rich ? `a rich ${node.name}` : aOrAn(node.name)} ${words.noun}` +
+          `${SKILLS[ex.spot.skill].verb} ${ex.spot.rich ? `a rich ${spotName(ex.spot.skill, node.name)}` : aOrAn(spotName(ex.spot.skill, node.name))}` +
             `${ex.spot.rich ? ' (3× materials and XP)' : ''}… ${fmtCountdown(c.respawnMs)}`,
         );
         phaseBar.set(ex.phaseMs > 0 ? 1 - c.respawnMs / ex.phaseMs : 0);
@@ -465,7 +464,7 @@ export function exploreView(ctx: AppContext): View {
       if (foeArt.dataset.key !== foeKey) {
         foeArt.dataset.key = foeKey;
         foeArt.replaceChildren(enemy ? sprite(enemy.sprite, 48) : node ? sprite(node.sprite, 48) : sprite(area.art, 48));
-        setText(foeName, enemy ? enemy.name : node && ex.spot ? `${node.name} ${SPOT_WORDS[ex.spot.skill].noun}` : 'The road ahead');
+        setText(foeName, enemy ? enemy.name : node && ex.spot ? spotName(ex.spot.skill, node.name) : 'The road ahead');
       }
       const gathering = !!(node && ex.spot);
       for (const el of foeBars) el.hidden = gathering;

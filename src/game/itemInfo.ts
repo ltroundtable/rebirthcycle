@@ -33,6 +33,13 @@ export interface GearStats {
   spellBonus: number | null;
   /** Hits deal magic damage (wands, staves). */
   magic: boolean;
+  /** Armor extras (v0.14.0), after quality: dodge (0.01 = 1 point off enemy hit chance), magic resist, and
+   * spell damage, healing and mana refill bonuses (0.02 = +2%). */
+  dodge: number | null;
+  magicResist: number | null;
+  spellPower: number | null;
+  healPower: number | null;
+  manaRegen: number | null;
 }
 
 /** Gear stats after quality. */
@@ -48,6 +55,11 @@ export function gearStats(key: string): GearStats | null {
     armor: gear.armor !== undefined ? r(gear.armor) : null,
     spellBonus: gear.spellBonus !== undefined ? Math.round(gear.spellBonus * mult * 1000) / 1000 : null,
     magic: !!gear.magic,
+    dodge: gear.dodge !== undefined ? Math.round(gear.dodge * mult * 1000) / 1000 : null,
+    magicResist: gear.magicResist !== undefined ? r(gear.magicResist) : null,
+    spellPower: gear.spellPower !== undefined ? Math.round(gear.spellPower * mult * 1000) / 1000 : null,
+    healPower: gear.healPower !== undefined ? Math.round(gear.healPower * mult * 1000) / 1000 : null,
+    manaRegen: gear.manaRegen !== undefined ? Math.round(gear.manaRegen * mult * 1000) / 1000 : null,
   };
 }
 

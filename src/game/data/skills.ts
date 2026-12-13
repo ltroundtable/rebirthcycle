@@ -1,7 +1,7 @@
 import type { SpriteId } from '../../art/spriteData';
 
-export type GatheringSkillId = 'woodcutting' | 'mining' | 'fishing' | 'foraging';
-export type CraftingSkillId = 'smithing' | 'cooking' | 'enchanting' | 'alchemy';
+export type GatheringSkillId = 'woodcutting' | 'mining' | 'fishing' | 'foraging' | 'hunting';
+export type CraftingSkillId = 'smithing' | 'cooking' | 'enchanting' | 'alchemy' | 'leatherworking' | 'tailoring';
 /** Exploration is a skill with a level, but it isn't a repeatable action: it has its own page. */
 export type SkillId = GatheringSkillId | CraftingSkillId | 'exploration';
 
@@ -19,15 +19,18 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   mining: { id: 'mining', name: 'Mining', icon: 'icon_pickaxe', verb: 'Mining', kind: 'gathering' },
   fishing: { id: 'fishing', name: 'Fishing', icon: 'icon_rod', verb: 'Fishing', kind: 'gathering' },
   foraging: { id: 'foraging', name: 'Foraging', icon: 'icon_foraging', verb: 'Foraging', kind: 'gathering' },
+  hunting: { id: 'hunting', name: 'Hunting', icon: 'icon_hunting', verb: 'Hunting', kind: 'gathering' },
   smithing: { id: 'smithing', name: 'Smithing', icon: 'icon_anvil', verb: 'Smithing', kind: 'crafting' },
   cooking: { id: 'cooking', name: 'Cooking', icon: 'icon_pot', verb: 'Cooking', kind: 'crafting' },
   enchanting: { id: 'enchanting', name: 'Enchanting', icon: 'icon_enchanting', verb: 'Enchanting', kind: 'crafting' },
   alchemy: { id: 'alchemy', name: 'Alchemy', icon: 'icon_alchemy', verb: 'Brewing', kind: 'crafting' },
+  leatherworking: { id: 'leatherworking', name: 'Leatherworking', icon: 'icon_leatherworking', verb: 'Making', kind: 'crafting' },
+  tailoring: { id: 'tailoring', name: 'Tailoring', icon: 'icon_tailoring', verb: 'Sewing', kind: 'crafting' },
   exploration: { id: 'exploration', name: 'Exploration', icon: 'icon_map', verb: 'Exploring', kind: 'exploring' },
 };
 
-export const GATHERING_SKILL_IDS: GatheringSkillId[] = ['woodcutting', 'mining', 'fishing', 'foraging'];
-export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking', 'enchanting', 'alchemy'];
+export const GATHERING_SKILL_IDS: GatheringSkillId[] = ['woodcutting', 'mining', 'fishing', 'foraging', 'hunting'];
+export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking', 'enchanting', 'alchemy', 'leatherworking', 'tailoring'];
 /** Skills with repeatable actions (their own pages of trees, rocks or recipes). */
 export const ACTION_SKILL_IDS: (GatheringSkillId | CraftingSkillId)[] = [...GATHERING_SKILL_IDS, ...CRAFTING_SKILL_IDS];
 export const SKILL_IDS: SkillId[] = [...ACTION_SKILL_IDS, 'exploration'];

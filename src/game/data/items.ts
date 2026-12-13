@@ -2,6 +2,7 @@ import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import { ALCHEMY_ITEMS, FLORA_ITEMS, type PoisonInfo, type PotionInfo } from './alchemy';
 import { GEAR_ITEMS, MAGIC_ITEMS } from './equipment';
+import { ARMOR_ITEMS, HUNTING_ITEMS } from './hunting';
 
 export type ItemCategory =
   | 'weapons'
@@ -14,6 +15,8 @@ export type ItemCategory =
   | 'treasure'
   | 'trophies'
   | 'flora'
+  | 'hides'
+  | 'meat'
   | 'potions'
   | 'special';
 
@@ -34,6 +37,16 @@ export interface GearInfo {
   magic?: boolean;
   /** Magic weapons: extra attack spell damage, e.g. 0.2 = +20%. */
   spellBonus?: number;
+  /** Armor (v0.14.0). Leather: fewer enemy hits land (0.01 = 1 point off their hit chance). */
+  dodge?: number;
+  /** Armor: magic resistance, added to what Wisdom gives. */
+  magicResist?: number;
+  /** Fur cloth: more attack spell damage (0.02 = +2%). */
+  spellPower?: number;
+  /** Fibre cloth: more healing from spells (0.025 = +2.5%). */
+  healPower?: number;
+  /** Fibre cloth: faster mana refill (0.025 = +2.5%). */
+  manaRegen?: number;
 }
 
 export interface ItemDef {
@@ -63,11 +76,13 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   treasure: 'Treasure',
   trophies: 'Trophies',
   flora: 'Flora',
+  hides: 'Hides and fur',
+  meat: 'Meat',
   potions: 'Potions and poisons',
   special: 'Special',
 };
 
-export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'food', 'potions', 'logs', 'ores', 'fish', 'flora', 'gems', 'treasure', 'trophies'];
+export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'food', 'potions', 'logs', 'ores', 'fish', 'meat', 'flora', 'hides', 'gems', 'treasure', 'trophies'];
 
 const COOKED: ItemDef[] = [
   { id: 'cooked_shiner', name: 'Cooked Shiner', description: 'Crispy and small. A quick bite between fights.', sprite: 'cooked_shiner', category: 'food', food: { recipeId: 'shiner', heals: 20 } },
@@ -86,10 +101,12 @@ const TROPHIES: ItemDef[] = [
 
 const ITEM_LIST: ItemDef[] = [
   ...GEAR_ITEMS,
+  ...ARMOR_ITEMS,
   ...MAGIC_ITEMS,
   ...COOKED,
   ...ALCHEMY_ITEMS,
   ...FLORA_ITEMS,
+  ...HUNTING_ITEMS,
   ...TROPHIES,
   // Special
   {

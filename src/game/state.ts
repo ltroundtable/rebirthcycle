@@ -25,8 +25,9 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v13: `tripLog`: the Explore page's trip log is saved, so it survives reloads.
  * v14: Foraging and Alchemy: potion and poison slots in `combatSettings`, the active potion and
  *      weapon coating in `buffs`, and a poison on the enemy in `CombatState`.
+ * v15: Hunting, Leatherworking and Tailoring (new skills; older saves start them at 0).
  */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';

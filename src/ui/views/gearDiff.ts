@@ -22,6 +22,17 @@ export function diffChips(before: HeroStats, after: HeroStats, slot: GearSlot): 
   } else {
     const armor = r1(after.armor - before.armor);
     if (armor !== 0) chip(`${armor > 0 ? '+' : '−'}${Math.abs(armor)} armor`, armor > 0);
+    // Leather and cloth extras (v0.14.0).
+    const dodge = after.dodge - before.dodge;
+    if (Math.abs(dodge) >= 0.0005) chip(`${dodge > 0 ? '+' : '−'}${pctOf(Math.abs(dodge))} dodge`, dodge > 0);
+    const resist = r1(after.magicResist - before.magicResist);
+    if (resist !== 0) chip(`${resist > 0 ? '+' : '−'}${Math.abs(resist)} magic resist`, resist > 0);
+    const spells = after.spellPower / before.spellPower - 1;
+    if (Math.abs(spells) >= 0.001) chip(`${spells > 0 ? '+' : '−'}${pctOf(Math.abs(spells))} spell damage`, spells > 0);
+    const heals = after.healPower / before.healPower - 1;
+    if (Math.abs(heals) >= 0.001) chip(`${heals > 0 ? '+' : '−'}${pctOf(Math.abs(heals))} healing`, heals > 0);
+    const mana = after.manaRegen / before.manaRegen - 1;
+    if (Math.abs(mana) >= 0.001) chip(`${mana > 0 ? '+' : '−'}${pctOf(Math.abs(mana))} mana refill`, mana > 0);
   }
   if (!chips.length) chips.push(h('span', { class: 'diff-chip' }, 'Same as now'));
   return chips;

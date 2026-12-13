@@ -99,7 +99,7 @@ export function gatherRewards(
   const m = options.multiplier ?? 1;
   addItem(st, node.itemId, m, summary);
   // Some spots sometimes give a second item too (Foraging's toxic plants).
-  if (node.bonus && Math.random() < node.bonus.chance) addItem(st, node.bonus.itemId, m, summary);
+  for (const b of node.bonuses ?? []) if (Math.random() < b.chance) addItem(st, b.itemId, m, summary);
   addXp(st, skillId, node.xp * m, summary);
   if (def.rareFinds) {
     const found = rollRareFind(def.rareFinds);

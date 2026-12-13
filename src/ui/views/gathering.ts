@@ -72,9 +72,11 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
       meta,
       h('div', { class: 'card-yield' }, sprite(item.sprite, 20), item.name),
       // A second item some actions give (Foraging's toxic plants).
-      node.bonus && ITEMS[node.bonus.itemId]
-        ? h('div', { class: 'card-yield bonus-yield' }, sprite(ITEMS[node.bonus.itemId].sprite, 20), `${ITEMS[node.bonus.itemId].name} (1 in ${Math.round(1 / node.bonus.chance)})`)
-        : null,
+      ...(node.bonuses ?? [])
+        .filter((b) => ITEMS[b.itemId])
+        .map((b) =>
+          h('div', { class: 'card-yield bonus-yield' }, sprite(ITEMS[b.itemId].sprite, 20), b.chance >= 1 ? ITEMS[b.itemId].name : `${ITEMS[b.itemId].name} (1 in ${Math.round(1 / b.chance)})`),
+        ),
       h('div', { class: 'card-mastery' }, masteryText, masteryBar.el),
       progress.el,
     );

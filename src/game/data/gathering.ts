@@ -1,7 +1,8 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import type { GatheringSkillId } from './skills';
-import { FLORA, TOXIC_CHANCE } from './alchemy';
+import { FIBRE_CHANCE, FLORA, TOXIC_CHANCE } from './alchemy';
+import { ANIMALS, furId, hideId, MEAT_CHUNK_ID } from './hunting';
 
 /** One thing you can gather: a tree, a rock, a fishing spot. */
 export interface GatherNode {
@@ -16,8 +17,8 @@ export interface GatherNode {
   itemId: string;
   /** Sprite shown on the card. */
   sprite: SpriteId;
-  /** A second item some actions also give (Foraging's toxic plants). */
-  bonus?: { itemId: string; chance: number };
+  /** Extra items some actions also give: Foraging's toxic plants and fibres, Hunting's fur and meat. */
+  bonuses?: { itemId: string; chance: number }[];
 }
 
 /** A small chance per action to find one collectible from a weighted list. */
@@ -118,12 +119,35 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
         name: f.herbName,
         itemId: f.herb,
         sprite: `spot_${f.herb}` as SpriteId,
-        bonus: { itemId: f.toxic, chance: TOXIC_CHANCE },
+        bonuses: [
+          { itemId: f.toxic, chance: TOXIC_CHANCE },
+          { itemId: f.fibre, chance: FIBRE_CHANCE },
+        ],
       })),
     ),
     trains: { main: 'wis', minor: 'dex' },
     rareFinds: null,
-    rareHint: 'About 1 in 4 finds also turns up a toxic plant, for poisons.',
+    rareHint: 'About 1 in 4 finds also turns up a toxic plant (for poisons), and about 1 in 3 a fibre (for Tailoring).',
+  },
+  // Hunting (Milestone 10): small animals. Every hunt gives a hide, a fur and a Meat Chunk.
+  hunting: {
+    skill: 'hunting',
+    noun: 'animals',
+    nodes: tiers(
+      ANIMALS.map((a) => ({
+        id: a.id,
+        name: a.name,
+        itemId: hideId(a.tier),
+        sprite: `animal_${a.short.toLowerCase()}` as SpriteId,
+        bonuses: [
+          { itemId: furId(a.tier), chance: 1 },
+          { itemId: MEAT_CHUNK_ID, chance: 1 },
+        ],
+      })),
+    ),
+    trains: { main: 'dex', minor: 'str' },
+    rareFinds: null,
+    rareHint: 'Every hunt gives a hide (Leatherworking), a fur (Tailoring) and a Meat Chunk (Cooking).',
   },
 };
 

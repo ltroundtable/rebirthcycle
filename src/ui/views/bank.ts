@@ -5,12 +5,25 @@ import { brewEffectText } from './supplies';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER } from '../../game/data/items';
 import type { Game } from '../../game/game';
-import { foodHealBonus, gearStats, itemView, type ItemView } from '../../game/itemInfo';
+import { foodHealBonus, gearStats, itemView, type ItemView, type GearStats } from '../../game/itemInfo';
 import { itemKey, QUALITIES } from '../../game/quality';
 import { h, type Child } from '../dom';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 import { diffChips } from './gearDiff';
+
+const pctText = (n: number) => `${Math.round(n * 1000) / 10}%`;
+
+/** Leather and cloth extras as short texts: "Dodge 1%", "Magic resist 2", "+2% spell damage"… */
+export function armorExtras(stats: GearStats): string[] {
+  const out: string[] = [];
+  if (stats.dodge) out.push(`Dodge ${pctText(stats.dodge)}`);
+  if (stats.magicResist) out.push(`Magic resist ${stats.magicResist}`);
+  if (stats.spellPower) out.push(`+${pctText(stats.spellPower)} spell damage`);
+  if (stats.healPower) out.push(`+${pctText(stats.healPower)} healing`);
+  if (stats.manaRegen) out.push(`+${pctText(stats.manaRegen)} mana refill`);
+  return out;
+}
 
 /** Stat lines for a piece of gear (and its requirement, if a game is given), shared with the Hero screen. */
 export function gearLines(key: string, game?: Game): Child[] {
@@ -21,6 +34,8 @@ export function gearLines(key: string, game?: Game): Child[] {
   if (stats.damage !== null) lines.push(h('p', { class: 'stat-line' }, `Damage ${stats.damage}`));
   if (stats.speedMs !== null) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
   if (stats.armor !== null) lines.push(h('p', { class: 'stat-line' }, `Armor ${stats.armor}`));
+  // Leather and cloth extras (v0.14.0).
+  for (const text of armorExtras(stats)) lines.push(h('p', { class: 'stat-line' }, text));
   if (stats.spellBonus) lines.push(h('p', { class: 'stat-line' }, `Attack spells +${Math.round(stats.spellBonus * 1000) / 10}% damage`));
   if (stats.magic) lines.push(h('p', { class: 'stat-line muted' }, 'Magic damage: enemy magic resistance applies instead of armor'));
   if (view.def.gear.scales) {
@@ -63,6 +78,17 @@ function comparePanel(game: Game, key: string): HTMLElement {
     rows.push(['Attack spells', pct(a?.spellBonus), pct(b?.spellBonus)]);
   }
   if (b?.armor !== null || a?.armor) rows.push(['Armor', a?.armor != null ? String(a.armor) : dash, b?.armor != null ? String(b.armor) : dash]);
+  // Leather and cloth extras (v0.14.0), shown when either side has one.
+  const extraRow = (label: string, pick: (g: GearStats) => number | null, fmtN: (n: number) => string) => {
+    const x = a ? pick(a) : null;
+    const y = b ? pick(b) : null;
+    if (x || y) rows.push([label, x ? fmtN(x) : dash, y ? fmtN(y) : dash]);
+  };
+  extraRow('Dodge', (g) => g.dodge, pctText);
+  extraRow('Magic resist', (g) => g.magicResist, String);
+  extraRow('Spell damage', (g) => g.spellPower, (n) => `+${pctText(n)}`);
+  extraRow('Healing', (g) => g.healPower, (n) => `+${pctText(n)}`);
+  extraRow('Mana refill', (g) => g.manaRegen, (n) => `+${pctText(n)}`);
   if (req(worn) !== dash || req(key) !== dash) rows.push(['Requires', req(worn), req(key)]);
   const before = heroStats(s);
   const after = heroStats({ ...s, equipment: { ...s.equipment, [slot]: key } });

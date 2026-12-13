@@ -4,7 +4,7 @@
 
 import { gatherDurationMs, gatherRewards, rollLuckyCoin, rollRareFind } from './actions';
 import { luck } from './attributes';
-import { autoEat, heroStats, newBattle, pushLine, runBattle, theName } from './combat';
+import { autoEat, heroStats, landChance, newBattle, pushLine, runBattle, theName } from './combat';
 import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN } from './data/combat';
 import {
   BOSS_SHARE,
@@ -50,7 +50,14 @@ export const SPOT_WORDS: Record<GatheringSkillId, { noun: string; past: string; 
   mining: { noun: 'vein', past: 'Mined', verb: 'mine' },
   fishing: { noun: 'fishing spot', past: 'Fished', verb: 'fish' },
   foraging: { noun: 'patch', past: 'Foraged', verb: 'forage' },
+  hunting: { noun: '', past: 'Hunted', verb: 'hunt' },
 };
+
+/** "Pine tree", "Sunpetal patch", "Meadow Hare" (Hunting has no noun after the name). */
+export function spotName(skill: GatheringSkillId, nodeName: string): string {
+  const noun = SPOT_WORDS[skill].noun;
+  return noun ? `${nodeName} ${noun}` : nodeName;
+}
 
 export function explorationLevel(state: GameState): number {
   return levelForXp(state.skills.exploration.xp);
@@ -206,16 +213,20 @@ function finishSpot(state: GameState, ex: ExploreState, summary: Summary): void 
   const key = masteryKey(spot.skill, node.id);
   const xpBefore = state.skills[spot.skill].xp;
   const masteryBefore = state.mastery[key] ?? 0;
-  const bonusBefore = node.bonus ? (state.inventory[node.bonus.itemId] ?? 0) : 0;
+  const bonuses = node.bonuses ?? [];
+  const bonusBefore = bonuses.map((b) => state.inventory[b.itemId] ?? 0);
   gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
   const item = ITEMS[node.itemId];
-  const bonusGot = node.bonus ? (state.inventory[node.bonus.itemId] ?? 0) - bonusBefore : 0;
-  const bonusText = node.bonus && bonusGot > 0 ? `, +${bonusGot} ${ITEMS[node.bonus.itemId]?.name ?? node.bonus.itemId}` : '';
+  const bonusText = bonuses
+    .map((b, i) => ({ b, got: (state.inventory[b.itemId] ?? 0) - bonusBefore[i] }))
+    .filter((x) => x.got > 0)
+    .map((x) => `, +${x.got} ${ITEMS[x.b.itemId]?.name ?? x.b.itemId}`)
+    .join('');
   const xpGained = round1(state.skills[spot.skill].xp - xpBefore);
   const masteryGained = round1((state.mastery[key] ?? 0) - masteryBefore);
   journal(
     summary,
-    `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${node.name}` : aOrAn(node.name)} ${SPOT_WORDS[spot.skill].noun}: ` +
+    `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${spotName(spot.skill, node.name)}` : aOrAn(spotName(spot.skill, node.name))}: ` +
       `+${qty} ${item?.name ?? node.itemId}${bonusText}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP.`,
   );
 }
@@ -249,7 +260,7 @@ function openCache(state: GameState, area: ExploreAreaDef, summary: Summary): vo
 function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): void {
   const hero = heroStats(state);
   const raw = hero.maxHp * TRAP_DAMAGE_SHARE;
-  if (Math.random() >= enemyHitChance(area.trapLevel, hero.dex)) {
+  if (Math.random() >= landChance(enemyHitChance(area.trapLevel, hero.dex), hero)) {
     addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
     summary.trapsDodged++;
     journal(summary, 'You spot a hidden trap and leap clear.');
