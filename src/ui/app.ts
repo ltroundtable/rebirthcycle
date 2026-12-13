@@ -1,5 +1,6 @@
 import type { SpriteId } from '../art/spriteData';
 import { sprite } from '../art/sprites';
+import { ACHIEVEMENT_BY_ID } from '../game/achievements';
 import { describeMasteryKey } from '../game/actions';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
@@ -11,6 +12,7 @@ import { ENEMIES } from '../game/data/combat';
 import { CRAFTING } from '../game/data/crafting';
 import { GATHERING } from '../game/data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
+import { REBIRTH_BOSS_ID } from '../game/data/rebirth';
 import {
   CRAFTING_SKILL_IDS,
   GATHERING_SKILL_IDS,
@@ -221,6 +223,8 @@ export class App implements AppContext {
 
   handleTick(result: TickResult): void {
     recordExploreSummary(result.summary);
+    // Achievements always show, even with the away report.
+    if (result.summary.achievements.length) this.showAchievements(result.summary.achievements);
     if (result.offline) {
       this.refresh();
       showOfflineReport(result.offline, luck(this.game.state));
@@ -296,7 +300,8 @@ export class App implements AppContext {
     if (summary.stopped) this.toast(summary.stopped, 'warn');
     if (summary.luckyCoins > 0) this.showLuckyCoin(summary.luckyCoins, summary.bossCoins);
 
-    if (summary.levelUps.length > 0 || summary.unlocks.length > 0) this.refresh();
+    // Refresh on level-ups and unlocks, and when the Cinder Drake first falls (the Hero page gains its Rebirth tab).
+    if (summary.levelUps.length > 0 || summary.unlocks.length > 0 || summary.bossCoins.includes(REBIRTH_BOSS_ID)) this.refresh();
     else this.view?.onSummary?.(summary);
   }
 
@@ -324,6 +329,31 @@ export class App implements AppContext {
     }
   }
 
+  /** A pop-up per achievement, or one window when several land at once (like an older save's first load). */
+  private showAchievements(ids: string[]): void {
+    const defs = ids.map((id) => ACHIEVEMENT_BY_ID[id]).filter((a) => !!a);
+    const coins = (n: number) => `+${n} Lucky Coin${n === 1 ? '' : 's'}`;
+    if (defs.length >= 3) {
+      openModal(
+        'Achievements earned!',
+        [
+          h(
+            'ul',
+            { class: 'gain-list' },
+            ...defs.map((a) => h('li', { class: 'coin-line' }, sprite(a.icon, 24), `${a.name}: ${a.goal} (${coins(a.coins)})`)),
+          ),
+          h('p', { class: 'coin-luck' }, `Your Luck is now ${luck(this.game.state)}.`),
+        ],
+        [{ label: 'Nice!', kind: 'primary' }],
+      );
+    } else {
+      for (const a of defs) {
+        this.toaster.toast(`Achievement: ${a.name} · ${coins(a.coins)}`, 'level', { key: `achievement:${a.id}`, icon: sprite('lucky_coin', 24) });
+      }
+    }
+    this.view?.update(performance.now());
+  }
+
   private showLuckyCoin(count: number, bossIds: string[] = []): void {
     const bossNames = bossIds.map((id) => ENEMIES[id]?.name).filter(Boolean);
     openModal(
@@ -335,6 +365,9 @@ export class App implements AppContext {
       [
         h('div', { class: 'coin-hero' }, sprite('lucky_coin', 96)),
         bossNames.length ? h('p', { class: 'coin-luck' }, 'First win reward: a guaranteed Lucky Coin.') : null,
+        bossIds.includes(REBIRTH_BOSS_ID) && this.game.state.rebirth.life === 1
+          ? h('p', { class: 'rebirth-unlocked' }, 'Rebirth is unlocked! Open the Rebirth tab on the Hero page whenever you\u2019re ready. It\u2019s always your choice.')
+          : null,
         h('p', { class: 'coin-luck' }, `Luck +${count}. Your Luck is now ${luck(this.game.state)}.`),
         h(
           'p',

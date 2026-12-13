@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.1 · 2026-12-12 · Milestones 1–6 are live (v0.9.0).
+**Status:** Draft v2.2 · 2026-12-13 · Milestones 1–7 are live (v0.10.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -36,7 +36,7 @@ Gather → Craft → Fight / Explore → (drops feed crafting) → … → beat 
 ## 3. Idle rules
 
 - **One action at a time.** For example: chopping trees, *or* smithing, *or* fighting, *or* exploring.
-- **Offline progress.** When you reopen the game, it works out what the hero did while you were away, up to **12 hours**. Rebirth shop upgrades can raise this cap.
+- **Offline progress.** When you reopen the game, it works out what the hero did while you were away, up to **12 hours**. **Long Rest** in the rebirth shop adds 4 hours per rank (up to 24).
 - **Saving.** The game autosaves every few seconds. A save code you can export and import works as a backup and lets you move a save between devices.
 
 ---
@@ -401,7 +401,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - Skill levels still apply: idle Birch needs 15 finds **and** Woodcutting 20. A spot you're too low for still counts as a find, but the hero can't work it.
 - **Bosses are only found while exploring.** They aren't on the Fight page.
 - **Gathering tiers 4–5** (Ashwood, Moonsilver, Glass Eel, Ironbark, Emberite, Ember Koi) wait for later areas.
-- **Finds reset** when you're reborn, along with the Exploration level.
+- **Finds reset** when you're reborn, along with the Exploration level. **Old Trails** in the rebirth shop needs 2 fewer finds per rank (Greenmeadow Road 10 → 8 → 6).
 
 ### Encounters
 | Encounter | Chance | What happens |
@@ -412,13 +412,13 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Trap | 12% | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
 | Wayside shrine | 1% | +25% skill and attribute XP for 10 minutes. A new shrine restarts the timer. |
 
+- **Your past life's grave** (v0.10.0): after a rebirth, about **1 in 1,000** encounters is your last life's grave, **once per life**, in any area. It holds **10% of each Bank stack** that life left behind (rounded down). Only the newest grave counts: being reborn again before finding it replaces it.
 - **Lucky Coins:** every encounter rolls **2×** the usual coin chance. The kill or gather itself doesn't roll again.
 - **Luck** improves treasure caches (above). It never changes Lucky Coin odds.
 
 ### Ideas for later (not built)
 - **Landmarks** that raise an area's discovery (cut from Milestone 6, decided 2026-12-12).
 - **Wandering trader:** waits for gold and a shop.
-- **Your past life's grave:** an event that only appears after your first rebirth (Milestone 7).
 - More exploration areas, with their own bosses.
 
 ---
@@ -437,45 +437,69 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
   - Luck itself (coins held) still doesn't affect the coin chance. Only Luck mastery does.
 - **Guaranteed coins:**
   - **Bosses:** one coin the **first time ever** you beat each boss.
-  - **Achievements:** coins paid **once per save** (see §11).
+  - **Achievements:** coins paid **once per save** (see §11). Boss and achievement coins count toward Luck mastery like any coin found.
   - **Quests:** later (see §14).
 
 ---
 
 ## 10. Rebirth
+*(Built in v0.10.0, Milestone 7. Prices and numbers are first guesses.)*
 
 - **Unlocks** the first time you beat the **Cinder Drake** in Cinder Caves (decided 2026-12-12). After that, it's always available and always **your choice**. There's no timer and no aging.
 - **Time to first rebirth** is however long it takes to beat the first boss. We'll tune this through playtesting.
+- **Where:** the Hero page's **Rebirth** tab (it appears once rebirth unlocks). It shows your life number, coins held and Luck, the upgrades you own, and what you lose and keep.
+- **The rebirth screen:** **Begin rebirth…** opens the shop. Buy and undo freely: your Luck after spending updates as you go. **Not yet** closes it and refunds everything. **Be reborn** asks you to confirm ("This can't be undone"), then Life 2 (3, 4…) begins.
 
 | You lose | You keep |
 |---|---|
-| Skill levels | Lucky Coins (and the Luck they give) |
+| Skill levels, Exploration too | Lucky Coins you don't spend (and the Luck they give) |
 | Attribute levels (STR, DEX, CON, INT, WIS) | Everything bought in the rebirth shop |
-| Items and gold | Achievements |
-| Exploration level and finds | **Mastery**: every action's, every attribute's, every area's, and Luck mastery |
+| The Bank and worn gear (except coins and the heirloom) | Achievements |
+| Finds (spots and enemies lock again) | **Mastery**: every action's, enemy's, spell's, area's and attribute's, and Luck mastery |
+| The current action, the shrine blessing, the food slot | Lifetime stats, boss first-win coins already claimed, settings |
 
 ### Rebirth shop
 - **Open only during rebirth.** Saving coins up and cashing them in is the reason to be reborn.
-- **Prices** are small numbers, roughly 1–10 coins, so every coin matters.
-- **Possible upgrades** (the full list comes later):
-  - Faster actions.
-  - More XP.
-  - More offline time.
-  - Better starting tools.
-  - An **heirloom slot** that keeps one item through rebirth.
-  - Permanent starting attribute bonuses.
-  - New skills and areas that unlock after several rebirths.
+
+| Upgrade | Each rank | Ranks | Cost per rank (coins) |
+|---|---|---|---|
+| **Quick Hands** | Gathering and crafting 5% faster | 3 | 2 / 4 / 6 |
+| **Quick Study** | +10% skill XP (including Exploration) | 3 | 2 / 4 / 6 |
+| **Born Strong** | STR, DEX, CON, INT and WIS start each life at level 5 / 10 / 15 | 3 | 3 / 6 / 9 |
+| **Long Rest** | +4 hours offline time (16 / 20 / 24) | 3 | 1 / 2 / 3 |
+| **Old Trails** | 2 fewer finds needed per spot or enemy | 2 | 3 / 6 |
+| **Heirloom** | Keep **one piece** of one item through each rebirth (picked on the rebirth screen; it goes to the new life's Bank) | 1 | 5 |
+
+- **Everything:** 62 coins.
+- **Later:** better starting tools (once tools exist), and new skills and areas that unlock after several rebirths.
+
+### Your past life's grave
+- When you're reborn, the game keeps a grave holding **10% of each Bank stack you left behind**, rounded down. Exploring can turn it up in the next life (see §8).
 
 ---
 
 ## 11. Achievements
+*(Built in v0.10.0.)*
 
-- One-time goals that pay **Lucky Coins once per save**.
-- **Examples:**
-  - Reach level 25 in any skill.
-  - Forge your first Masterwork.
-  - Unlock every spot and enemy in an area.
-  - Be reborn for the first time.
+- One-time goals that pay **Lucky Coins once per save**, kept through rebirth. Goals already met when the update loads are paid then.
+- Shown on the Hero page's **Achievements** tab with progress (e.g. "Woodcutting 18 / 25"). Each one pops up when earned; several at once show in one window.
+- **19 achievements, 22 coins:**
+
+| Achievement | Goal | Coins |
+|---|---|---|
+| Apprentice / Journeyman / Expert | Any skill to level 25 / 50 / 75 | 1 each |
+| Grandmaster | Any skill to level 100 | 2 |
+| Jack of All Trades | Every gathering and crafting skill to 25 | 1 |
+| Toughened / Hardened | Any attribute to 25 / 50 | 1 each |
+| Masterwork | Craft your first Masterwork | 1 |
+| Fully Equipped | Wear something in all four slots | 1 |
+| Monster Hunter / Monster Slayer | 100 / 1,000 kills | 1 each |
+| Bossbreaker | Beat all three bosses | 1 |
+| (Area) Charted | Unlock every spot and enemy in Greenmeadow Road, Mirewood Marsh, Cinder Caves | 1 each |
+| Practiced Hands | Any gathering or crafting action to mastery 50 | 1 |
+| True Master | Any gathering or crafting action to mastery 100 | 2 |
+| Born Again | Your first rebirth | 1 |
+| Cycle of Ages | Your 5th rebirth | 2 |
 
 ---
 
@@ -494,7 +518,8 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
   - **Computers:** a sidebar lists every skill directly.
   - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button. Fight and Explore get the dot while fighting or exploring.
   - **Resting:** after a fall, the top strip shows "Resting at camp" with the hero's HP until you pick something to do.
-- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons and the Lucky Coin window always show. A Gold switch comes with gold and the shop.
+  - **Hero page tabs:** Equipment · Spellbook · Attributes · Achievements · Rebirth (Rebirth appears once the Cinder Drake falls). After a rebirth the page title shows the life number.
+- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons, the Lucky Coin window and achievements always show. A Gold switch comes with gold and the shop.
 - **Pop-ups update in place (v0.7.2):** a pop-up for the same thing (the same item, skill, attribute, mastery or message) updates while it is still showing instead of stacking, restarts its timer and gives a small bump. Item pop-ups add up while showing ("+3 Pine Log") and start over once they disappear. At most 4 show at once.
 - **Pop-up timer (v0.7.2):** a "Pop-ups last" slider in Settings, 1–10 seconds in half-second steps (default 3.5), for every pop-up including warnings. Saved per device.
 - **Themes:** six color themes in Settings: Ember (default), Forest, Ocean, Amethyst, Rose and Frost. Each sets an accent color and tints the backgrounds. The theme is saved per device and isn't part of the save code.
@@ -514,7 +539,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 4. ✅ **Combat:** the Fight tab, combat areas, enemies, food, drops, combat stats from attributes
 5. ✅ **Magic:** attack spells (INT), healing spells (WIS), mana, magic resistance, spell mastery, Enchanting
 6. ✅ **Exploration:** exploring the three areas, finds that unlock idle spots and enemies, events, bosses only in exploring, the Exploration skill and area mastery
-7. **Rebirth:** unlocked by the first Cinder Drake win; the rebirth shop, achievements, the past-life grave event
+7. ✅ **Rebirth:** unlocked by the first Cinder Drake win; the rebirth shop, achievements, the past-life grave event
 8. **Polish:** balance, sound, visual polish
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses.
@@ -528,7 +553,7 @@ These don't block early milestones and will be proposed when we reach them:
 - ~~Gear requirements~~: decided (see §6).
 - **Tools:** better axes and pickaxes for gathering, added in a later milestone.
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds.
-- **The full rebirth shop list** and prices.
+- **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Gem enchantments:** what gems can add to gear (Enchanting, later).
 - **World name and story.**
 - **Landmarks** in exploring (see §8).

@@ -2,11 +2,11 @@ import { sprite } from '../../art/sprites';
 import { gatherBlockedReason } from '../../game/actions';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { areaForFind, gatherFindKey } from '../../game/data/exploration';
-import { foundCount, isFound } from '../../game/finds';
+import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
 import { GATHERING } from '../../game/data/gathering';
 import { ITEMS } from '../../game/data/items';
 import type { GatheringSkillId } from '../../game/data/skills';
-import { OFFLINE_CAP_HOURS } from '../../game/game';
+import { offlineCapHours } from '../../game/upgrades';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
 import { bar, h, setText } from '../dom';
 import { fmtSeconds } from '../format';
@@ -35,7 +35,7 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
     const lockText = () => {
       const lines: string[] = [];
       if (!isFound(game.state, findKey)) {
-        lines.push(area ? `Found ${foundCount(game.state, findKey)} / ${area.findsNeeded} exploring ${area.name}` : 'Found in a later area');
+        lines.push(area ? `Found ${foundCount(game.state, findKey)} / ${areaFindsNeeded(game.state, area)} exploring ${area.name}` : 'Found in a later area');
       }
       if (level < node.level) lines.push(`Requires level ${node.level}`);
       return lines.join(' · ');
@@ -96,7 +96,7 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
   const hint = [
     'Find a spot enough times while exploring to unlock it here.',
     'Tap a card to start, and tap it again to stop.',
-    `Keeps going while the game is closed (up to ${OFFLINE_CAP_HOURS} hours).`,
+    `Keeps going while the game is closed (up to ${offlineCapHours(game.state)} hours).`,
     `Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`,
     def.rareHint,
   ]

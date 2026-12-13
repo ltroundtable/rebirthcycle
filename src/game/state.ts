@@ -1,6 +1,7 @@
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
 import { HP_BASE, HP_PER_CON, MANA_BASE, MANA_PER_INT } from './data/combat';
 import type { GearSlot } from './data/items';
+import type { UpgradeId } from './data/rebirth';
 import type { GatheringSkillId } from './data/skills';
 import { SKILL_IDS, type SkillId } from './data/skills';
 
@@ -18,8 +19,10 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  *     replace the separate weapon and spell timers.
  * v10: exploring: `explore`, `found` (finds that unlock idle spots and enemies) and `buffs`;
  *      the Exploration skill. Bosses can only be fought while exploring.
+ * v11: rebirth: `rebirth` (life number, shop upgrades, the past life's grave), `achievements`
+ *      and `stats.masterworks`.
  */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 /** What the hero's action bar is doing: a weapon attack or a spell cast. */
 export interface HeroAction {
@@ -128,7 +131,20 @@ export interface GameState {
     kills: Record<string, number>;
     /** Bosses whose one-time guaranteed Lucky Coin was already given (first win ever). */
     bossCoinsClaimed: string[];
+    /** Masterwork items ever crafted (for the achievement). */
+    masterworks: number;
   };
+  /** Rebirth: survives every rebirth. */
+  rebirth: {
+    /** Which life this is: 1 until the first rebirth. */
+    life: number;
+    /** Rebirth shop ranks owned. */
+    upgrades: Partial<Record<UpgradeId, number>>;
+    /** The last life's grave, until it's found while exploring (once per life). */
+    grave: { life: number; items: Record<string, number> } | null;
+  };
+  /** Achievement ids earned on this save (each pays its Lucky Coins once). */
+  achievements: string[];
 }
 
 export function newGame(now: number): GameState {
@@ -154,6 +170,8 @@ export function newGame(now: number): GameState {
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
     combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6 },
-    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [] },
+    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0 },
+    rebirth: { life: 1, upgrades: {}, grave: null },
+    achievements: [],
   };
 }

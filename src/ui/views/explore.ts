@@ -22,7 +22,7 @@ import {
   SPOT_WORDS,
   walkMs,
 } from '../../game/explore';
-import { foundCount, isFound } from '../../game/finds';
+import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier, masteryXpForLevel } from '../../game/mastery';
 import type { Summary } from '../../game/summary';
 import { levelForXp, levelProgress, MAX_LEVEL } from '../../game/xp';
@@ -49,6 +49,12 @@ export function recordExploreSummary(summary: Summary): void {
     fightLines.push(...summary.exploreFightLog);
     while (fightLines.length > FIGHT_LINES_SHOWN) fightLines.shift();
   }
+}
+
+/** A new life starts with an empty journal. */
+export function clearExploreJournal(): void {
+  journal.length = 0;
+  fightLines.length = 0;
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -223,9 +229,9 @@ export function exploreView(ctx: AppContext): View {
           const n = foundCount(s, key);
           const unlocked = isFound(s, key);
           const level = levelForXp(s.skills[spot.skill].xp);
-          setText(r.count, unlocked ? 'Unlocked' : `${n} / ${area.findsNeeded}`);
+          setText(r.count, unlocked ? 'Unlocked' : `${n} / ${areaFindsNeeded(s, area)}`);
           r.row.classList.toggle('unlocked', unlocked);
-          r.progress.set(n / area.findsNeeded);
+          r.progress.set(n / areaFindsNeeded(s, area));
           setText(
             r.subEl,
             `${skill.name}${level < node.level ? ` · needs level ${node.level} to work it` : ''}${unlocked ? ` · on the ${skill.name} page` : ''}`,
@@ -244,9 +250,9 @@ export function exploreView(ctx: AppContext): View {
           const s = game.state;
           const n = foundCount(s, key);
           const unlocked = isFound(s, key);
-          setText(r.count, unlocked ? 'Unlocked' : `${n} / ${area.findsNeeded}`);
+          setText(r.count, unlocked ? 'Unlocked' : `${n} / ${areaFindsNeeded(s, area)}`);
           r.row.classList.toggle('unlocked', unlocked);
-          r.progress.set(n / area.findsNeeded);
+          r.progress.set(n / areaFindsNeeded(s, area));
           setText(
             r.subEl,
             `Level ${enemy.level}${enemy.attackType === 'magic' ? ' · magic attacks' : ''} · defeated ${fmt(s.stats.kills[id] ?? 0)}${unlocked ? ' · on the Fight page' : ''}`,
@@ -283,7 +289,7 @@ export function exploreView(ctx: AppContext): View {
       h(
         'p',
         { class: 'hint' },
-        `Find a spot or enemy ${area.findsNeeded} times to unlock it on the Skills or Fight page. The boss is only ever found here.`,
+        `Find a spot or enemy ${areaFindsNeeded(game.state, area)} times to unlock it on the Skills or Fight page. The boss is only ever found here.`,
       ),
       h('div', { class: 'find-list' }, ...rows.map((r) => r.row)),
     );
@@ -452,7 +458,8 @@ export function exploreView(ctx: AppContext): View {
       if (summary.exploreLog.length) renderJournal();
       if (Object.keys(summary.consumed).length || Object.keys(summary.items).length) supplies.refresh();
       const now = performance.now();
-      if (summary.shrines) flash = { sprite: 'event_shrine', until: now + 1500 };
+      if (summary.graves) flash = { sprite: 'event_grave', until: now + 2500 };
+      else if (summary.shrines) flash = { sprite: 'event_shrine', until: now + 1500 };
       else if (summary.trapsHit || summary.trapsDodged) flash = { sprite: 'event_trap', until: now + 1500 };
       else if (summary.caches) flash = { sprite: 'event_cache', until: now + 1500 };
     },

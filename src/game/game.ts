@@ -1,3 +1,4 @@
+import { checkAchievements } from './achievements';
 import { describeAction, type ActionInfo } from './actions';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
@@ -9,15 +10,15 @@ import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import type { GearSlot } from './data/items';
 import { advance } from './engine';
 import { areaUnlocked, newTrip } from './explore';
-import { foundCount, isFound } from './finds';
+import { areaFindsNeeded, foundCount, isFound } from './finds';
 import { itemView } from './itemInfo';
 import { decodeSave, encodeSave, loadFromStorage, writeToStorage } from './save';
+import { performRebirth, rebirthError, type RebirthPlan } from './rebirth';
 import { newGame, type ActiveAction, type GameState } from './state';
 import { emptySummary, type Summary } from './summary';
+import { offlineCapHours } from './upgrades';
 import { levelForXp } from './xp';
 
-export const OFFLINE_CAP_HOURS = 12;
-const OFFLINE_CAP_MS = OFFLINE_CAP_HOURS * 60 * 60 * 1000;
 /** Time away before the "While you were away" report appears. */
 const OFFLINE_REPORT_AFTER_MS = 60 * 1000;
 
@@ -25,6 +26,8 @@ export interface OfflineReport {
   /** Real time away (may be more than the cap). */
   awayMs: number;
   capped: boolean;
+  /** Hours of offline progress allowed (12, more with Long Rest). */
+  capHours: number;
   /** What the hero was doing, e.g. "Chopping Pine". */
   label: string;
   summary: Summary;
@@ -66,7 +69,9 @@ export class Game {
       return { summary, offline: null };
     }
     const label = this.activityLabel();
-    const simulated = Math.min(elapsed, OFFLINE_CAP_MS);
+    const capHours = offlineCapHours(s);
+    const capMs = capHours * 60 * 60 * 1000;
+    const simulated = Math.min(elapsed, capMs);
     // Resting (not fighting or exploring), HP slowly refills, and so does mana. Fights and exploring
     // refill mana themselves, and HP doesn't refill on its own while exploring.
     if (!s.combat && !s.explore) {
@@ -74,11 +79,12 @@ export class Game {
       s.hero.mana = Math.min(maxMana(s), s.hero.mana + manaRegen(s) * (simulated / 1000));
     }
     advance(s, simulated, summary);
+    checkAchievements(s, summary);
     s.lastTick = now;
 
     const offline =
       elapsed >= OFFLINE_REPORT_AFTER_MS && label && summary.actions > 0
-        ? { awayMs: elapsed, capped: elapsed > OFFLINE_CAP_MS, label, summary }
+        ? { awayMs: elapsed, capped: elapsed > capMs, capHours, label, summary }
         : null;
     return { summary, offline };
   }
@@ -105,7 +111,7 @@ export class Game {
     if (!isFound(this.state, key)) {
       const area = areaForFind(key);
       return area
-        ? `Find the ${enemy.name} while exploring ${area.name} to fight it here (${foundCount(this.state, key)}/${area.findsNeeded}).`
+        ? `Find the ${enemy.name} while exploring ${area.name} to fight it here (${foundCount(this.state, key)}/${areaFindsNeeded(this.state, area)}).`
         : `The ${enemy.name} can't be found yet.`;
     }
     this.state.action = null;
@@ -269,6 +275,16 @@ export class Game {
     state.lastTick = now;
     this.state = state;
     this.save(now);
+  }
+
+  /** Starts the next life. Returns an error message, or null on success. */
+  rebirth(plan: RebirthPlan, now = Date.now()): string | null {
+    if (this.locked) return 'This page is out of date. Refresh it first.';
+    const error = rebirthError(this.state, plan);
+    if (error) return error;
+    this.state = performRebirth(this.state, plan, now);
+    this.save(now);
+    return null;
   }
 
   reset(now: number): void {

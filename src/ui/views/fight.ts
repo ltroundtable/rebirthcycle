@@ -11,7 +11,7 @@ import {
 } from '../../game/combat';
 import { AREAS, ENEMIES, heroHitChance, type EnemyDef } from '../../game/data/combat';
 import { enemyFindKey, exploreArea } from '../../game/data/exploration';
-import { foundCount, isFound } from '../../game/finds';
+import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
 import { SPELL_BY_ID, type SpellDef } from '../../game/data/spells';
 import type { GameState } from '../../game/state';
 import { ITEMS } from '../../game/data/items';
@@ -186,7 +186,7 @@ export function fightView(ctx: AppContext): View {
       } else {
         const unlocked = isFound(s, key);
         card.classList.toggle('locked', !unlocked);
-        setText(lockText, unlocked ? '' : `Found ${foundCount(s, key)} / ${area?.findsNeeded ?? '?'} while exploring`);
+        setText(lockText, unlocked ? '' : `Found ${foundCount(s, key)} / ${area ? areaFindsNeeded(s, area) : '?'} while exploring`);
       }
       if (coinText) {
         setText(coinText, s.stats.bossCoinsClaimed.includes(enemy.id) ? 'Lucky Coin claimed' : 'First win ever: a guaranteed Lucky Coin');

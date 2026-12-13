@@ -1159,6 +1159,25 @@ const SHRINE = [
   '...oooooooooo...',
 ];
 
+const GRAVE = [
+  '................',
+  '.....oooooo.....',
+  '....oSSSSSSo....',
+  '...oSSSDDSSso...',
+  '...oSSSDDSSso...',
+  '...oSDDDDDDso...',
+  '...oSSSDDSSso...',
+  '...oSSSDDSSso...',
+  '...oSSSSSSSso...',
+  '...oSSsSSSSso...',
+  '...oSSSSSSmso...',
+  '...omSSSSmmso...',
+  '..goSSSSSSssog..',
+  '.gGooooooooooGg.',
+  'gGGGgGGGGgGGGgGG',
+  'dddddddddddddddd',
+];
+
 const TRAP = [
   '................',
   '................',
@@ -1340,6 +1359,7 @@ export const SPRITES = {
   event_cache: make(CHEST, { W: '#7a6a4a', w: '#5a4a30', M: '#c9a640', Y: '#ffe680', d: '#3f3220' }),
   event_shrine: make(SHRINE, { W: '#ffffff', Y: '#ffe680', g: '#fff3b0', S: '#b8b0a8', s: '#8a827c', D: '#5f5852' }),
   event_trap: make(TRAP, { W: '#e8eef4', M: '#9aa3b2', P: '#6e4a28', p: '#3a2a18' }),
+  event_grave: make(GRAVE, { S: '#b8b0a8', s: '#8a827c', D: '#5f5852', m: '#7a9a4a', G: '#6fae4f', g: '#3f7d3a', d: '#5e3b27' }),
   scenery_reeds: make(REEDS, { B: '#7a4a2a', G: '#5f8a3a', g: '#3f6a2a', W: '#4a7a8a', w: '#6a9aa8' }),
   scenery_stalagmite: make(STALAGMITE, { L: '#a8988a', M: '#6c5e58', D: '#3e3436', Y: '#ff8a2a' }),
 } satisfies Record<string, SpriteDef>;

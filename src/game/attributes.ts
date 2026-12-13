@@ -21,6 +21,11 @@ export function attributeLevel(xp: number): number {
   return level;
 }
 
+/** Attribute XP at the start of a level. */
+export function attributeXpForLevel(level: number): number {
+  return TOTAL_XP[Math.max(1, Math.min(MAX_ATTRIBUTE_LEVEL, Math.floor(level)))];
+}
+
 export function attributeProgress(xp: number): { level: number; into: number; needed: number; fraction: number } {
   const level = attributeLevel(xp);
   if (level >= MAX_ATTRIBUTE_LEVEL) return { level, into: 0, needed: 0, fraction: 1 };

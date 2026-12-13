@@ -1,0 +1,186 @@
+// Achievements (Milestone 7): one-time goals that pay Lucky Coins once per save. They survive rebirth.
+
+import type { SpriteId } from '../art/spriteData';
+import { attributeLevel } from './attributes';
+import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
+import { AREAS } from './data/combat';
+import { EXPLORE_AREAS, enemyFindKey, gatherFindKey, type ExploreAreaDef } from './data/exploration';
+import { LUCKY_COIN_ID } from './data/items';
+import { ACTION_SKILL_IDS, SKILL_IDS } from './data/skills';
+import { isFound } from './finds';
+import { masteryLevel } from './mastery';
+import { addItem } from './rewards';
+import { GEAR_SLOTS, type GameState } from './state';
+import type { Summary } from './summary';
+import { levelForXp } from './xp';
+
+export interface AchievementDef {
+  id: string;
+  name: string;
+  goal: string;
+  coins: number;
+  icon: SpriteId;
+  /** Progress toward the goal: done when have >= need. */
+  progress(state: GameState): { have: number; need: number };
+}
+
+const bestSkill = (s: GameState) => Math.max(...SKILL_IDS.map((id) => levelForXp(s.skills[id].xp)));
+const bestAttribute = (s: GameState) => Math.max(...TRAINED_ATTRIBUTE_IDS.map((id) => attributeLevel(s.attributes[id].xp)));
+const totalKills = (s: GameState) => Object.values(s.stats.kills).reduce((sum, n) => sum + n, 0);
+
+/** Best mastery level among gathering and crafting actions. */
+function bestActionMastery(s: GameState): number {
+  let best = 0;
+  for (const [key, xp] of Object.entries(s.mastery)) {
+    if ((ACTION_SKILL_IDS as string[]).includes(key.split(':')[0])) best = Math.max(best, masteryLevel(xp));
+  }
+  return best;
+}
+
+/** Spots and regular enemies unlocked for idle play in an area. */
+function areaUnlockedCount(s: GameState, area: ExploreAreaDef): { have: number; need: number } {
+  const keys = [...area.spots.map((spot) => gatherFindKey(spot.skill, spot.nodeId)), ...area.enemyIds.map(enemyFindKey)];
+  return { have: keys.filter((k) => isFound(s, k)).length, need: keys.length };
+}
+
+const skillGoal = (level: number, id: string, name: string, coins: number): AchievementDef => ({
+  id,
+  name,
+  goal: `Reach level ${level} in any skill`,
+  coins,
+  icon: 'icon_book',
+  progress: (s) => ({ have: bestSkill(s), need: level }),
+});
+
+const areaGoal = (area: ExploreAreaDef): AchievementDef => ({
+  id: `area_${area.id}`,
+  name: `${area.name} Charted`,
+  goal: `Unlock every spot and enemy in ${area.name}`,
+  coins: 1,
+  icon: area.art,
+  progress: (s) => areaUnlockedCount(s, area),
+});
+
+export const ACHIEVEMENTS: AchievementDef[] = [
+  skillGoal(25, 'skill_25', 'Apprentice', 1),
+  skillGoal(50, 'skill_50', 'Journeyman', 1),
+  skillGoal(75, 'skill_75', 'Expert', 1),
+  skillGoal(100, 'skill_100', 'Grandmaster', 2),
+  {
+    id: 'all_25',
+    name: 'Jack of All Trades',
+    goal: 'Reach level 25 in every gathering and crafting skill',
+    coins: 1,
+    icon: 'icon_bag',
+    progress: (s) => ({ have: ACTION_SKILL_IDS.filter((id) => levelForXp(s.skills[id].xp) >= 25).length, need: ACTION_SKILL_IDS.length }),
+  },
+  {
+    id: 'attr_25',
+    name: 'Toughened',
+    goal: 'Reach level 25 in any attribute (STR, DEX, CON, INT or WIS)',
+    coins: 1,
+    icon: 'icon_swords',
+    progress: (s) => ({ have: bestAttribute(s), need: 25 }),
+  },
+  {
+    id: 'attr_50',
+    name: 'Hardened',
+    goal: 'Reach level 50 in any attribute (STR, DEX, CON, INT or WIS)',
+    coins: 1,
+    icon: 'icon_swords',
+    progress: (s) => ({ have: bestAttribute(s), need: 50 }),
+  },
+  {
+    id: 'masterwork',
+    name: 'Masterwork',
+    goal: 'Craft your first Masterwork item',
+    coins: 1,
+    icon: 'icon_anvil',
+    progress: (s) => ({ have: s.stats.masterworks, need: 1 }),
+  },
+  {
+    id: 'fully_equipped',
+    name: 'Fully Equipped',
+    goal: 'Wear something in all four gear slots',
+    coins: 1,
+    icon: 'icon_helmet',
+    progress: (s) => ({ have: GEAR_SLOTS.filter((slot) => s.equipment[slot]).length, need: GEAR_SLOTS.length }),
+  },
+  {
+    id: 'kills_100',
+    name: 'Monster Hunter',
+    goal: 'Defeat 100 enemies',
+    coins: 1,
+    icon: 'enemy_wild_boar',
+    progress: (s) => ({ have: totalKills(s), need: 100 }),
+  },
+  {
+    id: 'kills_1000',
+    name: 'Monster Slayer',
+    goal: 'Defeat 1,000 enemies',
+    coins: 1,
+    icon: 'enemy_rock_golem',
+    progress: (s) => ({ have: totalKills(s), need: 1000 }),
+  },
+  {
+    id: 'all_bosses',
+    name: 'Bossbreaker',
+    goal: 'Beat the Bandit Captain, The Mire King and the Cinder Drake',
+    coins: 1,
+    icon: 'enemy_cinder_drake',
+    progress: (s) => ({ have: AREAS.filter((a) => s.stats.bossCoinsClaimed.includes(a.bossId)).length, need: AREAS.length }),
+  },
+  ...EXPLORE_AREAS.map(areaGoal),
+  {
+    id: 'mastery_50',
+    name: 'Practiced Hands',
+    goal: 'Reach mastery 50 in any gathering or crafting action',
+    coins: 1,
+    icon: 'icon_enchanting',
+    progress: (s) => ({ have: bestActionMastery(s), need: 50 }),
+  },
+  {
+    id: 'mastery_100',
+    name: 'True Master',
+    goal: 'Reach mastery 100 in any gathering or crafting action',
+    coins: 2,
+    icon: 'icon_enchanting',
+    progress: (s) => ({ have: bestActionMastery(s), need: 100 }),
+  },
+  {
+    id: 'rebirth_1',
+    name: 'Born Again',
+    goal: 'Be reborn for the first time',
+    coins: 1,
+    icon: 'tree_ashwood',
+    progress: (s) => ({ have: s.rebirth.life - 1, need: 1 }),
+  },
+  {
+    id: 'rebirth_5',
+    name: 'Cycle of Ages',
+    goal: 'Be reborn 5 times',
+    coins: 2,
+    icon: 'tree_ashwood',
+    progress: (s) => ({ have: s.rebirth.life - 1, need: 5 }),
+  },
+];
+
+export const ACHIEVEMENT_BY_ID: Record<string, AchievementDef> = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+/** Pays out every achievement whose goal is now met. Its coins count as found (Luck mastery). */
+export function checkAchievements(state: GameState, summary: Summary): void {
+  for (const a of ACHIEVEMENTS) {
+    if (state.achievements.includes(a.id)) continue;
+    const p = a.progress(state);
+    if (p.have < p.need) continue;
+    state.achievements.push(a.id);
+    addItem(state, LUCKY_COIN_ID, a.coins, summary);
+    state.stats.luckyCoinsFound += a.coins;
+    summary.achievements.push(a.id);
+  }
+}
+
+/** Lucky Coins earned from achievements so far. */
+export function achievementCoins(state: GameState): number {
+  return state.achievements.reduce((sum, id) => sum + (ACHIEVEMENT_BY_ID[id]?.coins ?? 0), 0);
+}

@@ -6,7 +6,7 @@ import { areaForFind, exploreArea, gatherFindKey } from './data/exploration';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type GatherNode, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID } from './data/spells';
-import { foundCount, isFound } from './finds';
+import { areaFindsNeeded, foundCount, isFound } from './finds';
 import {
   ACTION_SKILL_IDS,
   isCraftingSkill,
@@ -20,6 +20,7 @@ import { itemKey, rollQuality } from './quality';
 import { addAttributeXp, addItem, addMasteryXp, addXp, removeItem } from './rewards';
 import type { ActiveAction, GameState } from './state';
 import type { Summary } from './summary';
+import { quickHandsMultiplier } from './upgrades';
 import { levelForXp } from './xp';
 
 /** Everything the engine and UI need to know about a repeatable action. */
@@ -117,7 +118,7 @@ export function gatherBlockedReason(state: GameState, skillId: GatheringSkillId,
   if (!isFound(state, key)) {
     const area = areaForFind(key);
     return area
-      ? `Find ${node.name} while exploring ${area.name} to gather it here (${foundCount(state, key)}/${area.findsNeeded}).`
+      ? `Find ${node.name} while exploring ${area.name} to gather it here (${foundCount(state, key)}/${areaFindsNeeded(state, area)}).`
       : `${node.name} is found in a later area.`;
   }
   const level = levelForXp(state.skills[skillId].xp);
@@ -125,9 +126,10 @@ export function gatherBlockedReason(state: GameState, skillId: GatheringSkillId,
   return null;
 }
 
-/** One gathering action's time, after that spot's mastery speed-up. */
+/** One gathering action's time, after that spot's mastery speed-up and Quick Hands. */
 export function gatherDurationMs(state: GameState, skillId: GatheringSkillId, node: GatherNode): number {
-  return node.durationMs * masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey(skillId, node.id)] ?? 0));
+  const mastery = masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey(skillId, node.id)] ?? 0));
+  return node.durationMs * mastery * quickHandsMultiplier(state);
 }
 
 function describeGathering(state: GameState, skillId: GatheringSkillId, target: string): ActionInfo | null {
@@ -164,8 +166,8 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
   }
 
   return {
-    // Crafting mastery improves quality or healing instead of speed.
-    durationMs: recipe.durationMs,
+    // Crafting mastery improves quality or healing instead of speed (Quick Hands still speeds it up).
+    durationMs: recipe.durationMs * quickHandsMultiplier(state),
     label: `${skill.verb} ${recipe.name}`,
     sprite: recipe.sprite,
     masteryKey: key,
@@ -184,6 +186,7 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
         addItem(st, made, 1, summary);
         addXp(st, skillId, recipe.xp, summary);
         if (quality === 'superior' || quality === 'masterwork') summary.notableCrafts.push(made);
+        if (quality === 'masterwork') st.stats.masterworks++;
       }
       finishAction(st, summary, key, recipe.durationMs / 1000, def.trains);
     },

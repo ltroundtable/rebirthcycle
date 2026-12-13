@@ -3,6 +3,7 @@ import type { TrainedAttributeId } from './data/attributes';
 import { SHRINE_XP_BONUS } from './data/exploration';
 import type { SkillId } from './data/skills';
 import { ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL, masteryLevel } from './mastery';
+import { quickStudyMultiplier } from './upgrades';
 import type { GameState } from './state';
 import type { AttributeUp, Summary } from './summary';
 import { levelForXp } from './xp';
@@ -30,7 +31,7 @@ export function tickBuffs(state: GameState, ms: number): void {
 }
 
 export function addXp(state: GameState, skill: SkillId, baseAmount: number, summary: Summary): void {
-  const amount = baseAmount * xpBoost(state);
+  const amount = baseAmount * xpBoost(state) * quickStudyMultiplier(state);
   const before = levelForXp(state.skills[skill].xp);
   state.skills[skill].xp += amount;
   summary.xp[skill] = (summary.xp[skill] ?? 0) + amount;

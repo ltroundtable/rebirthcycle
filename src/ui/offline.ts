@@ -1,11 +1,12 @@
 import { sprite } from '../art/sprites';
+import { ACHIEVEMENT_BY_ID } from '../game/achievements';
 import { describeMasteryKey } from '../game/actions';
 import { ATTRIBUTES } from '../game/data/attributes';
 import { ENEMIES } from '../game/data/combat';
 import { SPELL_BY_ID } from '../game/data/spells';
 import { LUCKY_COIN_ID } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
-import { OFFLINE_CAP_HOURS, type OfflineReport } from '../game/game';
+import type { OfflineReport } from '../game/game';
 import { itemView } from '../game/itemInfo';
 import { h, type Child } from './dom';
 import { fmt, fmtDuration, lowerFirst } from './format';
@@ -24,6 +25,13 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
         `${s.luckyCoins === 1 ? 'A Lucky Coin' : `${s.luckyCoins} Lucky Coins`}! Luck is now ${currentLuck}.`,
       ),
     );
+  }
+  for (const id of s.achievements) {
+    const a = ACHIEVEMENT_BY_ID[id];
+    if (a) gains.push(h('li', { class: 'coin-line' }, sprite(a.icon, 24), `Achievement: ${a.name} (+${a.coins} Lucky Coin${a.coins === 1 ? '' : 's'})`));
+  }
+  if (s.graves > 0) {
+    gains.push(h('li', { class: 'level-line' }, sprite('event_grave', 24), 'Found your past life\u2019s grave'));
   }
   if (s.encounters > 0) {
     const events = [
@@ -103,7 +111,7 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
     [
       h('p', null, `You were away for ${fmtDuration(report.awayMs)}. Your hero kept ${lowerFirst(report.label)}.`),
       report.capped
-        ? h('p', { class: 'muted' }, `Offline progress is capped at ${OFFLINE_CAP_HOURS} hours, so only those hours counted.`)
+        ? h('p', { class: 'muted' }, `Offline progress is capped at ${report.capHours} hours, so only those hours counted.`)
         : null,
       h('ul', { class: 'gain-list' }, ...gains),
       s.stopped ? h('p', { class: 'muted' }, s.stopped) : null,

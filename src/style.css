@@ -2096,3 +2096,307 @@ textarea.code[hidden] {
 .explore-journal li:first-child {
   color: var(--text);
 }
+
+/* ---------- Rebirth and achievements (Milestone 7) ---------- */
+
+.life-chip {
+  margin-left: 10px;
+  padding: 2px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.ach-total {
+  margin: 0 0 10px;
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+.ach-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.ach-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.ach-card.done {
+  border-color: var(--good);
+}
+
+.ach-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+.ach-card:not(.done) .ach-art {
+  opacity: 0.6;
+}
+
+.ach-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ach-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ach-name {
+  font-weight: 700;
+}
+
+.ach-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ach-goal {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ach-count {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-card.done .ach-count {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.rebirth .section-title {
+  margin-top: 4px;
+}
+
+.rebirth-coin-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+
+.rebirth-coin-row p {
+  margin: 0;
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.rebirth-sub {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+
+.owned-upgrades {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.owned-upgrades li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grave-note[hidden] {
+  display: none;
+}
+
+.lose-keep {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.lose-keep-col {
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.lose-keep-col h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.lose-keep-col.lose h3 {
+  color: var(--danger);
+}
+
+.lose-keep-col.keep h3 {
+  color: var(--good);
+}
+
+.lose-keep-col ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rebirth-go {
+  margin-bottom: 8px;
+}
+
+.rebirth-unlocked {
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
+.modal.rebirth-modal {
+  width: min(560px, 100%);
+}
+
+.shop-totals {
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.shop-row.in-cart {
+  border-color: var(--accent);
+}
+
+.shop-art {
+  flex: none;
+}
+
+.shop-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shop-name {
+  font-weight: 700;
+}
+
+.shop-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--border-hover);
+  background: var(--well);
+}
+
+.pip.owned {
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.pip.cart {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.shop-line {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.shop-buttons {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.heirloom-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.heirloom-box[hidden] {
+  display: none;
+}
+
+.heirloom-box > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heirloom-select {
+  padding: 8px;
+  background: var(--well);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.confirm-list {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  line-height: 1.6;
+}
+
+.shop-buttons .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

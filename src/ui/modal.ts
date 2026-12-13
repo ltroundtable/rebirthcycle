@@ -8,7 +8,7 @@ export interface ModalButton {
 }
 
 /** Opens a dialog. Returns a function that closes it. */
-export function openModal(title: string, body: Child[], buttons: ModalButton[]): () => void {
+export function openModal(title: string, body: Child[], buttons: ModalButton[], className = ''): () => void {
   const overlay = h('div', { class: 'modal-overlay' });
   const close = () => {
     overlay.remove();
@@ -36,7 +36,7 @@ export function openModal(title: string, body: Child[], buttons: ModalButton[]):
   overlay.append(
     h(
       'div',
-      { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+      { class: `modal${className ? ' ' + className : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('h2', null, title),
       h('div', { class: 'modal-body' }, ...body),
       h('div', { class: 'btn-row' }, ...buttonEls),

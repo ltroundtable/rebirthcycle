@@ -1,3 +1,4 @@
+import { ACHIEVEMENT_BY_ID } from './achievements';
 import { describeMasteryKey } from './actions';
 import { maxHp, maxMana } from './combat';
 import { ENEMIES } from './data/combat';
@@ -6,6 +7,7 @@ import { findNode } from './data/gathering';
 import { isFound } from './finds';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { LUCKY_COIN_ID } from './data/items';
+import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
@@ -270,6 +272,32 @@ function sanitize(raw: unknown, now: number): GameState {
   const buffs = isObject(raw.buffs) ? raw.buffs : {};
   state.buffs.shrineMs = Math.min(SHRINE_MS, nonNegative(buffs.shrineMs));
 
+  // ---- Rebirth (added in save v11): life number, shop upgrades, the grave and achievements ----
+  // Read before anything that checks finds, since Old Trails changes how many are needed.
+  const rebirth = isObject(raw.rebirth) ? raw.rebirth : {};
+  state.rebirth.life = Math.max(1, Math.floor(nonNegative(rebirth.life, 1)));
+  const upgrades = isObject(rebirth.upgrades) ? rebirth.upgrades : {};
+  for (const [id, value] of Object.entries(upgrades)) {
+    if (!isUpgradeId(id)) continue;
+    const rank = Math.min(UPGRADE_BY_ID[id].costs.length, Math.floor(nonNegative(value)));
+    if (rank > 0) state.rebirth.upgrades[id] = rank;
+  }
+  const grave = isObject(rebirth.grave) ? rebirth.grave : null;
+  if (grave && state.rebirth.life > 1) {
+    const items: Record<string, number> = {};
+    const graveItems = isObject(grave.items) ? grave.items : {};
+    for (const [key, value] of Object.entries(graveItems)) {
+      const qty = Math.floor(nonNegative(value));
+      if (qty > 0 && key !== LUCKY_COIN_ID && itemView(key)) items[key] = qty;
+    }
+    const life = Math.min(state.rebirth.life - 1, Math.max(1, Math.floor(nonNegative(grave.life, 1))));
+    state.rebirth.grave = { life, items };
+  }
+  const achievements = Array.isArray(raw.achievements) ? raw.achievements : [];
+  state.achievements = achievements.filter(
+    (id, i): id is string => typeof id === 'string' && !!ACHIEVEMENT_BY_ID[id] && achievements.indexOf(id) === i,
+  );
+
   const action = raw.action;
   if (
     isObject(action) &&
@@ -282,7 +310,7 @@ function sanitize(raw: unknown, now: number): GameState {
 
   const stats = isObject(raw.stats) ? raw.stats : {};
   state.stats.actionsCompleted = Math.floor(nonNegative(stats.actionsCompleted));
-  // Added in save v5. Coins can't be spent yet, so coins held is a safe floor for coins ever found.
+  // Added in save v5. Coins held can never be more than coins ever found.
   state.stats.luckyCoinsFound = Math.max(
     Math.floor(nonNegative(stats.luckyCoinsFound)),
     state.inventory[LUCKY_COIN_ID] ?? 0,
@@ -294,6 +322,13 @@ function sanitize(raw: unknown, now: number): GameState {
     const n = Math.floor(nonNegative(value));
     if (n > 0 && ENEMIES[id]) state.stats.kills[id] = n;
   }
+  // Added in save v11. Older saves: a Masterwork in the Bank or worn means one was crafted.
+  state.stats.masterworks = Math.floor(nonNegative(stats.masterworks));
+  const owned = [...Object.keys(state.inventory), ...GEAR_SLOTS.map((slot) => state.equipment[slot])];
+  if (!state.stats.masterworks && owned.some((key) => key && itemView(key)?.quality === 'masterwork')) {
+    state.stats.masterworks = 1;
+  }
+
   const claimed = Array.isArray(stats.bossCoinsClaimed) ? stats.bossCoinsClaimed : [];
   state.stats.bossCoinsClaimed = claimed.filter(
     (id, i): id is string => typeof id === 'string' && !!ENEMIES[id]?.boss && claimed.indexOf(id) === i,

@@ -13,6 +13,9 @@ import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
 import { gearLines, ownedKeys } from './bank';
 import { spellbookSection } from './spellbook';
+import { achievementsSection } from './achievements';
+import { rebirthSection } from './rebirth';
+import { rebirthUnlocked } from '../../game/upgrades';
 import {
   ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL,
   LUCK_MASTERY_BONUS_PER_COIN,
@@ -311,9 +314,16 @@ export function heroView(ctx: AppContext): View {
 
   const equipment = equipmentSection(ctx);
   const book = spellbookSection(ctx);
+  const achievements = achievementsSection(game);
+  const rebirth = rebirthSection(ctx);
+  // The Rebirth tab appears once the Cinder Drake has fallen.
+  const tabsShown = () => HERO_TABS.filter((t) => t.id !== 'rebirth' || rebirthUnlocked(game.state) || game.state.rebirth.life > 1);
+  if (!tabsShown().some((t) => t.id === heroTab)) heroTab = 'equipment';
   const panels: Record<HeroTab, HTMLElement> = {
     equipment: h('div', { class: 'hero-panel' }, equipment.el),
     spellbook: h('div', { class: 'hero-panel' }, book.el),
+    achievements: h('div', { class: 'hero-panel' }, achievements.el),
+    rebirth: h('div', { class: 'hero-panel' }, rebirth.el),
     attributes: h(
       'div',
       { class: 'hero-panel' },
@@ -329,7 +339,7 @@ export function heroView(ctx: AppContext): View {
   const tabs = h('div', { class: 'tier-tabs hero-tabs', role: 'tablist' });
   function showTab() {
     tabs.replaceChildren(
-      ...HERO_TABS.map((tab) =>
+      ...tabsShown().map((tab) =>
         h(
           'button',
           {
@@ -354,6 +364,8 @@ export function heroView(ctx: AppContext): View {
   function update() {
     if (heroTab === 'attributes') for (const u of updaters) u();
     if (heroTab === 'spellbook') book.update();
+    if (heroTab === 'achievements') achievements.update();
+    if (heroTab === 'rebirth') rebirth.update();
   }
   showTab();
 
@@ -361,11 +373,13 @@ export function heroView(ctx: AppContext): View {
     el: h(
       'section',
       { class: 'page' },
-      h('h1', { class: 'page-title' }, 'Hero'),
+      h('h1', { class: 'page-title' }, 'Hero', game.state.rebirth.life > 1 ? h('span', { class: 'life-chip' }, `Life ${game.state.rebirth.life}`) : null),
       tabs,
       panels.equipment,
       panels.spellbook,
       panels.attributes,
+      panels.achievements,
+      panels.rebirth,
     ),
     update,
     onSummary(summary: Summary) {
@@ -381,11 +395,13 @@ export function heroView(ctx: AppContext): View {
   };
 }
 
-type HeroTab = 'equipment' | 'spellbook' | 'attributes';
+type HeroTab = 'equipment' | 'spellbook' | 'attributes' | 'achievements' | 'rebirth';
 const HERO_TABS: { id: HeroTab; label: string }[] = [
   { id: 'equipment', label: 'Equipment' },
   { id: 'spellbook', label: 'Spellbook' },
   { id: 'attributes', label: 'Attributes' },
+  { id: 'achievements', label: 'Achievements' },
+  { id: 'rebirth', label: 'Rebirth' },
 ];
 /** The open Hero tab (kept while the page is rebuilt). */
 let heroTab: HeroTab = 'equipment';

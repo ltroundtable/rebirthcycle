@@ -1,4 +1,4 @@
-import { OFFLINE_CAP_HOURS } from '../../game/game';
+import { offlineCapHours } from '../../game/upgrades';
 import type { GameState } from '../../game/state';
 import { h, setText } from '../dom';
 import { fmtDuration } from '../format';
@@ -7,7 +7,7 @@ import { POPUP_OPTIONS, POPUP_SECONDS, popupSeconds, popupSettings, setPopupSeco
 import { currentThemeId, setTheme, THEMES } from '../theme';
 import type { AppContext, View } from '../types';
 
-export const GAME_VERSION = '0.9.1';
+export const GAME_VERSION = '0.10.0';
 
 /** Theme picker: one swatch per theme. Applies instantly; saved on this device only. */
 function themeSection(): HTMLElement {
@@ -263,7 +263,7 @@ export function settingsView(ctx: AppContext): View {
       { class: 'settings-section' },
       h('h2', null, 'About'),
       h('p', null, `Rebirth Cycle v${GAME_VERSION} · Milestone 5 playtest`),
-      h('p', null, `Offline progress: up to ${OFFLINE_CAP_HOURS} hours while the game is closed.`),
+      h('p', null, `Offline progress: up to ${offlineCapHours(game.state)} hours while the game is closed.`),
     ),
   );
 

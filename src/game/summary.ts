@@ -59,10 +59,14 @@ export interface Summary {
   trapsDodged: number;
   trapsHit: number;
   shrines: number;
+  /** Exploring: your past life's grave was found. */
+  graves: number;
   /** Exploring journal lines, newest last. */
   exploreLog: string[];
   /** Fight lines from exploring fights (kept apart from the Fight page's log), newest last. */
   exploreFightLog: string[];
+  /** Achievement ids just earned. */
+  achievements: string[];
   /** Set when the current action had to stop, with the reason to show the player. */
   stopped: string | null;
 }
@@ -94,8 +98,10 @@ export function emptySummary(): Summary {
     trapsDodged: 0,
     trapsHit: 0,
     shrines: 0,
+    graves: 0,
     exploreLog: [],
     exploreFightLog: [],
+    achievements: [],
     stopped: null,
   };
 }
@@ -109,6 +115,7 @@ export function hasNews(s: Summary): boolean {
     s.combatLog.length > 0 ||
     s.exploreLog.length > 0 ||
     s.exploreFightLog.length > 0 ||
+    s.achievements.length > 0 ||
     Object.keys(s.consumed).length > 0
   );
 }

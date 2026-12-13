@@ -17,7 +17,6 @@ import {
   enemyFindKey,
   EXPLORE_COIN_MULTIPLIER,
   exploreArea,
-  findsNeeded,
   gatherFindKey,
   RICH_CHANCE,
   RICH_MULTIPLIER,
@@ -30,8 +29,10 @@ import {
 } from './data/exploration';
 import { findNode, GATHERING } from './data/gathering';
 import { ITEMS } from './data/items';
+import { GRAVE_CHANCE } from './data/rebirth';
 import { SKILLS, type GatheringSkillId } from './data/skills';
-import { foundCount } from './finds';
+import { findsNeededFor, foundCount } from './finds';
+import { itemView } from './itemInfo';
 import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
 import type { ExploreState, GameState } from './state';
@@ -105,7 +106,7 @@ function countFind(state: GameState, summary: Summary, key: string, unlockLine: 
   const before = foundCount(state, key);
   state.found[key] = before + 1;
   summary.finds[key] = (summary.finds[key] ?? 0) + 1;
-  const needed = findsNeeded(key);
+  const needed = findsNeededFor(state, key);
   if (needed !== null && before < needed && before + 1 >= needed) {
     summary.unlocks.push(key);
     journal(summary, unlockLine);
@@ -243,11 +244,39 @@ function visitShrine(state: GameState, summary: Summary): void {
   );
 }
 
+/** Your past life's grave (once per life, after a rebirth): it holds 10% of what that life left behind. */
+function openGrave(state: GameState, summary: Summary): void {
+  const grave = state.rebirth.grave;
+  if (!grave) return;
+  state.rebirth.grave = null;
+  const parts: string[] = [];
+  for (const [key, qty] of Object.entries(grave.items)) {
+    if (qty <= 0) continue;
+    addItem(state, key, qty, summary);
+    parts.push(`${qty} ${itemView(key)?.name ?? key}`);
+  }
+  summary.graves++;
+  journal(
+    summary,
+    `You find a weathered grave. The name on it is your own (Life ${grave.life}).` +
+      (parts.length ? ` Inside: ${parts.join(', ')}.` : ' It holds nothing.'),
+  );
+}
+
 /** The walk ends and something turns up. */
 function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
   summary.encounters++;
   // Every encounter can turn up a Lucky Coin, at twice the usual chance.
   if (rollLuckyCoin(state, summary, EXPLORE_COIN_MULTIPLIER)) journal(summary, 'Something glints on the path: a Lucky Coin!');
+
+  // After a rebirth, your past life's grave can turn up (about 1 in 1,000 encounters, once per life).
+  if (state.rebirth.grave && Math.random() < GRAVE_CHANCE) {
+    summary.actions++;
+    state.stats.actionsCompleted++;
+    openGrave(state, summary);
+    startWalk(state, ex, area);
+    return;
+  }
 
   const kind = rollKind();
   if (kind === 'enemy') {
