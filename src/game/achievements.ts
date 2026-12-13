@@ -4,10 +4,10 @@ import type { SpriteId } from '../art/spriteData';
 import { attributeLevel } from './attributes';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { AREAS } from './data/combat';
-import { EXPLORE_AREAS, enemyFindKey, gatherFindKey, type ExploreAreaDef } from './data/exploration';
+import { EXPLORE_AREAS, type ExploreAreaDef } from './data/exploration';
 import { LUCKY_COIN_ID } from './data/items';
 import { ACTION_SKILL_IDS, SKILL_IDS } from './data/skills';
-import { isFound } from './finds';
+import { areaChartProgress } from './finds';
 import { masteryLevel } from './mastery';
 import { addItem } from './rewards';
 import { GEAR_SLOTS, type GameState } from './state';
@@ -37,12 +37,6 @@ function bestActionMastery(s: GameState): number {
   return best;
 }
 
-/** Spots and regular enemies unlocked for idle play in an area. */
-function areaUnlockedCount(s: GameState, area: ExploreAreaDef): { have: number; need: number } {
-  const keys = [...area.spots.map((spot) => gatherFindKey(spot.skill, spot.nodeId)), ...area.enemyIds.map(enemyFindKey)];
-  return { have: keys.filter((k) => isFound(s, k)).length, need: keys.length };
-}
-
 const skillGoal = (level: number, id: string, name: string, coins: number): AchievementDef => ({
   id,
   name,
@@ -58,7 +52,7 @@ const areaGoal = (area: ExploreAreaDef): AchievementDef => ({
   goal: `Unlock every spot and enemy in ${area.name}`,
   coins: 1,
   icon: area.art,
-  progress: (s) => areaUnlockedCount(s, area),
+  progress: (s) => areaChartProgress(s, area),
 });
 
 export const ACHIEVEMENTS: AchievementDef[] = [

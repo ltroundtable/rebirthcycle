@@ -12,6 +12,7 @@ import {
 import { AREAS, ENEMIES, heroHitChance, type EnemyDef } from '../../game/data/combat';
 import { enemyFindKey, exploreArea } from '../../game/data/exploration';
 import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
+import { bossWaitingOn } from '../../game/explore';
 import { SPELL_BY_ID, type SpellDef } from '../../game/data/spells';
 import type { GameState } from '../../game/state';
 import { ITEMS } from '../../game/data/items';
@@ -182,7 +183,8 @@ export function fightView(ctx: AppContext): View {
     function update() {
       const s = game.state;
       if (enemy.boss) {
-        setText(lockText, `Only found while exploring ${area?.name ?? 'here'}, from Exploration ${area?.bossLevel ?? '?'}`);
+        const waiting = area ? bossWaitingOn(s, area) : null;
+        setText(lockText, `Only found while exploring ${area?.name ?? 'here'}${waiting ? `, ${waiting}` : ' (it roams there now)'}`);
       } else {
         const unlocked = isFound(s, key);
         card.classList.toggle('locked', !unlocked);

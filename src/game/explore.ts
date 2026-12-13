@@ -7,7 +7,6 @@ import { luck } from './attributes';
 import { autoEat, heroStats, newBattle, runBattle, theName } from './combat';
 import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN } from './data/combat';
 import {
-  AREA_MASTERY_XP_PER_SECOND,
   BOSS_SHARE,
   CACHE_QTY,
   CACHE_RARE_BASE,
@@ -31,7 +30,7 @@ import { findNode, GATHERING } from './data/gathering';
 import { ITEMS } from './data/items';
 import { GRAVE_CHANCE } from './data/rebirth';
 import { SKILLS, type GatheringSkillId } from './data/skills';
-import { findsNeededFor, foundCount } from './finds';
+import { areaChartProgress, areaCharted, findsNeededFor, foundCount } from './finds';
 import { itemView } from './itemInfo';
 import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
@@ -57,9 +56,24 @@ export function areaUnlocked(state: GameState, area: ExploreAreaDef): boolean {
   return explorationLevel(state) >= area.unlockLevel;
 }
 
-/** Whether the area's boss can turn up while exploring it. */
+/**
+ * Whether the area's boss can turn up while exploring it: the area must be charted (every spot
+ * and enemy unlocked) and Exploration must reach the boss level (decided 2026-12-13).
+ */
 export function bossAppears(state: GameState, area: ExploreAreaDef): boolean {
-  return explorationLevel(state) >= area.bossLevel;
+  return explorationLevel(state) >= area.bossLevel && areaCharted(state, area);
+}
+
+/** What the boss is still waiting on, e.g. "once Greenmeadow Road is charted (4/6) and you reach Exploration 10", or null. */
+export function bossWaitingOn(state: GameState, area: ExploreAreaDef): string | null {
+  const chart = areaChartProgress(state, area);
+  const charted = chart.have >= chart.need;
+  const levelMet = explorationLevel(state) >= area.bossLevel;
+  const chartText = `${area.name} is charted (${chart.have}/${chart.need} unlocked)`;
+  if (!charted && !levelMet) return `once ${chartText} and you reach Exploration ${area.bossLevel}`;
+  if (!charted) return `once ${chartText}`;
+  if (!levelMet) return `once you reach Exploration ${area.bossLevel}`;
+  return null;
 }
 
 export function areaMasteryKey(areaId: string): string {
@@ -266,6 +280,9 @@ function openGrave(state: GameState, summary: Summary): void {
 /** The walk ends and something turns up. */
 function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
   summary.encounters++;
+  // Every encounter pays a fixed amount of Exploration XP and area mastery (whatever turns up).
+  addXp(state, 'exploration', area.xpPerEncounter, summary);
+  addMasteryXp(state, areaMasteryKey(area.id), area.masteryPerEncounter, summary);
   // Every encounter can turn up a Lucky Coin, at twice the usual chance.
   if (rollLuckyCoin(state, summary, EXPLORE_COIN_MULTIPLIER)) journal(summary, 'Something glints on the path: a Lucky Coin!');
 
@@ -330,10 +347,6 @@ export function advanceExplore(state: GameState, ms: number, summary: Summary): 
           journal(summary, 'You retreat to camp.');
         },
         active: () => state.explore === ex,
-        timePassed(step) {
-          addXp(state, 'exploration', (area.xpPerSecond * step) / 1000, summary);
-          addMasteryXp(state, areaMasteryKey(area.id), (step / 1000) * AREA_MASTERY_XP_PER_SECOND, summary);
-        },
         killRollsCoin: false,
       },
     },

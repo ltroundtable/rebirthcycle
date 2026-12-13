@@ -15,7 +15,6 @@ import {
   DAMAGE_VARIANCE,
   ENEMIES,
   ENEMY_MASTERY_DAMAGE_PER_LEVEL,
-  ENEMY_MASTERY_XP_PER_SECOND,
   enemyHitChance,
   heroHitChance,
   HEAL_PER_WIS,
@@ -255,6 +254,7 @@ function onKill(b: Battle, enemy: EnemyDef): void {
   state.stats.actionsCompleted++;
   state.stats.kills[enemy.id] = (state.stats.kills[enemy.id] ?? 0) + 1;
   summary.kills[enemy.id] = (summary.kills[enemy.id] ?? 0) + 1;
+  addMasteryXp(state, enemyMasteryKey(enemy.id), enemy.masteryPerKill, summary);
   log(b, `You defeated ${theName(enemy)}!`);
 
   for (const d of enemy.drops) {
@@ -558,9 +558,6 @@ export function runBattle(b: Battle, ms: number): void {
     else c.respawnMs -= step;
     remaining -= step;
     if (step > 0) {
-      if (fighting && enemy) {
-        addMasteryXp(state, enemyMasteryKey(enemy.id), (step / 1000) * ENEMY_MASTERY_XP_PER_SECOND, b.summary);
-      }
       passTime(b, hero, step);
       hooks.timePassed?.(step);
       tickBuffs(state, step);

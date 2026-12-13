@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.2 · 2026-12-13 · Milestones 1–7 are live (v0.10.0).
+**Status:** Draft v2.3 · 2026-12-13 · Milestones 1–7 are live (v0.10.1).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -58,7 +58,7 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 
 ### How attributes grow
 - **STR, DEX, CON, INT and WIS** each have their own level and XP bar. They are trained **only by doing things** (there are no free points to assign), and they level more slowly than skills.
-- **How much XP:** each action gives its main attribute 1 XP per second of the action's base time, and its minor attribute half that. First guess: about 4–5 hours of training an attribute as the main one reaches level 50.
+- **How much XP:** each action gives its main attribute a fixed amount equal to its base time in seconds (Pine always gives 3), and its minor attribute half that. First guess: about 4–5 hours of training an attribute as the main one reaches level 50.
 - **Luck is different.** Luck is never trained. See **§9 Lucky Coins**.
 
 ### Attribute mastery
@@ -216,7 +216,7 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 
 - **Per action:** every action has its own Mastery level: each tree now, and later each ore, fish, recipe and so on.
 - **0 to 100:** Mastery starts at **0**, caps at **100**, and is shown as its own XP bar.
-- **Earning it:** doing an action earns Mastery XP for that action. You get 1 Mastery XP per second of the action's base time, so every action takes about the same real time to master.
+- **Earning it:** doing an action earns Mastery XP for that action. Each action pays a fixed amount: its base time in seconds (Pine, 3 seconds, always gives 3), so every action takes about the same real time to master.
 - **Bonus:** depends on the skill:
   - **Gathering:** each Mastery level makes that action **0.25% faster**, so Mastery 100 is 25% faster.
   - **Smithing:** better quality odds instead of speed (see Item quality).
@@ -284,7 +284,7 @@ Attributes train from fight events, not from time spent:
 - **Enforcement:** you can't equip gear until you meet its requirement.
 
 ### Enemy mastery (decided 2026-12-12)
-- **Mastery per enemy:** each enemy has its own mastery (0–100), earned at 1 XP per second of fighting it.
+- **Mastery per enemy:** each enemy has its own mastery (0–100). Each **kill** pays a fixed amount (decided 2026-12-13, v0.10.1; it was per second of fighting before), about how long that fight takes with fitting gear: Field Rat 5, Wild Boar 15, Road Bandit 25, Bandit Captain 100, Bog Toad 25, Marsh Lurker 45, Fen Witch 65, The Mire King 250, Cave Bat 40, Rock Golem 120, Ember Imp 90, Cinder Drake 500. A fight you lose gives no mastery.
 - **Bonus:** **+0.1% damage against that enemy per level**, so +10% at 100. It never resets.
 
 ### Food healing
@@ -385,11 +385,11 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Display:** a pixel-art strip shows the hero walking past the area's scenery, with whatever turned up ahead. Below it are the hero's bars, the area's finds, and a journal of the last 30 events.
 
 ### Exploration skill and area mastery (decided 2026-12-12)
-- **Exploration** is a skill (level 1–100, resets on rebirth). It earns XP for every second spent exploring: **3/s** in Greenmeadow Road, **6/s** in Mirewood Marsh and **12/s** in Cinder Caves.
+- **Exploration** is a skill (level 1–100, resets on rebirth). Every encounter pays a **fixed amount** of Exploration XP (decided 2026-12-13, v0.10.1; it was per second before): **6** in Greenmeadow Road, **25** in Mirewood Marsh and **80** in Cinder Caves. With gear that fits each area (about 250 / 130 / 75 encounters an hour), the Bandit Captain appears after about **1.2 hours** of exploring, Mirewood Marsh opens at **3.6 h**, The Mire King at **5.6 h**, Cinder Caves at **9.5 h** and the Cinder Drake at **13.4 h**.
 - **Walking trains nothing else:** skill and attribute XP come from the encounters.
 - **New areas:** Mirewood Marsh opens at **Exploration 20** and Cinder Caves at **40**. Levels 60 and 80 are kept for the later Moonsilver and Emberite areas.
-- **Bosses** start to appear 10 levels after their area opens: Bandit Captain at **10**, The Mire King at **30** and Cinder Drake at **50**. Once they appear, about **1 in 10** enemy encounters is the boss.
-- **Area mastery** (0–100 per area, never resets): 1 mastery XP per second spent there, on the usual curve. Each level makes walking **0.25% faster** (25% at 100).
+- **Bosses** need two things (decided 2026-12-13, v0.10.1): the area must be **charted** (every spot and regular enemy there unlocked for idle play) **and** Exploration must reach the boss level: Bandit Captain at **10**, The Mire King at **30** and Cinder Drake at **50**. Then about **1 in 10** enemy encounters is the boss. Charting means you never meet a boss in an area you haven't unlocked, even if you levelled Exploration elsewhere. Rebirth resets finds, so each life charts again. The Explore page shows what a boss is still waiting on, and a pop-up says when it starts to roam.
+- **Area mastery** (0–100 per area, never resets): a fixed **15 / 30 / 50** mastery XP per encounter (Greenmeadow Road / Mirewood Marsh / Cinder Caves), on the usual curve. Each level makes walking **0.25% faster** (25% at 100), which also means more encounters an hour.
 
 ### Finds unlock idle play (decided 2026-12-12)
 - Every gathering spot and regular enemy must be **found while exploring** before it can be done idly on the Skills or Fight pages.

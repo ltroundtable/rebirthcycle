@@ -5,8 +5,9 @@ import { describeMasteryKey } from '../game/actions';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
 import { maxHp } from '../game/combat';
-import { EXPLORE_AREAS, exploreArea, gatherFindKey } from '../game/data/exploration';
-import { isFound } from '../game/finds';
+import { areaForFind, EXPLORE_AREAS, exploreArea, gatherFindKey } from '../game/data/exploration';
+import { bossAppears } from '../game/explore';
+import { areaCharted, isFound } from '../game/finds';
 import type { GameState } from '../game/state';
 import { ENEMIES } from '../game/data/combat';
 import { CRAFTING } from '../game/data/crafting';
@@ -84,11 +85,21 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
       return { level: r.level, name, text: `Unlocked: ${name}` };
     });
   }
-  // Exploration: new areas, and each area's boss starting to appear there.
+  // Exploration: new areas, and each area's boss (it also needs the area charted).
   return EXPLORE_AREAS.flatMap((a) => [
     ...(a.unlockLevel > 1 ? [{ level: a.unlockLevel, name: a.name, text: `Unlocked: exploring ${a.name}` }] : []),
-    { level: a.bossLevel, name: `boss:${a.id}`, text: `${ENEMIES[a.bossId]?.name ?? 'A boss'} now roams ${a.name}` },
+    {
+      level: a.bossLevel,
+      name: `boss:${a.id}`,
+      text: areaCharted(state, a)
+        ? bossRoamsText(a)
+        : `${ENEMIES[a.bossId]?.name ?? 'The boss'} will roam ${a.name} once it's charted`,
+    },
   ]);
+}
+
+function bossRoamsText(area: (typeof EXPLORE_AREAS)[number]): string {
+  return `${ENEMIES[area.bossId]?.name ?? 'A boss'} now roams ${area.name}`;
 }
 
 const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'fight', 'bank', 'hero', 'settings'];
@@ -277,6 +288,11 @@ export class App implements AppContext {
         const target = describeMasteryKey(key);
         const where = key.startsWith('combat:') ? 'the Fight page' : `${SKILLS[key.split(':')[0] as SkillId]?.name ?? 'its skill'}`;
         if (target) pop(`found:${key}`, `Unlocked: ${target.name} (${where})`, 'good');
+      }
+      // The last unlock that charts an area wakes its boss (if Exploration is high enough already).
+      for (const area of EXPLORE_AREAS) {
+        const charting = summary.unlocks.some((key) => areaForFind(key)?.id === area.id);
+        if (charting && bossAppears(this.game.state, area)) pop(`unlock:boss:${area.id}`, bossRoamsText(area), 'good');
       }
     }
     if (popups.items) this.toastItems(summary, popups.bankTotals);

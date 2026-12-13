@@ -22,8 +22,10 @@ export interface ExploreAreaDef {
   unlockLevel: number;
   /** Exploration level at which the area's boss starts to appear. */
   bossLevel: number;
-  /** Exploration XP per second spent exploring here. */
-  xpPerSecond: number;
+  /** Exploration XP per encounter here (decided 2026-12-13: a fixed amount, not per second). */
+  xpPerEncounter: number;
+  /** Area mastery XP per encounter here. */
+  masteryPerEncounter: number;
   /** Times each spot and enemy must be found here before it unlocks for idle play. */
   findsNeeded: number;
   spots: ExploreSpot[];
@@ -44,7 +46,7 @@ const FINDS_PER_TIER = 5;
 function area(
   id: string,
   tier: number,
-  numbers: { unlockLevel: number; bossLevel: number; xpPerSecond: number; trapLevel: number },
+  numbers: { unlockLevel: number; bossLevel: number; xpPerEncounter: number; masteryPerEncounter: number; trapLevel: number },
   scenery: SpriteId[],
   art: SpriteId,
 ): ExploreAreaDef {
@@ -70,9 +72,9 @@ function area(
 }
 
 export const EXPLORE_AREAS: ExploreAreaDef[] = [
-  area('greenmeadow', 1, { unlockLevel: 1, bossLevel: 10, xpPerSecond: 3, trapLevel: 6 }, ['tree_pine', 'tree_oak', 'tree_pine'], 'tree_pine'),
-  area('mirewood', 2, { unlockLevel: 20, bossLevel: 30, xpPerSecond: 6, trapLevel: 28 }, ['scenery_reeds', 'tree_birch', 'scenery_reeds'], 'scenery_reeds'),
-  area('cinder', 3, { unlockLevel: 40, bossLevel: 50, xpPerSecond: 12, trapLevel: 49 }, ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], 'scenery_stalagmite'),
+  area('greenmeadow', 1, { unlockLevel: 1, bossLevel: 10, xpPerEncounter: 6, masteryPerEncounter: 15, trapLevel: 6 }, ['tree_pine', 'tree_oak', 'tree_pine'], 'tree_pine'),
+  area('mirewood', 2, { unlockLevel: 20, bossLevel: 30, xpPerEncounter: 25, masteryPerEncounter: 30, trapLevel: 28 }, ['scenery_reeds', 'tree_birch', 'scenery_reeds'], 'scenery_reeds'),
+  area('cinder', 3, { unlockLevel: 40, bossLevel: 50, xpPerEncounter: 80, masteryPerEncounter: 50, trapLevel: 49 }, ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], 'scenery_stalagmite'),
 ];
 
 export function exploreArea(id: string): ExploreAreaDef | undefined {
@@ -81,8 +83,6 @@ export function exploreArea(id: string): ExploreAreaDef | undefined {
 
 /** Base walk between encounters, before area mastery. */
 export const WALK_MS = 5000;
-/** Area mastery XP per second spent exploring there. */
-export const AREA_MASTERY_XP_PER_SECOND = 1;
 
 /** What a step can turn up (weights out of 100). */
 export const ENCOUNTER_WEIGHTS = { enemy: 40, gather: 35, cache: 12, trap: 12, shrine: 1 } as const;

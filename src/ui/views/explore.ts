@@ -17,6 +17,7 @@ import {
   areaMasteryKey,
   areaUnlocked,
   bossAppears,
+  bossWaitingOn,
   explorationLevel,
   JOURNAL_LINES,
   SPOT_WORDS,
@@ -275,7 +276,7 @@ export function exploreView(ctx: AppContext): View {
             r.subEl,
             appears
               ? `Level ${boss.level} · only found here · defeated ${fmt(s.stats.kills[boss.id] ?? 0)} · ${coin}`
-              : `Level ${boss.level} · starts to appear at Exploration ${area.bossLevel} · ${coin}`,
+              : `Level ${boss.level} · appears ${bossWaitingOn(s, area) ?? 'soon'} · ${coin}`,
           );
         },
       });
@@ -305,7 +306,7 @@ export function exploreView(ctx: AppContext): View {
       setText(
         info,
         open
-          ? `${area.name}: ${ENEMIES[area.enemyIds[0]] ? `enemies level ${ENEMIES[area.enemyIds[0]].level}–${ENEMIES[area.enemyIds[area.enemyIds.length - 1]]?.level}` : ''} · ${area.xpPerSecond} Exploration XP per second · ${fmtSeconds(walkMs(s, area))} between encounters`
+          ? `${area.name}: ${ENEMIES[area.enemyIds[0]] ? `enemies level ${ENEMIES[area.enemyIds[0]].level}–${ENEMIES[area.enemyIds[area.enemyIds.length - 1]]?.level}` : ''} · ${area.xpPerEncounter} Exploration XP per encounter · ${fmtSeconds(walkMs(s, area))} between encounters`
           : `Reach Exploration level ${area.unlockLevel} to explore ${area.name}. You are level ${explorationLevel(s)}.`,
       );
       const here = s.explore?.areaId === area.id;
