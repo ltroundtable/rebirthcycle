@@ -15,7 +15,7 @@ import { areaFindsNeeded, foundCount, isFound } from './finds';
 import { itemView } from './itemInfo';
 import { decodeSave, encodeSave, loadFromStorage, writeToStorage } from './save';
 import { performRebirth, rebirthError, type RebirthPlan } from './rebirth';
-import { newGame, type ActiveAction, type GameState } from './state';
+import { newGame, TRIP_LOG_LINES, type ActiveAction, type GameState } from './state';
 import { emptySummary, type Summary } from './summary';
 import { offlineCapHours } from './upgrades';
 import { levelForXp } from './xp';
@@ -79,6 +79,10 @@ export class Game {
     if (!s.combat && !s.explore && !autoExploreWaiting(s)) restFor(s, simulated);
     advance(s, simulated, summary);
     checkAchievements(s, summary);
+    if (summary.exploreLog.length) {
+      s.tripLog.push(...summary.exploreLog);
+      if (s.tripLog.length > TRIP_LOG_LINES) s.tripLog.splice(0, s.tripLog.length - TRIP_LOG_LINES);
+    }
     s.lastTick = now;
 
     const offline =

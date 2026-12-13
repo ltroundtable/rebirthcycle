@@ -23,6 +23,7 @@ import {
   masteryProgress,
 } from '../../game/mastery';
 import { bar, h, setText } from '../dom';
+import { pageIntro } from '../intro';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
@@ -266,6 +267,7 @@ export function heroView(ctx: AppContext): View {
 
     const id = attr.id;
     const xpBar = bar('attribute');
+    xpBar.el.dataset.levelAttr = id;
     const xpText = h('span', { class: 'attr-xp' });
     const masteryBar = bar('mastery');
     const masteryText = h('span', { class: 'attr-mastery-text' });
@@ -281,7 +283,7 @@ export function heroView(ctx: AppContext): View {
     return h(
       'div',
       { class: 'attr-card' },
-      h('div', { class: 'attr-top' }, h('h2', null, attr.name, h('span', { class: 'attr-short' }, attr.short)), levelText),
+      h('div', { class: 'attr-top' }, h('h2', null, sprite(`attr_${id}`, 24, 'attr-icon'), attr.name, h('span', { class: 'attr-short' }, attr.short)), levelText),
       xpBar.el,
       xpText,
       h('div', { class: 'attr-mastery' }, masteryText, masteryBar.el),
@@ -303,10 +305,10 @@ export function heroView(ctx: AppContext): View {
     attributes: h(
       'div',
       { class: 'hero-panel' },
-      h(
-        'p',
-        { class: 'hint' },
-        'Attributes grow from everything your hero does. They power your hero in the Fight tab and do not boost your skills. Attribute levels reset when you are reborn (except Luck), but attribute mastery never does: each mastery level gives +0.1% XP for that attribute.',
+      pageIntro(
+        'attributes',
+        'Attributes grow from everything your hero does, and power your hero in combat.',
+        'They do not boost your skills. Attribute levels reset when you are reborn (except Luck), but attribute mastery never does: each mastery level gives +0.1% XP for that attribute.',
       ),
       h('div', { class: 'attr-grid' }, ...cards),
     ),

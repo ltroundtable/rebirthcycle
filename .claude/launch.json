@@ -4,38 +4,98 @@
     {
       "name": "rebirth-cycle-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
       "port": 5173
     },
     {
       "name": "rebirth-cycle-test",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview", "--", "--port", "5174", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
       "port": 5174
     },
     {
       "name": "rebirth-cycle-check",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview", "--", "--port", "5175", "--strictPort", "--bypass-lock"],
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5175",
+        "--strictPort",
+        "--bypass-lock"
+      ],
       "port": 5175
     },
     {
       "name": "rebirth-cycle-scratch",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview", "--", "--port", "5176", "--strictPort", "--bypass-lock"],
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5176",
+        "--strictPort",
+        "--bypass-lock"
+      ],
       "port": 5176
     },
     {
       "name": "rebirth-cycle-scratch2",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview", "--", "--port", "5177", "--strictPort", "--bypass-lock"],
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5177",
+        "--strictPort",
+        "--bypass-lock"
+      ],
       "port": 5177
     },
     {
       "name": "rebirth-cycle-scratch3",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview", "--", "--port", "5178", "--strictPort", "--bypass-lock"],
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5178",
+        "--strictPort",
+        "--bypass-lock"
+      ],
       "port": 5178
+    },
+    {
+      "name": "rebirth-cycle-scratch4",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5179",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 5179
     }
   ]
 }

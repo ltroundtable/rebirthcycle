@@ -8,7 +8,7 @@ import { POPUP_OPTIONS, POPUP_SECONDS, popupSeconds, popupSettings, setPopupSeco
 import { currentThemeId, setTheme, THEMES } from '../theme';
 import type { AppContext, View } from '../types';
 
-export const GAME_VERSION = '0.11.1';
+export const GAME_VERSION = '0.12.0';
 
 /** Theme picker: one swatch per theme. Applies instantly; saved on this device only. */
 function themeSection(): HTMLElement {

@@ -1295,6 +1295,103 @@ const TENT = [
   '................',
 ];
 
+// Attribute icons (v0.12.0): a fist, a feather, a heart, an eye and an owl.
+
+const FIST = [
+  '................',
+  '................',
+  '...oo.oo.oo.oo..',
+  '..oSSoSSoSSoSSo.',
+  '..oSSoSSoSSoSSo.',
+  '..oSDoSDoSDoSDo.',
+  '.ooooooooooooSo.',
+  '.oSSSSSSSSSSoSo.',
+  '.oSSSSSSSSDDoSo.',
+  '..ooooooooooSSo.',
+  '..oSSSSSSSSSSDo.',
+  '..oSSSSSSSSSDDo.',
+  '...oSSSSSSSDDo..',
+  '...oBBBBBBBBBo..',
+  '...oBbBbBbBbBo..',
+  '...ooooooooooo..',
+];
+
+const FEATHER = [
+  '................',
+  '...........ooo..',
+  '.........ooWWWo.',
+  '........oWWWQwo.',
+  '.......oWWWQwwo.',
+  '......oWWWQwwo..',
+  '.....oWWWQwwo...',
+  '....oWWWQwwo....',
+  '...oWWWQwwo.....',
+  '...oWWQwwo......',
+  '..oWWQwwo.......',
+  '..oWQwoo........',
+  '.oQQoo..........',
+  '.oQo............',
+  '.oo.............',
+  '................',
+];
+
+const HEART = [
+  '................',
+  '................',
+  '...ooo....ooo...',
+  '..oRRRo..oRRRo..',
+  '.oRWWRRooRRRRRo.',
+  '.oRWRRRRRRRRRro.',
+  '.oRRRRRRRRRRRro.',
+  '.oRRRRRRRRRRRro.',
+  '..oRRRRRRRRRro..',
+  '...oRRRRRRRro...',
+  '....oRRRRRro....',
+  '.....oRRRro.....',
+  '......oRro......',
+  '.......oo.......',
+  '................',
+  '................',
+];
+
+const EYE = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '......oooo......',
+  '....ooWWWWoo....',
+  '..ooWWoBBoWWoo..',
+  '.oWWWoBHBBoWWWo.',
+  'oWWWWoBKKBoWWWWo',
+  '.oWWWoBBBBoWWWo.',
+  '..ooWWoBBoWWoo..',
+  '....ooWWWWoo....',
+  '......oooo......',
+  '................',
+  '................',
+  '................',
+];
+
+const OWL = [
+  '................',
+  '..oo........oo..',
+  '..oBo......oBo..',
+  '..oBBooooooBBo..',
+  '..oBBBBBBBBBBo..',
+  '..oBWWWBBWWWBo..',
+  '..oBWKWBBWKWBo..',
+  '..oBWWWYYWWWBo..',
+  '..oBBBBYYBBBBo..',
+  '..obLLLLLLLLbo..',
+  '..obLlLlLlLlbo..',
+  '..obLLLLLLLLbo..',
+  '...obLlLlLlbo...',
+  '....obbbbbbo....',
+  '.....oYooYo.....',
+  '................',
+];
+
 const TROPHY = [
   '................',
   '...oooooooooo...',
@@ -1464,6 +1561,11 @@ export const SPRITES = {
   camp_tent: make(TENT, { C: '#d9c79a', c: '#a8946a', D: '#3a2a20' }),
   icon_trophy: make(TROPHY, { Y: '#f2c14e', y: '#c99a2e', W: '#fff3b0', D: '#6b4a2a' }),
   icon_journal: make(JOURNAL, { P: '#efe6cf', k: '#8a7a5a', R: '#e5534b' }),
+  attr_str: make(FIST, { S: '#f0c090', D: '#c8905a', B: '#8a5a3b', b: '#5e3b27' }),
+  attr_dex: make(FEATHER, { W: '#f4f1e8', w: '#9fb4d0', Q: '#c99a5e' }),
+  attr_con: make(HEART, { R: '#e5534b', r: '#a8323a', W: '#ffd0c8' }),
+  attr_int: make(EYE, { W: '#f4f1e8', B: '#4a7ad8', H: '#cfe0ff', K: '#1b1420' }),
+  attr_wis: make(OWL, { B: '#8a6a4a', b: '#5e4632', W: '#f4e8c8', K: '#1b1420', Y: '#f2c14e', L: '#d8c8a8', l: '#b0a080' }),
   scenery_reeds: make(REEDS, { B: '#7a4a2a', G: '#5f8a3a', g: '#3f6a2a', W: '#4a7a8a', w: '#6a9aa8' }),
   scenery_stalagmite: make(STALAGMITE, { L: '#a8988a', M: '#6c5e58', D: '#3e3436', Y: '#ff8a2a' }),
 } satisfies Record<string, SpriteDef>;

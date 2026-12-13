@@ -13,6 +13,7 @@ export function skillsView(ctx: AppContext): View {
     const levelText = h('span', { class: 'skill-row-level' });
     const status = h('span', { class: 'skill-row-status' });
     const xpBar = bar('xp');
+    xpBar.el.dataset.levelSkill = id;
     const row = h(
       'button',
       { type: 'button', class: 'skill-row', onClick: () => ctx.navigate(id) },

@@ -22,8 +22,12 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v11: rebirth: `rebirth` (life number, shop upgrades, the past life's grave), `achievements`
  *      and `stats.masterworks`.
  * v12: `itemsSeen` (Completion Log) and `autoExplore` (Wanderlust).
+ * v13: `tripLog`: the Explore page's trip log is saved, so it survives reloads.
  */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
+
+/** Lines kept in the Explore page's trip log. */
+export const TRIP_LOG_LINES = 30;
 
 /** What the hero's action bar is doing: a weapon attack or a spell cast. */
 export interface HeroAction {
@@ -153,6 +157,8 @@ export interface GameState {
    * holds the area to go back to once HP is full; anything the player starts clears it.
    */
   autoExplore: { on: boolean; returnTo: string | null };
+  /** The Explore page's trip log, oldest first (at most TRIP_LOG_LINES). A new life starts it empty. */
+  tripLog: string[];
 }
 
 export function newGame(now: number): GameState {
@@ -183,5 +189,6 @@ export function newGame(now: number): GameState {
     achievements: [],
     itemsSeen: [],
     autoExplore: { on: true, returnTo: null },
+    tripLog: [],
   };
 }

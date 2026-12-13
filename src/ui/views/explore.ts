@@ -20,7 +20,6 @@ import {
   bossWaitingOn,
   explorationLevel,
   aOrAn,
-  JOURNAL_LINES,
   SPOT_WORDS,
   walkMs,
 } from '../../game/explore';
@@ -31,6 +30,8 @@ import { levelForXp, levelProgress, MAX_LEVEL } from '../../game/xp';
 import { autoExploreWaiting, hasAutoExplore } from '../../game/camp';
 import { REGEN_PER_SECOND } from '../../game/data/combat';
 import { bar, h, setText } from '../dom';
+import { fxLayer, playFightFx } from '../fx';
+import { pageIntro } from '../intro';
 import { fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 import { skillHeader } from './skillHeader';
@@ -38,26 +39,20 @@ import { suppliesRow } from './supplies';
 
 /** Remembers the open area while the page is rebuilt. */
 let selectedAreaId = EXPLORE_AREAS[0].id;
-/** The journal and the latest fight lines survive page rebuilds (and fill even while another page is open). */
-const journal: string[] = [];
+/** The latest fight lines survive page rebuilds (and fill even while another page is open). The trip log is saved (state.tripLog). */
 const fightLines: string[] = [];
 const FIGHT_LINES_SHOWN = 4;
 
-/** Keeps the exploring journal up to date. The app calls this for every summary, on any page. */
+/** Keeps the exploring fight lines up to date. The app calls this for every summary, on any page. */
 export function recordExploreSummary(summary: Summary): void {
-  if (summary.exploreLog.length) {
-    journal.push(...summary.exploreLog);
-    while (journal.length > JOURNAL_LINES) journal.shift();
-  }
   if (summary.exploreFightLog.length) {
     fightLines.push(...summary.exploreFightLog);
     while (fightLines.length > FIGHT_LINES_SHOWN) fightLines.shift();
   }
 }
 
-/** A new life starts with an empty journal. */
+/** A new life starts with no fight lines (its trip log starts empty in the save). */
 export function clearExploreJournal(): void {
-  journal.length = 0;
   fightLines.length = 0;
 }
 
@@ -89,12 +84,15 @@ export function exploreView(ctx: AppContext): View {
     sprite('hero_walk_b', 48, 'frame-b'),
   );
   const encounterEl = h('div', { class: 'scene-encounter', 'aria-hidden': 'true' });
+  // Fight numbers float over the hero and the enemy in the scene.
+  const heroFx = fxLayer('scene-fx scene-fx-hero');
+  const foeFx = fxLayer('scene-fx scene-fx-foe');
   let sceneAreaId = '';
   function renderScene(area: ExploreAreaDef) {
     if (sceneAreaId === area.id) return;
     sceneAreaId = area.id;
     scene.className = `explore-scene scene-${area.id}`;
-    scene.replaceChildren(sceneryLayer(area), heroEl, encounterEl);
+    scene.replaceChildren(sceneryLayer(area), heroEl, encounterEl, heroFx, foeFx);
   }
 
   // ---------- The trip: status, hero and what was met ----------
@@ -389,7 +387,9 @@ export function exploreView(ctx: AppContext): View {
   const journalEl = h('ul', { class: 'combat-log explore-journal', 'aria-live': 'off' });
   function renderJournal() {
     journalEl.replaceChildren(
-      ...(journal.length ? [...journal].reverse().map((line) => h('li', null, line)) : [h('li', null, 'Nothing yet. Pick an area and press Explore.')]),
+      ...(game.state.tripLog.length
+        ? [...game.state.tripLog].reverse().map((line) => h('li', null, line))
+        : [h('li', null, game.state.explore ? 'Nothing yet. Your hero is on the way.' : 'Nothing yet. Pick an area and press Explore.')]),
     );
   }
 
@@ -510,10 +510,10 @@ export function exploreView(ctx: AppContext): View {
       'section',
       { class: 'page' },
       header.el,
-      h(
-        'p',
-        { class: 'hint' },
-        'Your hero walks through an area and meets whatever turns up: enemies, gathering spots, treasure caches, traps and shrines. Find a spot or enemy enough times to unlock it on the Skills or Fight page. HP doesn\'t refill while exploring, so bring food and a healing spell.',
+      pageIntro(
+        'explore',
+        'Your hero walks through an area and meets whatever turns up. HP doesn\'t refill while exploring, so bring food and a healing spell.',
+        'You can meet enemies, gathering spots, treasure caches, traps and shrines. Find a spot or enemy enough times to unlock it on the Skills or Fight page. Each area\'s boss is only found while exploring it, once the area is charted (every spot and enemy unlocked) and your Exploration level is high enough.',
       ),
       trip,
       camp,
@@ -526,6 +526,7 @@ export function exploreView(ctx: AppContext): View {
     onSummary(summary: Summary) {
       if (summary.exploreFightLog.length) renderFightLog();
       if (summary.exploreLog.length) renderJournal();
+      if (!game.state.combat) playFightFx(summary.fightFx, { layer: heroFx, art: heroEl, side: 'left' }, { layer: foeFx, art: encounterEl, side: 'right' });
       if (Object.keys(summary.consumed).length || Object.keys(summary.items).length) supplies.refresh();
       const now = performance.now();
       if (summary.graves) flash = { sprite: 'event_grave', until: now + 2500 };

@@ -28,6 +28,7 @@ import type { Game, TickResult } from '../game/game';
 import { itemView } from '../game/itemInfo';
 import { hasNews, type Summary } from '../game/summary';
 import { bar, h, setText, type Bar } from './dom';
+import { replayClass } from './fx';
 import { levelProgress } from '../game/xp';
 import { fmt, fmtCountdown } from './format';
 import { openModal } from './modal';
@@ -346,6 +347,19 @@ export class App implements AppContext {
     // Refresh on level-ups and unlocks, and when the Cinder Drake first falls (the Hero page gains its Rebirth tab).
     if (summary.levelUps.length > 0 || summary.unlocks.length > 0 || summary.bossCoins.includes(REBIRTH_BOSS_ID)) this.refresh();
     else this.view?.onSummary?.(summary);
+    this.glowLevelUps(summary);
+  }
+
+  /** A short glow on the XP bars of whatever just levelled up: the sidebar, the page header and attribute cards. */
+  private glowLevelUps(summary: Summary): void {
+    for (const up of summary.levelUps) {
+      const sidebar = this.xpBars.get(up.skill);
+      if (sidebar) replayClass(sidebar.el, 'level-glow');
+      for (const el of this.viewEl.querySelectorAll(`[data-level-skill="${up.skill}"]`)) replayClass(el, 'level-glow');
+    }
+    for (const up of summary.attributeUps) {
+      for (const el of this.viewEl.querySelectorAll(`[data-level-attr="${up.attribute}"]`)) replayClass(el, 'level-glow');
+    }
   }
 
   /**

@@ -15,6 +15,7 @@ import {
   GEAR_SLOTS,
   newGame,
   SAVE_VERSION,
+  TRIP_LOG_LINES,
   type CombatState,
   type ExploreState,
   type GameState,
@@ -309,6 +310,10 @@ function sanitize(raw: unknown, now: number): GameState {
   const auto = isObject(raw.autoExplore) ? raw.autoExplore : {};
   state.autoExplore.on = typeof auto.on === 'boolean' ? auto.on : true;
   state.autoExplore.returnTo = typeof auto.returnTo === 'string' && exploreArea(auto.returnTo) ? auto.returnTo : null;
+
+  // ---- Added in save v13: the trip log ----
+  const trip = Array.isArray(raw.tripLog) ? raw.tripLog : [];
+  state.tripLog = trip.filter((line): line is string => typeof line === 'string' && line.length <= 500).slice(-TRIP_LOG_LINES);
 
   const action = raw.action;
   if (

@@ -46,7 +46,7 @@ import { foodHealBonus, gearStats, itemView } from './itemInfo';
 import { masteryKey, masteryLevel } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, removeItem, tickBuffs } from './rewards';
 import { GEAR_SLOTS, type CombatState, type GameState } from './state';
-import type { Summary } from './summary';
+import { pushFightFx, type Summary } from './summary';
 
 const level = (state: GameState, id: TrainedAttributeId) => attributeLevel(state.attributes[id].xp);
 
@@ -245,6 +245,7 @@ export function autoEat(state: GameState, hero: HeroStats, summary: Summary, lin
     removeItem(state, key, 1, summary);
     state.hero.hp = Math.min(hero.maxHp, state.hero.hp + heal);
     pushLine(lines, `You eat ${itemView(key)?.name ?? 'food'} (+${round1(heal)} HP).`);
+    pushFightFx(summary, { on: 'hero', kind: 'heal', amount: round1(heal) });
   }
 }
 
@@ -421,9 +422,11 @@ function castHeal(b: Battle, hero: HeroStats, spell: SpellDef): void {
   if (spell.overMs) {
     b.c.healOverTime = { perMs: amount / spell.overMs, msLeft: spell.overMs };
     log(b, `You cast ${spell.name} (+${round1(amount)} HP over ${spell.overMs / 1000}s).`);
+    pushFightFx(b.summary, { on: 'hero', kind: 'heal', amount: round1(amount) });
   } else {
     const healed = healHero(b.state, hero, amount, b.summary);
     log(b, `You cast ${spell.name} (+${round1(healed)} HP).`);
+    if (healed > 0) pushFightFx(b.summary, { on: 'hero', kind: 'heal', amount: round1(healed) });
   }
 }
 
@@ -466,6 +469,7 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
     if (!enemy) return false; // no enemy to hit (attack spells only start with one there)
     if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
       log(b, `${TheName(enemy)} dodges your ${spell.name}.`);
+      pushFightFx(b.summary, { on: 'enemy', kind: 'miss', amount: 0 });
       return false;
     }
     // Magic damage: the enemy's magic resistance applies instead of armor.
@@ -478,12 +482,14 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
     if (crit) dmg *= hero.critMultiplier;
     dmg = Math.max(0.5, round1(dmg));
     log(b, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits ${theName(enemy)} for ${dmg}.`);
+    pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
     return hitEnemy(b, enemy, dmg, ['int'], crit);
   }
 
   if (!enemy) return false;
   if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
     log(b, `You miss ${theName(enemy)}.`);
+    pushFightFx(b.summary, { on: 'enemy', kind: 'miss', amount: 0 });
     return false;
   }
   const crit = Math.random() < hero.critChance;
@@ -492,6 +498,7 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   if (crit) dmg *= hero.critMultiplier;
   dmg = Math.max(0.5, round1(dmg));
   log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
+  pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
   return hitEnemy(b, enemy, dmg, hero.trains, crit);
 }
 
@@ -503,12 +510,14 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
   if (Math.random() >= enemyHitChance(enemy.level, hero.dex)) {
     addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
     log(b, magic ? `You dodge ${theName(enemy)}'s spell.` : `You dodge ${theName(enemy)}'s attack.`);
+    pushFightFx(summary, { on: 'hero', kind: 'dodge', amount: 0 });
     return;
   }
   const dmg = Math.max(0.5, round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction))));
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
   log(b, magic ? `${TheName(enemy)}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
+  pushFightFx(summary, { on: 'hero', kind: 'hit', amount: dmg });
   if (state.hero.hp <= 0) {
     state.hero.hp = 0;
     b.hooks.stop(`Your hero was defeated by ${theName(enemy)} and retreated to camp. Nothing was lost.`);

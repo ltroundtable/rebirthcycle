@@ -19,6 +19,8 @@ import { ITEMS } from '../../game/data/items';
 import { MAX_MASTERY, masteryProgress } from '../../game/mastery';
 import type { Summary } from '../../game/summary';
 import { bar, h, setText } from '../dom';
+import { fxLayer, playFightFx } from '../fx';
+import { pageIntro } from '../intro';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 import { suppliesRow } from './supplies';
@@ -44,6 +46,10 @@ export function fightView(ctx: AppContext): View {
   const heroAtk = bar('action', 'atk-bar');
   const heroActionText = h('span', { class: 'hp-text action-text' });
   const enemyArt = h('div', { class: 'battle-art' });
+  // The hero on the Fight page (v0.12.0: the hero sprite, not a helmet icon) and the layers fight numbers float from.
+  const heroArt = h('div', { class: 'battle-art' }, sprite('hero_walk_a', 48));
+  const heroFx = fxLayer();
+  const enemyFx = fxLayer();
   const enemyName = h('div', { class: 'battle-name' });
   const enemyHp = bar('enemy');
   const enemyHpText = h('span', { class: 'hp-text' });
@@ -82,7 +88,7 @@ export function fightView(ctx: AppContext): View {
       h(
         'div',
         { class: 'battle-side' },
-        h('div', { class: 'battle-art' }, sprite('icon_helmet', 48)),
+        h('div', { class: 'fx-anchor' }, heroArt, heroFx),
         h('div', { class: 'battle-name' }, 'Your hero'),
         heroHp.el,
         heroHpText,
@@ -92,7 +98,7 @@ export function fightView(ctx: AppContext): View {
         heroActionText,
       ),
       h('div', { class: 'battle-vs' }, 'vs'),
-      h('div', { class: 'battle-side' }, enemyArt, enemyName, enemyHp.el, enemyHpText, enemyAtk.el),
+      h('div', { class: 'battle-side' }, h('div', { class: 'fx-anchor' }, enemyArt, enemyFx), enemyName, enemyHp.el, enemyHpText, enemyAtk.el),
     ),
     status,
     statsLine,
@@ -234,6 +240,8 @@ export function fightView(ctx: AppContext): View {
       enemyArt.replaceChildren(enemy ? sprite(enemy.sprite, 48) : h('div', { class: 'battle-empty' }, '?'));
       setText(enemyName, enemy ? enemy.name : 'No enemy');
     }
+    // A defeated enemy fades until the next one arrives.
+    enemyArt.classList.toggle('defeated', !!(c && enemy && c.respawnMs));
     if (c && enemy) {
       enemyHp.set(c.enemyHp / enemy.maxHp);
       setText(enemyHpText, c.respawnMs ? 'Defeated!' : `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP`);
@@ -275,10 +283,10 @@ export function fightView(ctx: AppContext): View {
       'section',
       { class: 'page' },
       h('h1', { class: 'page-title' }, 'Fight'),
-      h(
-        'p',
-        { class: 'hint' },
-        'Enemies unlock here once you have found them enough times while exploring; bosses are only found while exploring. Pick an enemy to fight it automatically, again and again. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level).',
+      pageIntro(
+        'fight',
+        'Pick an enemy you have found while exploring, and your hero fights it again and again.',
+        'Enemies unlock here once you have found them enough times while exploring; bosses are only found while exploring. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level).',
       ),
       battle,
       tabs,
@@ -286,6 +294,9 @@ export function fightView(ctx: AppContext): View {
     ),
     update,
     onSummary(summary: Summary) {
+      if (!game.state.explore) {
+        playFightFx(summary.fightFx, { layer: heroFx, art: heroArt, side: 'left' }, { layer: enemyFx, art: enemyArt, side: 'right' });
+      }
       if (summary.combatLog.length) {
         logLines.push(...summary.combatLog);
         while (logLines.length > LOG_LIMIT) logLines.shift();

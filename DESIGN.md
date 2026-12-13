@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–7 are live (v0.11.1).
+**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–7 are live; Milestone 8 (Polish) is under way (v0.12.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -384,7 +384,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Supplies:** HP does **not** refill while exploring (mana does). Food, "Eat below", "Heal below" and the spell slots are the same as on the Fight page, and the hero can cast the support spell while walking.
 - **Falling:** at 0 HP the hero retreats to camp, loses nothing, and **rests at camp until you choose another action** (decided 2026-12-12). HP refills while resting (1% of max HP per second), offline too.
 - **Auto-explore** (v0.11.0, needs **Wanderlust** from the rebirth shop): a switch on the Explore page. When it's on and the hero falls, they rest until HP is full, then head back out to the same area, offline too. Stopping yourself or starting anything else cancels the return.
-- **Display:** a pixel-art strip shows the hero walking past the area's scenery, with whatever turned up ahead. Below it are the hero's bars, the area's finds, and a **trip log** of the last 30 events (renamed from "journal" in v0.11.0, since Journal is now a sidebar section).
+- **Display:** a pixel-art strip shows the hero walking past the area's scenery, with whatever turned up ahead. Below it are the hero's bars, the area's finds, and a **trip log** of the last 30 events (renamed from "journal" in v0.11.0, since Journal is now a sidebar section). From v0.12.0 the trip log is part of the save, so it survives reloads and shows what happened while you were away; a new life starts it empty.
 - **Camp** (v0.11.0): when the hero isn't exploring, the strip shows them sitting by a campfire next to a tent, with their HP and how long until it's full (or what they're busy with).
 
 ### Exploration skill and area mastery (decided 2026-12-12)
@@ -519,7 +519,11 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ## 12. Art and sound
 
 - **Pixel art:** original 16×16 sprites for items, enemies, the hero and skill icons, in a small fixed color palette and scaled up crisply. They're drawn in code, so any of them can be replaced with hand-made art later.
-- **Sound:** simple retro sound effects generated in the browser, with a mute button. These come at the Polish milestone.
+- **Sound:** simple retro sound effects generated in the browser, with a mute button. Left out of Milestone 8 for now (decided 2026-12-13).
+- **Fight effects (v0.12.0):** numbers float up over whoever was hit (damage, critical hits, heals, "Miss" and "Dodge"). The one hit flashes and the attacker lunges forward. A defeated enemy fades until the next one arrives. The hero sprite stands in the Fight page's battle panel. These work on the Fight page and in the Explore page's scene.
+- **Level-up glow (v0.12.0):** the XP bar glows briefly when a skill or attribute levels up (the sidebar, the page header, the Skills list and the attribute cards).
+- **Attribute icons (v0.12.0):** a fist (Strength), a feather (Dexterity), a heart (Constitution), an eye (Intelligence) and an owl (Wisdom), on the attribute cards and the level-100 achievements.
+- **Reduced motion:** when the device asks for reduced motion, floating numbers, flashes, lunges and glows are all off.
 
 ---
 
@@ -535,6 +539,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons, Lucky Coins and achievements always show. **Lucky Coin window** switch (v0.11.0): on, each coin opens a window; off, a gold corner notification instead. The window has the same switch as a checkbox. The first Cinder Drake win always opens the window, because it carries the rebirth news. A Gold switch comes with gold and the shop.
 - **Pop-ups update in place (v0.7.2):** a pop-up for the same thing (the same item, skill, attribute, mastery or message) updates while it is still showing instead of stacking, restarts its timer and gives a small bump. Item pop-ups add up while showing ("+3 Pine Log") and start over once they disappear. At most 4 show at once.
 - **Pop-up timer (v0.7.2):** a "Pop-ups last" slider in Settings, 1–10 seconds in half-second steps (default 3.5), for every pop-up including warnings. Saved per device.
+- **Page intros (v0.12.0):** long page explanations (Fight, Explore, Spellbook, Attributes) show one short line, with the rest folded under **How it works**. Open or closed is remembered per page, per device.
 - **Themes:** six color themes in Settings: Ember (default), Forest, Ocean, Amethyst, Rose and Frost. Each sets an accent color and tints the backgrounds. The theme is saved per device and isn't part of the save code.
 - **Saves:** stored in the browser on each device, with an export/import save code to move them between devices.
 - **Save guard:** an outdated copy of the page never loads or overwrites a save made by a newer version. It shows "Update needed" with a refresh button instead (v0.4.1).
@@ -553,7 +558,10 @@ You approve each milestone's plan before it's built, and get a playable test bui
 5. ✅ **Magic:** attack spells (INT), healing spells (WIS), mana, magic resistance, spell mastery, Enchanting
 6. ✅ **Exploration:** exploring the three areas, finds that unlock idle spots and enemies, events, bosses only in exploring, the Exploration skill and area mastery
 7. ✅ **Rebirth:** unlocked by the first Cinder Drake win; the rebirth shop, achievements, the past-life grave event
-8. **Polish:** balance, sound, visual polish
+8. **Polish:** balance and visual polish (sound left out for now)
+   - ✅ Part 1, pace report: a headless bot plays a first life to the Cinder Drake and records when things happen (`scripts/pacebot.ts`). Results and the open balance questions are in **PACE-REPORT.md**.
+   - ✅ Part 2, visual polish (v0.12.0): fight effects, the hero sprite in fights, level-up glow, folding page intros, the saved trip log, attribute icons and a phone-width check of every page.
+   - Part 3, tuning: changes the numbers to targets you pick from the pace report, then reruns it.
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses.
 
@@ -565,7 +573,7 @@ These don't block early milestones and will be proposed when we reach them:
 
 - ~~Gear requirements~~: decided (see §6).
 - **Tools:** better axes and pickaxes for gathering, added in a later milestone.
-- **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds.
+- **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8); tuned in Milestone 8 Part 3 once targets are picked.
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Gem enchantments:** what gems can add to gear (Enchanting, later).
 - **World name and story.**

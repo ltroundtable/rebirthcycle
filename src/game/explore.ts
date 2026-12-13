@@ -35,12 +35,12 @@ import { upgradeRank } from './upgrades';
 import { itemView } from './itemInfo';
 import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
-import type { ExploreState, GameState } from './state';
-import type { Summary } from './summary';
+import { TRIP_LOG_LINES, type ExploreState, type GameState } from './state';
+import { pushFightFx, type Summary } from './summary';
 import { levelForXp } from './xp';
 
 /** Lines kept in the exploring journal. */
-export const JOURNAL_LINES = 30;
+export const JOURNAL_LINES = TRIP_LOG_LINES;
 
 /** How each gathering skill's spots read in the journal. */
 export const SPOT_WORDS: Record<GatheringSkillId, { noun: string; past: string; verb: string }> = {
@@ -239,6 +239,7 @@ function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): v
     addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
     summary.trapsDodged++;
     journal(summary, 'You spot a hidden trap and leap clear.');
+    pushFightFx(summary, { on: 'hero', kind: 'dodge', amount: 0 });
     return;
   }
   // A trap alone never knocks the hero out.
@@ -247,6 +248,7 @@ function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): v
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
   summary.trapsHit++;
   journal(summary, `A hidden trap snaps shut on you (−${round1(dmg)} HP).`);
+  if (dmg > 0) pushFightFx(summary, { on: 'hero', kind: 'hit', amount: round1(dmg) });
   autoEat(state, hero, summary, summary.exploreFightLog);
 }
 

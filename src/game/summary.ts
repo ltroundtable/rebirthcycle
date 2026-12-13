@@ -20,6 +20,22 @@ export interface AttributeUp {
   to: number;
 }
 
+/** Something to show over a fighter (v0.12.0): a floating number, a miss or a dodge. */
+export interface FightFx {
+  /** Who it happened to. */
+  on: 'hero' | 'enemy';
+  kind: 'hit' | 'crit' | 'miss' | 'dodge' | 'heal';
+  amount: number;
+}
+
+/** Only the newest few are kept: the screen shows what just happened, not a long fight. */
+const FIGHT_FX_KEPT = 8;
+
+export function pushFightFx(summary: Summary, fx: FightFx): void {
+  summary.fightFx.push(fx);
+  if (summary.fightFx.length > FIGHT_FX_KEPT) summary.fightFx.shift();
+}
+
 /** What happened during a stretch of simulated time. */
 export interface Summary {
   actions: number;
@@ -67,6 +83,8 @@ export interface Summary {
   exploreFightLog: string[];
   /** Achievement ids just earned. */
   achievements: string[];
+  /** Hits, misses, dodges and heals, newest last (the screen floats them over the fighters). */
+  fightFx: FightFx[];
   /** Set when the current action had to stop, with the reason to show the player. */
   stopped: string | null;
 }
@@ -102,6 +120,7 @@ export function emptySummary(): Summary {
     exploreLog: [],
     exploreFightLog: [],
     achievements: [],
+    fightFx: [],
     stopped: null,
   };
 }

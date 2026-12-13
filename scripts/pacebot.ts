@@ -1,0 +1,336 @@
+// Pace bot (Milestone 8). Run it with:
+//   node_modules/.bin/rolldown scripts/pacebot.ts --platform node --format esm -o pacebot.mjs
+//   node pacebot.mjs <max hours=200> <runs=1> <stop at Drake 1|0> <explore minutes=30> <train minutes=20> [life2]
+// See PACE-REPORT.md for what it found.
+//
+// Pace bot (Milestone 8): plays a first life from a new game to the first Cinder Drake win, headless,
+// and records when things happen. A simple, sensible player that checks in often:
+//   each cycle: equip the best gear -> craft one upgrade if it can -> keep food stocked ->
+//   one 20-minute training block if better gear is locked behind a skill or attribute -> explore 30 min.
+import { Game } from '../src/game/game';
+import { newGame, GEAR_SLOTS, type GameState } from '../src/game/state';
+import { levelForXp } from '../src/game/xp';
+import { attributeLevel } from '../src/game/attributes';
+import { heroStats, maxHp, spellUnlocked } from '../src/game/combat';
+import { explorationLevel, areaUnlocked } from '../src/game/explore';
+import { areaCharted } from '../src/game/finds';
+import { gatherBlockedReason } from '../src/game/actions';
+import { EXPLORE_AREAS } from '../src/game/data/exploration';
+import { GATHERING, type GatherNode } from '../src/game/data/gathering';
+import { CRAFTING, type Recipe } from '../src/game/data/crafting';
+import { ATTACK_SPELLS, SUPPORT_SPELLS } from '../src/game/data/spells';
+import { ITEMS } from '../src/game/data/items';
+import { itemView, gearStats } from '../src/game/itemInfo';
+import { parseItemKey } from '../src/game/quality';
+import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from '../src/game/data/attributes';
+import { SKILL_IDS, type GatheringSkillId, type CraftingSkillId, type SkillId } from '../src/game/data/skills';
+import { AREAS } from '../src/game/data/combat';
+import { performRebirth, rebirthError } from '../src/game/rebirth';
+import type { UpgradeId } from '../src/game/data/rebirth';
+import type { GearSlot } from '../src/game/data/items';
+
+const CHUNK = 30_000;
+const MAX_HOURS = Number(process.argv[2] ?? 200);
+const EXPLORE_MS = Number(process.argv[5] ?? 30) * 60_000;
+const TRAIN_MS = Number(process.argv[6] ?? 20) * 60_000;
+const STOP_AT_DRAKE = (process.argv[4] ?? '1') === '1';
+const FOOD_TARGET = 80;
+
+type Kind = 'explore' | 'gather' | 'craft' | 'rest';
+interface Step { kind: Kind; label: string; skill?: SkillId; start(): string | null; done(): boolean; end?(): void }
+
+const gatherSource: Record<string, { skill: GatheringSkillId; node: GatherNode }> = {};
+for (const skill of Object.keys(GATHERING) as GatheringSkillId[]) for (const node of GATHERING[skill].nodes) gatherSource[node.itemId] = { skill, node };
+
+const GEAR_RECIPES: { skill: CraftingSkillId; recipe: Recipe }[] = [
+  ...CRAFTING.smithing.recipes.map((recipe) => ({ skill: 'smithing' as const, recipe })),
+  ...CRAFTING.enchanting.recipes.map((recipe) => ({ skill: 'enchanting' as const, recipe })),
+];
+
+export interface RunResult {
+  hours: number;
+  finished: boolean;
+  events: { h: number; text: string }[];
+  timeBy: Record<string, number>;
+  falls: number;
+  coinsHeld: number;
+  coinsFound: number;
+  achievementCoins: number;
+  bossCoins: number;
+  levels: Record<string, number>;
+  attributes: Record<string, number>;
+  gear: Record<string, string | null>;
+}
+
+export function runLife(initial?: GameState): RunResult & { state: GameState } {
+  const start = initial ? initial.lastTick : 1_800_000_000_000;
+  const s: GameState = initial ?? newGame(start);
+  const game = new Game(s);
+  const startKills = { ...s.stats.kills };
+  const beat = (id: string) => (s.stats.kills[id] ?? 0) > (startKills[id] ?? 0);
+  let t = 0;
+  const events: { h: number; text: string }[] = [];
+  const timeBy: Record<string, number> = {};
+  const falls: { area: string; t: number }[] = [];
+  const seen = new Set<string>();
+  const ev = (key: string, text: string) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    events.push({ h: t / 3_600_000, text });
+  };
+
+  const lvl = (id: SkillId) => levelForXp(s.skills[id].xp);
+  const attr = (id: TrainedAttributeId) => attributeLevel(s.attributes[id].xp);
+  const inv = (id: string) => s.inventory[id] ?? 0;
+  const canGather = (itemId: string) => {
+    const src = gatherSource[itemId];
+    return !!src && gatherBlockedReason(s, src.skill, src.node) === null;
+  };
+  const meets = (key: string) => {
+    const req = itemView(key)?.def.gear?.requires;
+    return !req || attr(req.attribute) >= req.level;
+  };
+  const scoreIn = (slot: GearSlot, key: string | null): number => {
+    const prev = s.equipment[slot];
+    s.equipment[slot] = key;
+    const h = heroStats(s);
+    s.equipment[slot] = prev;
+    if (slot === 'weapon') return ((h.damage * 1000) / h.intervalMs) * (1 + (key ? (gearStats(key)?.spellBonus ?? 0) : 0));
+    return h.armor;
+  };
+
+  function equipBest(): void {
+    for (const slot of GEAR_SLOTS) {
+      let best = s.equipment[slot];
+      let bestScore = scoreIn(slot, best);
+      for (const key of Object.keys(s.inventory)) {
+        const gear = itemView(key)?.def.gear;
+        if (!gear || gear.slot !== slot || !meets(key)) continue;
+        const sc = scoreIn(slot, key);
+        if (sc > bestScore + 1e-9) { best = key; bestScore = sc; }
+      }
+      if (best && best !== s.equipment[slot]) game.equip(best);
+    }
+    const w = s.equipment.weapon ? parseItemKey(s.equipment.weapon).baseId : null;
+    if (w) ev(`weapon:${w}`, `Equips ${ITEMS[w]?.name}`);
+    const armorTiers = ['helmet', 'body', 'boots'].map((slot) => (s.equipment[slot as GearSlot] ? parseItemKey(s.equipment[slot as GearSlot]!).baseId.split('_')[0] : null));
+    if (armorTiers.every((m) => m && m === armorTiers[0])) ev(`armor:${armorTiers[0]}`, `Full ${armorTiers[0]} armor`);
+  }
+
+  function setSpellsAndFood(): void {
+    const atk = ATTACK_SPELLS.filter((sp) => spellUnlocked(s, sp)).pop();
+    const sup = SUPPORT_SPELLS.filter((sp) => spellUnlocked(s, sp)).pop();
+    if (atk && s.combatSettings.attackSpell !== atk.id) game.setSpell('attack', atk.id);
+    if (sup && s.combatSettings.supportSpell !== sup.id) game.setSpell('support', sup.id);
+    const foods = Object.keys(s.inventory).filter((k) => ITEMS[k]?.food && inv(k) > 0);
+    foods.sort((a, b) => (ITEMS[b].food!.heals - ITEMS[a].food!.heals));
+    game.setFood(foods[0] ?? null);
+    game.setEatBelow(0.5);
+  }
+
+  // ---- Steps ----
+  const gatherStep = (itemId: string, qty: number): Step => {
+    const src = gatherSource[itemId];
+    return {
+      kind: 'gather', skill: src.skill, label: `gather ${itemId} to ${qty}`,
+      start: () => game.startAction(src.skill, src.node.id),
+      done: () => inv(itemId) >= qty || !s.action,
+      end: () => game.stopAction(),
+    };
+  };
+  const craftStep = (skill: CraftingSkillId, recipe: Recipe, times: number): Step => {
+    const first = recipe.inputs[0];
+    let startCount = 0;
+    return {
+      kind: 'craft', skill, label: `${skill} ${recipe.id} x${times}`,
+      start: () => { startCount = inv(first.itemId); return game.startAction(skill, recipe.id); },
+      done: () => startCount - inv(first.itemId) >= first.qty * times || !s.action,
+      end: () => game.stopAction(),
+    };
+  };
+  const gatherFor = (recipe: Recipe, times: number): Step[] =>
+    recipe.inputs.filter((i) => inv(i.itemId) < i.qty * times).map((i) => gatherStep(i.itemId, i.qty * times));
+  const restStep = (): Step => ({ kind: 'rest', label: 'rest', start: () => null, done: () => s.hero.hp >= maxHp(s) - 0.01 });
+  const exploreStep = (areaId: string): Step => {
+    let until = 0;
+    return {
+      kind: 'explore', label: `explore ${areaId}`,
+      start: () => { until = t + EXPLORE_MS; return game.startExplore(areaId); },
+      done: () => {
+        if (!s.explore) { falls.push({ area: areaId, t }); return true; }
+        return t >= until;
+      },
+      end: () => { if (s.explore) game.stopExplore(); },
+    };
+  };
+
+  const recipeDoable = (skill: CraftingSkillId, r: Recipe) => lvl(skill) >= r.level && r.inputs.every((i) => inv(i.itemId) >= i.qty || canGather(i.itemId));
+  const matsReachable = (r: Recipe) => r.inputs.every((i) => inv(i.itemId) >= i.qty || canGather(i.itemId));
+  const better = (r: Recipe) => {
+    const slot = ITEMS[r.outputId].gear!.slot;
+    return scoreIn(slot, r.outputId) > scoreIn(slot, s.equipment[slot]) * 1.0001 + 1e-9;
+  };
+  // Score as if the attribute requirement were met (to see what's worth unlocking).
+  const betterIgnoringReq = better;
+
+  function plan(): Step[] {
+    equipBest();
+    setSpellsAndFood();
+    const steps: Step[] = [];
+
+    // 1. A gear upgrade we can make now.
+    const ups = GEAR_RECIPES.filter(({ skill, recipe }) => recipeDoable(skill, recipe) && meets(recipe.outputId) && better(recipe));
+    if (ups.length) {
+      ups.sort((a, b) => {
+        const sa = ITEMS[a.recipe.outputId].gear!.slot, sb = ITEMS[b.recipe.outputId].gear!.slot;
+        const ga = scoreIn(sa, a.recipe.outputId) / Math.max(0.01, scoreIn(sa, s.equipment[sa]));
+        const gb = scoreIn(sb, b.recipe.outputId) / Math.max(0.01, scoreIn(sb, s.equipment[sb]));
+        return gb - ga;
+      });
+      const { skill, recipe } = ups[0];
+      return [...gatherFor(recipe, 1), craftStep(skill, recipe, 1)];
+    }
+
+    // 2. Food.
+    const cookable = CRAFTING.cooking.recipes.filter((r) => lvl('cooking') >= r.level && (inv(r.inputs[0].itemId) > 0 || canGather(r.inputs[0].itemId)));
+    const bestFood = cookable.pop();
+    if (bestFood) {
+      const cooked = inv(bestFood.outputId);
+      if (cooked < FOOD_TARGET / 2) {
+        const raw = bestFood.inputs[0].itemId;
+        const want = Math.ceil((FOOD_TARGET - cooked) * 1.3);
+        if (inv(raw) < want && canGather(raw)) steps.push(gatherStep(raw, want));
+        steps.push(craftStep('cooking', bestFood, want));
+      }
+    }
+
+    // 3. Training: better gear locked behind a crafting level, or behind an attribute.
+    const lockedBySkill = GEAR_RECIPES.filter(({ skill, recipe }) => lvl(skill) < recipe.level && matsReachable(recipe) && betterIgnoringReq(recipe));
+    const lockedByAttr = GEAR_RECIPES.filter(({ skill, recipe }) => recipeDoable(skill, recipe) && !meets(recipe.outputId) && betterIgnoringReq(recipe));
+    if (lockedBySkill.length) {
+      const skill = lockedBySkill.sort((a, b) => a.recipe.level - b.recipe.level)[0].skill;
+      const options = CRAFTING[skill].recipes.filter((r) => recipeDoable(skill, r));
+      const r = options.sort((a, b) => b.xp / b.durationMs - a.xp / a.durationMs)[0];
+      if (r) {
+        const perCraftMs = r.durationMs + r.inputs.reduce((sum, i) => sum + i.qty * (gatherSource[i.itemId]?.node.durationMs ?? 0), 0);
+        const times = Math.max(1, Math.floor(TRAIN_MS / perCraftMs));
+        steps.push(...gatherFor(r, times), craftStep(skill, r, times));
+      }
+    } else if (lockedByAttr.length) {
+      const need = ITEMS[lockedByAttr[0].recipe.outputId].gear!.requires!.attribute;
+      steps.push(...trainAttribute(need));
+    }
+
+    // 4. Rest, then explore the highest area we're not falling in.
+    steps.push(restStep());
+    const open = EXPLORE_AREAS.filter((a) => areaUnlocked(s, a));
+    let pick = open[open.length - 1];
+    for (let i = open.length - 1; i >= 0; i--) {
+      const recent = falls.filter((f) => f.area === open[i].id && t - f.t < 2 * 3_600_000).length;
+      pick = open[i];
+      if (recent < 2) break;
+    }
+    steps.push(exploreStep(pick.id));
+    return steps;
+  }
+
+  function trainAttribute(a: TrainedAttributeId): Step[] {
+    // STR: mining the best ore; DEX: fishing; CON: fishing then cooking; INT: enchanting; WIS: fishing.
+    const bestNode = (skill: GatheringSkillId) => [...GATHERING[skill].nodes].reverse().find((n) => gatherBlockedReason(s, skill, n) === null);
+    if (a === 'str') { const n = bestNode('mining'); return n ? [gatherStep(n.itemId, inv(n.itemId) + Math.floor(TRAIN_MS / n.durationMs))] : []; }
+    if (a === 'dex' || a === 'wis') { const n = bestNode('fishing'); return n ? [gatherStep(n.itemId, inv(n.itemId) + Math.floor(TRAIN_MS / n.durationMs))] : []; }
+    if (a === 'con') {
+      const r = CRAFTING.cooking.recipes.filter((x) => lvl('cooking') >= x.level && canGather(x.inputs[0].itemId)).pop();
+      if (!r) return [];
+      const times = Math.floor(TRAIN_MS / (r.durationMs + gatherSource[r.inputs[0].itemId].node.durationMs));
+      return [gatherStep(r.inputs[0].itemId, inv(r.inputs[0].itemId) + times), craftStep('cooking', r, inv(r.inputs[0].itemId) + times)];
+    }
+    const r = CRAFTING.enchanting.recipes.filter((x) => recipeDoable('enchanting', x)).sort((x, y) => y.level - x.level)[0];
+    if (!r) return [];
+    const times = Math.max(1, Math.floor(TRAIN_MS / (r.durationMs + r.inputs[0].qty * gatherSource[r.inputs[0].itemId].node.durationMs)));
+    return [...gatherFor(r, times), craftStep('enchanting', r, times)];
+  }
+
+  function record(): void {
+    const ex = explorationLevel(s);
+    for (const L of [10, 20, 30, 40, 50, 60]) if (ex >= L) ev(`exp${L}`, `Exploration ${L}`);
+    for (const a of EXPLORE_AREAS) {
+      if (areaCharted(s, a)) ev(`chart:${a.id}`, `${a.name} charted`);
+    }
+    for (const area of AREAS) if (beat(area.bossId)) ev(`boss:${area.bossId}`, `Beats the ${area.bossId.replace(/_/g, ' ')} (coins found so far ${s.stats.luckyCoinsFound}, from drops/actions ${s.stats.luckyCoinsFound - s.achievements.length - s.stats.bossCoinsClaimed.length})`);
+    for (const id of SKILL_IDS) for (const L of [20, 40, 60, 80, 100]) if (lvl(id) >= L) ev(`${id}${L}`, `${id} ${L}`);
+    for (const id of TRAINED_ATTRIBUTE_IDS) for (const L of [20, 40, 60, 80, 100]) if (attr(id) >= L) ev(`${id}${L}`, `${id.toUpperCase()} ${L}`);
+  }
+
+  // ---- Main loop ----
+  let queue: Step[] = [];
+  let cur: Step | null = null;
+  let stuck = 0;
+  while (t < MAX_HOURS * 3_600_000 && !(STOP_AT_DRAKE && beat('cinder_drake'))) {
+    if (!cur) {
+      if (!queue.length) queue = plan();
+      cur = queue.shift() ?? null;
+      if (cur) {
+        const err = cur.start();
+        if (err) { cur = null; if (++stuck > 50) { stuck = 0; queue = []; game.tick(start + t + CHUNK); t += CHUNK; timeBy.idle = (timeBy.idle ?? 0) + CHUNK; } continue; }
+        stuck = 0;
+      } else continue;
+    }
+    game.tick(start + t + CHUNK);
+    t += CHUNK;
+    const k = cur.kind === 'gather' || cur.kind === 'craft' ? `${cur.kind}:${cur.skill}` : cur.kind;
+    timeBy[k] = (timeBy[k] ?? 0) + CHUNK;
+    record();
+    if (cur.done()) { cur.end?.(); cur = null; }
+  }
+  record();
+
+  const levels: Record<string, number> = {};
+  for (const id of SKILL_IDS) levels[id] = lvl(id);
+  const attributes: Record<string, number> = {};
+  for (const id of TRAINED_ATTRIBUTE_IDS) attributes[id] = attr(id);
+  const achievementCoins = s.achievements.length; // every achievement reached in life 1 pays 1
+  const fallsBy: Record<string, number> = {};
+  for (const f of falls) fallsBy[f.area] = (fallsBy[f.area] ?? 0) + 1;
+  events.push({ h: t / 3_600_000, text: 'falls by area ' + JSON.stringify(fallsBy) });
+  return {
+    state: s,
+    hours: t / 3_600_000,
+    finished: beat('cinder_drake'),
+    events,
+    timeBy,
+    falls: falls.length,
+    coinsHeld: inv('lucky_coin'),
+    coinsFound: s.stats.luckyCoinsFound,
+    achievementCoins,
+    bossCoins: s.stats.bossCoinsClaimed.length,
+    levels,
+    attributes,
+    gear: { ...s.equipment },
+  };
+}
+
+const runs = Number(process.argv[3] ?? 1);
+const LIFE2 = process.argv[7] === 'life2';
+const BUY_ORDER: UpgradeId[] = ['quick_study', 'born_strong', 'old_trails', 'quick_hands', 'quick_study', 'wanderlust', 'born_strong', 'old_trails', 'quick_hands', 'long_rest'];
+const results: RunResult[] = [];
+for (let i = 0; i < runs; i++) {
+  let r = runLife();
+  if (LIFE2) {
+    const buys: Partial<Record<UpgradeId, number>> = {};
+    for (const id of BUY_ORDER) {
+      const next = { ...buys, [id]: (buys[id] ?? 0) + 1 };
+      if (rebirthError(r.state, { buys: next, heirloom: null }) === null) Object.assign(buys, next);
+    }
+    console.log('life 1 Drake at', r.hours.toFixed(1), 'h; buys', JSON.stringify(buys));
+    const next = performRebirth(r.state, { buys, heirloom: null }, r.state.lastTick);
+    r = runLife(next);
+  }
+  results.push(r);
+  console.log(`\n=== Run ${i + 1}: ${r.finished ? 'Drake beaten' : 'NOT finished'} at ${r.hours.toFixed(1)} h · falls ${r.falls} · coins held ${r.coinsHeld} (found ${r.coinsFound}, achievements ${r.achievementCoins}, bosses ${r.bossCoins})`);
+  for (const e of r.events) console.log(`${e.h.toFixed(2).padStart(6)} h  ${e.text}`);
+  const total = Object.values(r.timeBy).reduce((a, b) => a + b, 0);
+  console.log('time split:', Object.entries(r.timeBy).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${((100 * v) / total).toFixed(0)}%`).join(', '));
+  console.log('levels:', JSON.stringify(r.levels), 'attrs:', JSON.stringify(r.attributes));
+  console.log('gear:', JSON.stringify(r.gear));
+}

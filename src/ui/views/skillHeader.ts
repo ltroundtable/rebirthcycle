@@ -11,6 +11,7 @@ export function skillHeader(game: Game, skill: SkillId) {
   const levelText = h('span', { class: 'skill-level' });
   const xpText = h('span', { class: 'skill-xp' });
   const xpBar = bar('xp');
+  xpBar.el.dataset.levelSkill = skill; // glows on a level-up (v0.12.0)
 
   const el = h(
     'header',
