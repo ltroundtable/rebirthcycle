@@ -3,6 +3,7 @@ import { sprite } from '../../art/sprites';
 import { heroStats, maxHp } from '../../game/combat';
 import { ENEMIES, heroHitChance } from '../../game/data/combat';
 import {
+  enemyAppearLevel,
   enemyFindKey,
   EXPLORE_AREAS,
   exploreArea,
@@ -20,6 +21,7 @@ import {
   bossWaitingOn,
   explorationLevel,
   aOrAn,
+  enemyAppears,
   SPOT_WORDS,
   walkMs,
 } from '../../game/explore';
@@ -294,12 +296,17 @@ export function exploreView(ctx: AppContext): View {
           const s = game.state;
           const n = foundCount(s, key);
           const unlocked = isFound(s, key);
+          // Each enemy turns up from its own Exploration level (v0.12.1).
+          const appears = enemyAppears(s, area, id);
           setText(r.count, unlocked ? 'Unlocked' : `${n} / ${areaFindsNeeded(s, area)}`);
           r.row.classList.toggle('unlocked', unlocked);
+          r.row.classList.toggle('not-yet', !appears);
           r.progress.set(n / areaFindsNeeded(s, area));
           setText(
             r.subEl,
-            `Level ${enemy.level}${enemy.attackType === 'magic' ? ' · magic attacks' : ''} · defeated ${fmt(s.stats.kills[id] ?? 0)}${unlocked ? ' · on the Fight page' : ''}`,
+            appears
+              ? `Level ${enemy.level}${enemy.attackType === 'magic' ? ' · magic attacks' : ''} · defeated ${fmt(s.stats.kills[id] ?? 0)}${unlocked ? ' · on the Fight page' : ''}`
+              : `Level ${enemy.level} · turns up from Exploration ${enemyAppearLevel(area, id)}`,
           );
         },
       });

@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–7 are live; Milestone 8 (Polish) is under way (v0.12.0).
+**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–7 are live; Milestone 8 (Polish) is under way (v0.12.1).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -245,6 +245,7 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 - **One thing at a time:** fighting replaces any skill action, and starting a skill ends the fight.
 - **Food slot:** choose a cooked food, and the hero eats it automatically below a HP level you set (10–90%; default 40% for new games since v0.8.0). Eating is **instant** and doesn't use the action bar.
 - **One action bar** (v0.8.1): the hero does one thing at a time: a weapon attack or a spell cast (see §7). The enemy attacks on its own timer.
+- **Starting weapon (v0.12.1):** every new life starts with a **Copper Dagger** in hand. Saves made before that keep whatever they had.
 - **Losing:** at 0 HP the hero **retreats to camp and loses nothing**, and rests there until you choose another action.
 - **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, food and support spells heal (see §7).
 - **Offline:** fights run offline too. The summary shows kills, food eaten and drops.
@@ -253,12 +254,14 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 ### Combat training (decided 2026-12-12, v0.7.1)
 Attributes train from fight events, not from time spent:
 
-| Event | Trains | XP (first guess) |
+| Event | Trains | XP (v0.12.1: 60% of the first guess) |
 |---|---|---|
-| Dealing damage | The weapon's attribute; split evenly for two-attribute weapons (mace: STR + CON, rapier: STR + DEX) | 0.5 per point of damage |
-| Taking damage | CON | 0.25 per point, counted **before armor** so armor doesn't slow it |
-| Dodging an attack | DEX | 0.5 per point of the dodged attack's damage |
-| Critical hit | DEX, on top of the weapon XP | 0.5 per point of the crit's damage |
+| Dealing damage | The weapon's attribute; split evenly for two-attribute weapons (mace: STR + CON, rapier: STR + DEX) | 0.3 per point of damage |
+| Taking damage | CON | 0.15 per point, counted **before armor** so armor doesn't slow it |
+| Dodging an attack | DEX | 0.3 per point of the dodged attack's damage |
+| Critical hit | DEX, on top of the weapon XP | 0.3 per point of the crit's damage |
+
+- **Why 60% (Milestone 8 tuning, decided 2026-12-13):** at the first-guess rates, fighting raised attributes so fast that they outran the gear tiers (about 75 at the Cinder Drake, where Cobalt gear expects 40–50), and level 100 came in 22–29 hours. Now Intelligence and Dexterity reach 100 after about 38 hours of one life, and Constitution after about 58.
 
 - **Overkill doesn't count:** only damage the enemy had left counts, so every kill is worth the same XP.
 - **Pace:** about the old time-based pace on Greenmeadow Road, and 2–4× faster in Mirewood and Cinder Caves, since you hit (and get hit) harder there. Combat becomes the quicker way to train STR, CON and DEX later on.
@@ -305,6 +308,8 @@ Cooking mastery adds up to +20% on top.
 | Greenmeadow Road | Copper | Field Rat (2), Wild Boar (6), Road Bandit (10) | Bandit Captain (15) |
 | Mirewood Marsh | Iron | Bog Toad (22), Marsh Lurker (28), Fen Witch (34) | The Mire King (40) |
 | Cinder Caves | Cobalt | Cave Bat (42), Rock Golem (50), Ember Imp (56) | Cinder Drake (65) |
+
+- **Tougher Mirewood and Cinder (v0.12.1, Milestone 8 tuning):** their regular enemies hit 30% harder (Bog Toad 16, Marsh Lurker 23, Fen Witch 31, Cave Bat 34, Rock Golem 52, Ember Imp 59). The Mire King hits for **56** with **1,170 HP**, and the Cinder Drake hits for **96** with **3,120 HP**. Food is eaten instantly, so any gear can win given enough food; the point is the cost. With the gear and food for the area, the Drake takes about 20–40 Pike. One tier lower, it takes about twice that (Iron and Pike) or 3–5 times (Iron and Trout), and the Mire King takes 70–120 Shiners in Copper gear against 20–30 Trout in Iron.
 
 - **Magic resistance** (v0.8.0): every enemy has armor and magic resistance, so some are better fought with spells and some with weapons. Rock Golem: 40 armor, 5 magic resist. Fen Witch: 8 armor, 25 magic resist. Ember Imp: 15 armor, 35 magic resist.
 - **Attack types** (v0.8.1): each enemy's attack is **physical** (reduced by your armor) or **magic** (reduced by your magic resist). Both can be dodged. The **Fen Witch** and **Ember Imp** attack with magic (v0.9.0); the rest are physical.
@@ -369,8 +374,8 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **+0.1% damage or healing per level** (+10% at 100). Never resets.
 
 ### Training
-- **Attack spell damage** trains INT (0.5 XP per point; overkill doesn't count). Spell crits train DEX like weapon crits.
-- **Healing from spells** trains WIS (0.5 XP per HP actually restored; healing past full HP doesn't count).
+- **Attack spell damage** trains INT (0.3 XP per point since v0.12.1; overkill doesn't count). Spell crits train DEX like weapon crits.
+- **Healing from spells** trains WIS (0.3 XP per HP actually restored since v0.12.1; healing past full HP doesn't count).
 - **Ward** (a damage shield) comes later.
 
 ---
@@ -388,9 +393,10 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Camp** (v0.11.0): when the hero isn't exploring, the strip shows them sitting by a campfire next to a tent, with their HP and how long until it's full (or what they're busy with).
 
 ### Exploration skill and area mastery (decided 2026-12-12)
-- **Exploration** is a skill (level 1–100, resets on rebirth). Every encounter pays a **fixed amount** of Exploration XP (decided 2026-12-13, v0.10.1; it was per second before): **6** in Greenmeadow Road, **25** in Mirewood Marsh and **80** in Cinder Caves. With gear that fits each area (about 250 / 130 / 75 encounters an hour), the Bandit Captain appears after about **1.2 hours** of exploring, Mirewood Marsh opens at **3.6 h**, The Mire King at **5.6 h**, Cinder Caves at **9.5 h** and the Cinder Drake at **13.4 h**.
+- **Exploration** is a skill (level 1–100, resets on rebirth). Every encounter pays a **fixed amount** of Exploration XP (decided 2026-12-13, v0.10.1; it was per second before): **6** in Greenmeadow Road, **25** in Mirewood Marsh and **80** in Cinder Caves. With gear that fits each area (about 250 / 130 / 75 encounters an hour), the Bandit Captain appears after about **1.2 hours** of exploring, Mirewood Marsh opens at **3.6 h**, The Mire King at **5.6 h**, Cinder Caves at **9.5 h** and the Cinder Drake at **13.4 h** of exploring alone. A whole first life, with gathering, crafting and cooking, takes about 17–19 h (v0.12.1, PACE-REPORT.md).
 - **Walking trains nothing else:** skill and attribute XP come from the encounters.
 - **New areas:** Mirewood Marsh opens at **Exploration 20** and Cinder Caves at **40**. Levels 60 and 80 are kept for the later Moonsilver and Emberite areas.
+- **Enemies turn up gradually (v0.12.1, decided 2026-12-13):** each area's three regular enemies start appearing at different Exploration levels instead of all at once: **Greenmeadow Road 1 / 4 / 7** (Field Rat, Wild Boar, Road Bandit), **Mirewood Marsh 20 / 23 / 26** and **Cinder Caves 40 / 43 / 46**. The Explore page shows when the others turn up, the Fight page says so on their cards, and a pop-up says when a new one starts to appear. Before this, a brand-new hero met Road Bandits in the first minutes and fell 6–11 times in the first hour; now it's 0–2.
 - **Bosses** need two things (decided 2026-12-13, v0.10.1): the area must be **charted** (every spot and regular enemy there unlocked for idle play) **and** Exploration must reach the boss level: Bandit Captain at **10**, The Mire King at **30** and Cinder Drake at **50**. Then about **1 in 10** enemy encounters is the boss. Charting means you never meet a boss in an area you haven't unlocked, even if you levelled Exploration elsewhere. Rebirth resets finds, so each life charts again. The Explore page shows what a boss is still waiting on, and a pop-up says when it starts to roam.
 - **Area mastery** (0–100 per area, never resets): a fixed **15 / 30 / 50** mastery XP per encounter (Greenmeadow Road / Mirewood Marsh / Cinder Caves), on the usual curve. Each level makes walking **0.25% faster** (25% at 100), which also means more encounters an hour.
 
@@ -449,7 +455,8 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 *(Built in v0.10.0, Milestone 7. Prices and numbers are first guesses.)*
 
 - **Unlocks** the first time you beat the **Cinder Drake** in Cinder Caves (decided 2026-12-12). After that, it's always available and always **your choice**. There's no timer and no aging.
-- **Time to first rebirth** is however long it takes to beat the first boss. We'll tune this through playtesting.
+- **Time to first rebirth** is however long it takes to beat the Cinder Drake: about **17–19 hours** of active play after the Milestone 8 tuning (see PACE-REPORT.md).
+- **Rebirth payoff is meant to be modest (decided 2026-12-13):** each life is only a little faster than the last, and coins come slowly after the first life. Later areas and tiers will be hard enough that a hero needs to be reborn a few times to clear them, so the shop shouldn't race ahead of them.
 - **Where:** the Hero page's **Rebirth** tab (it appears once rebirth unlocks). It shows your life number, coins held and Luck, the upgrades you own, and what you lose and keep.
 - **The rebirth screen:** **Begin rebirth…** opens the shop. Buy and undo freely: your Luck after spending updates as you go. **Not yet** closes it and refunds everything. **Be reborn** asks you to confirm ("This can't be undone"), then Life 2 (3, 4…) begins.
 
@@ -561,7 +568,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 8. **Polish:** balance and visual polish (sound left out for now)
    - ✅ Part 1, pace report: a headless bot plays a first life to the Cinder Drake and records when things happen (`scripts/pacebot.ts`). Results and the open balance questions are in **PACE-REPORT.md**.
    - ✅ Part 2, visual polish (v0.12.0): fight effects, the hero sprite in fights, level-up glow, folding page intros, the saved trip log, attribute icons and a phone-width check of every page.
-   - Part 3, tuning: changes the numbers to targets you pick from the pace report, then reruns it.
+   - ✅ Part 3, tuning (v0.12.1): fight attribute XP cut to 60%, a starting Copper Dagger, tougher Mirewood and Cinder enemies, and enemies that turn up gradually by Exploration level. Rebirth payoff deliberately left as it is. Before and after are in **PACE-REPORT.md**.
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses.
 
@@ -573,7 +580,7 @@ These don't block early milestones and will be proposed when we reach them:
 
 - ~~Gear requirements~~: decided (see §6).
 - **Tools:** better axes and pickaxes for gathering, added in a later milestone.
-- **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8); tuned in Milestone 8 Part 3 once targets are picked.
+- **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8) and tuned in Milestone 8 Part 3 (v0.12.1).
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Gem enchantments:** what gems can add to gear (Enchanting, later).
 - **World name and story.**

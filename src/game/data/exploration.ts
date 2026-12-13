@@ -30,6 +30,11 @@ export interface ExploreAreaDef {
   findsNeeded: number;
   spots: ExploreSpot[];
   enemyIds: string[];
+  /**
+   * Exploration level at which each regular enemy starts to turn up, in the same order as enemyIds
+   * (v0.12.1: they appear gradually through the area's levels instead of all at once).
+   */
+  enemyLevels: number[];
   bossId: string;
   /** How hard traps here are to dodge (like an enemy of this level). */
   trapLevel: number;
@@ -46,7 +51,7 @@ const FINDS_PER_TIER = 5;
 function area(
   id: string,
   tier: number,
-  numbers: { unlockLevel: number; bossLevel: number; xpPerEncounter: number; masteryPerEncounter: number; trapLevel: number },
+  numbers: { unlockLevel: number; bossLevel: number; xpPerEncounter: number; masteryPerEncounter: number; trapLevel: number; enemyLevels: number[] },
   scenery: SpriteId[],
   art: SpriteId,
 ): ExploreAreaDef {
@@ -72,10 +77,16 @@ function area(
 }
 
 export const EXPLORE_AREAS: ExploreAreaDef[] = [
-  area('greenmeadow', 1, { unlockLevel: 1, bossLevel: 10, xpPerEncounter: 6, masteryPerEncounter: 15, trapLevel: 6 }, ['tree_pine', 'tree_oak', 'tree_pine'], 'tree_pine'),
-  area('mirewood', 2, { unlockLevel: 20, bossLevel: 30, xpPerEncounter: 25, masteryPerEncounter: 30, trapLevel: 28 }, ['scenery_reeds', 'tree_birch', 'scenery_reeds'], 'scenery_reeds'),
-  area('cinder', 3, { unlockLevel: 40, bossLevel: 50, xpPerEncounter: 80, masteryPerEncounter: 50, trapLevel: 49 }, ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], 'scenery_stalagmite'),
+  area('greenmeadow', 1, { unlockLevel: 1, bossLevel: 10, xpPerEncounter: 6, masteryPerEncounter: 15, trapLevel: 6, enemyLevels: [1, 4, 7] }, ['tree_pine', 'tree_oak', 'tree_pine'], 'tree_pine'),
+  area('mirewood', 2, { unlockLevel: 20, bossLevel: 30, xpPerEncounter: 25, masteryPerEncounter: 30, trapLevel: 28, enemyLevels: [20, 23, 26] }, ['scenery_reeds', 'tree_birch', 'scenery_reeds'], 'scenery_reeds'),
+  area('cinder', 3, { unlockLevel: 40, bossLevel: 50, xpPerEncounter: 80, masteryPerEncounter: 50, trapLevel: 49, enemyLevels: [40, 43, 46] }, ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], 'scenery_stalagmite'),
 ];
+
+/** The Exploration level at which a regular enemy starts to turn up in its area (1 if it isn't one of the area's). */
+export function enemyAppearLevel(area: ExploreAreaDef, enemyId: string): number {
+  const i = area.enemyIds.indexOf(enemyId);
+  return i >= 0 ? (area.enemyLevels[i] ?? area.unlockLevel) : 1;
+}
 
 export function exploreArea(id: string): ExploreAreaDef | undefined {
   return EXPLORE_AREAS.find((a) => a.id === id);

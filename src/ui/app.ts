@@ -6,7 +6,7 @@ import { autoExploreWaiting } from '../game/camp';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
 import { maxHp } from '../game/combat';
-import { areaForFind, EXPLORE_AREAS, exploreArea, gatherFindKey } from '../game/data/exploration';
+import { areaForFind, enemyAppearLevel, EXPLORE_AREAS, exploreArea, gatherFindKey } from '../game/data/exploration';
 import { bossAppears } from '../game/explore';
 import { areaCharted, isFound } from '../game/finds';
 import type { GameState } from '../game/state';
@@ -93,9 +93,12 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
       return { level: r.level, name, text: `Unlocked: ${name}` };
     });
   }
-  // Exploration: new areas, and each area's boss (it also needs the area charted).
+  // Exploration: new areas, the enemies that start turning up, and each area's boss (it also needs the area charted).
   return EXPLORE_AREAS.flatMap((a) => [
     ...(a.unlockLevel > 1 ? [{ level: a.unlockLevel, name: a.name, text: `Unlocked: exploring ${a.name}` }] : []),
+    ...a.enemyIds
+      .filter((id) => enemyAppearLevel(a, id) > a.unlockLevel)
+      .map((id) => ({ level: enemyAppearLevel(a, id), name: `enemy:${id}`, text: `${ENEMIES[id]?.name ?? 'A new enemy'} now turns up in ${a.name}` })),
     {
       level: a.bossLevel,
       name: `boss:${a.id}`,

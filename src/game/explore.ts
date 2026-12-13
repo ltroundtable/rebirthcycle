@@ -25,6 +25,7 @@ import {
   WALK_MS,
   type EncounterKind,
   type ExploreAreaDef,
+  enemyAppearLevel,
 } from './data/exploration';
 import { findNode, GATHERING } from './data/gathering';
 import { ITEMS } from './data/items';
@@ -75,6 +76,11 @@ export function bossWaitingOn(state: GameState, area: ExploreAreaDef): string | 
   if (!charted) return `once ${chartText}`;
   if (!levelMet) return `once you reach Exploration ${area.bossLevel}`;
   return null;
+}
+
+/** Whether a regular enemy turns up yet: each appears from its own Exploration level (v0.12.1). */
+export function enemyAppears(state: GameState, area: ExploreAreaDef, enemyId: string): boolean {
+  return explorationLevel(state) >= enemyAppearLevel(area, enemyId);
 }
 
 export function areaMasteryKey(areaId: string): string {
@@ -138,7 +144,8 @@ function startWalk(state: GameState, ex: ExploreState, area: ExploreAreaDef): vo
 
 function meetEnemy(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
   const boss = bossAppears(state, area) && Math.random() < BOSS_SHARE;
-  const id = boss ? area.bossId : pick(area.enemyIds);
+  const here = area.enemyIds.filter((e) => enemyAppears(state, area, e));
+  const id = boss ? area.bossId : pick(here.length ? here : area.enemyIds.slice(0, 1));
   const enemy = ENEMIES[id];
   if (!enemy) {
     startWalk(state, ex, area);

@@ -26,6 +26,9 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  */
 export const SAVE_VERSION = 13;
 
+/** The weapon every new life starts with (v0.12.1). */
+export const STARTING_WEAPON = 'copper_dagger';
+
 /** Lines kept in the Explore page's trip log. */
 export const TRIP_LOG_LINES = 30;
 
@@ -175,7 +178,8 @@ export function newGame(now: number): GameState {
     attributeMastery: Object.fromEntries(TRAINED_ATTRIBUTE_IDS.map((id) => [id, 0])) as Record<TrainedAttributeId, number>,
     mastery: {},
     inventory: {},
-    equipment: { weapon: null, helmet: null, body: null, boots: null },
+    // Every life starts with a Copper Dagger in hand (v0.12.1), so the first fights aren't bare-handed.
+    equipment: { weapon: STARTING_WEAPON, helmet: null, body: null, boots: null },
     action: null,
     combat: null,
     explore: null,
@@ -187,7 +191,7 @@ export function newGame(now: number): GameState {
     stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0 },
     rebirth: { life: 1, upgrades: {}, grave: null },
     achievements: [],
-    itemsSeen: [],
+    itemsSeen: [STARTING_WEAPON],
     autoExplore: { on: true, returnTo: null },
     tripLog: [],
   };

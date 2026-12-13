@@ -257,11 +257,12 @@ function sanitize(raw: unknown, now: number): GameState {
     if (qty > 0 && itemView(key)) state.inventory[key] = qty;
   }
 
-  // Added in save v6. An equipped item must exist and fit its slot.
+  // Added in save v6. An equipped item must exist and fit its slot. A loaded save keeps exactly what it
+  // wore: an empty slot stays empty (a new game's starting dagger is only for new lives).
   const equipment = isObject(raw.equipment) ? raw.equipment : {};
   for (const slot of GEAR_SLOTS) {
     const key = equipment[slot];
-    if (typeof key === 'string' && itemView(key)?.def.gear?.slot === slot) state.equipment[slot] = key;
+    state.equipment[slot] = typeof key === 'string' && itemView(key)?.def.gear?.slot === slot ? key : null;
   }
 
   // ---- Exploring (added in save v10): finds and the shrine's bonus ----

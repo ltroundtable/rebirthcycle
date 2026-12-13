@@ -2877,3 +2877,8 @@ textarea.code[hidden] {
     animation: none;
   }
 }
+
+/* v0.12.1: an enemy that doesn't turn up yet (it appears at a higher Exploration level). */
+.find-row.not-yet {
+  opacity: 0.55;
+}

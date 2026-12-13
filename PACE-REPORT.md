@@ -1,4 +1,69 @@
-# Rebirth Cycle: Pace Report (v0.11.1)
+# Rebirth Cycle: Pace Report
+
+## Part 3 results: tuning (v0.12.1)
+
+*2026-12-13. The targets were picked from Part 1 (below).*
+
+**What changed:**
+- Fighting gives **60%** of the attribute XP it gave before.
+- Every new life starts with a **Copper Dagger**.
+- **Mirewood and Cinder enemies hit 30% harder.**
+- **The Mire King:** 56 damage and 1,170 HP.
+- **The Cinder Drake:** 96 damage and 3,120 HP.
+- **Enemies turn up gradually:** Greenmeadow at Exploration 1 / 4 / 7, Mirewood at 20 / 23 / 26 and Cinder Caves at 40 / 43 / 46.
+- **Left as it was, on purpose:** the rebirth payoff. Later areas are meant to need a few rebirths.
+- **The bot now trains** Mining, Fishing and Cooking when better gear or food needs them.
+
+### Before and after
+"Before" is v0.12.0 with the same improved bot.
+
+| Target | Before | After | Result |
+|---|---|---|---|
+| 1. First life about 12–16 h (17–19 accepted) | 13.7–15.2 h | **16.6–19.2 h**, typically about 18.4 (casual: 16.9 and 22.4) | Accepted at about 18 h |
+| 2. Rebirth payoff | Life 2 about 10% faster | **Life 2 about 5–10% faster** (15.3–17.8 h) | Unchanged on purpose |
+| 3. Skill 100 | About 28 h per gathering skill | Same | Unchanged on purpose |
+| 4. Attribute 100 in about 35–50 h of one life | INT 22 h, DEX 29 h | **DEX 38 h, INT 39 h, CON 58 h.** WIS is 97 at 60 h; STR is 63 at 60 h. | Met for DEX and INT; CON and WIS a little longer |
+| 5. Each area needs its gear tier | The Drake fell in Iron using about 40 Trout | **The Drake takes about twice the food one tier down:** Iron + Pike 58–84 fish, Iron + Trout 119–188, Cobalt + Pike 21–38. A bot limited to Iron still won at 16–18 h by bringing Pike. | Food-cost gate (accepted) |
+| 6. At most 1–2 falls in the first hour | 6–11, all to the Road Bandit | **0–2.** Greenmeadow falls are 1–2 for the whole life. | Met |
+| 7. Better food needed | Cooked Shiner was enough all the way | **A Shiner-only life takes 23–26 h** instead of about 18 | Met |
+
+### The first life now (6 active runs)
+
+| Milestone | Typical time |
+|---|---|
+| Bandit Captain beaten | 1.8–2.2 h |
+| Exploration 20 (Mirewood opens) | 3.6–4.1 h |
+| Exploration 30 | 6.7–7.4 h |
+| The Mire King beaten | 7.6–9.4 h |
+| Exploration 40 (Cinder Caves opens) | 10.8–12.5 h |
+| Exploration 50 | 14.9–16.8 h |
+| **Cinder Drake beaten** | **16.6–19.2 h** |
+
+- **Where the time goes:**
+
+  | Activity | Share of time |
+  |---|---|
+  | Exploring | 63–66% |
+  | Cooking | 9–11% |
+  | Fishing | 6–7% |
+  | Woodcutting | 3–7% |
+  | Smithing | 3–5% |
+  | Mining | 2–5% |
+  | Enchanting | 2–5% |
+
+  Before, it was 71–75% exploring and about 3% cooking.
+- **At the Drake:**
+
+  | | Range across runs |
+  |---|---|
+  | STR / DEX / CON / INT / WIS | 52–58 / 64–72 / 69–73 / 56–72 / 62–67 |
+  | Food | Trout or Pike |
+  | Gear | Iron armor, with an Iron Mace or a Birch staff or wand |
+- **Lucky Coins in the first life:** 16–21, about the same as before.
+
+---
+
+# Part 1: Pace report (v0.11.1)
 
 *Milestone 8, Part 1. 2026-12-13. Nothing in the game was changed for this.*
 

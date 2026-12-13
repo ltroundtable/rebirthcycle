@@ -70,46 +70,46 @@ const ENEMY_LIST: EnemyDef[] = [
     drops: [drop('captains_badge', 1), drop('copper_ore', 1, 5, 10), drop('gem', 0.1)],
   },
 
-  // Mirewood Marsh (Iron gear)
+  // Mirewood Marsh (Iron gear). v0.12.1: enemies hit 30% harder and the Mire King much harder, so Iron gear and Trout matter.
   {
-    id: 'bog_toad', name: 'Bog Toad', areaId: 'mirewood', level: 22, masteryPerKill: 25, maxHp: 150, damage: 12, attackMs: 2500, armor: 6, magicResist: 8, attackType: 'physical',
+    id: 'bog_toad', name: 'Bog Toad', areaId: 'mirewood', level: 22, masteryPerKill: 25, maxHp: 150, damage: 16, attackMs: 2500, armor: 6, magicResist: 8, attackType: 'physical',
     sprite: 'enemy_bog_toad', boss: false, description: 'Big enough to swallow a goose. Has tried.',
     drops: [drop('raw_trout', 0.4, 1, 3), drop('birch_log', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'marsh_lurker', name: 'Marsh Lurker', areaId: 'mirewood', level: 28, masteryPerKill: 45, maxHp: 240, damage: 18, attackMs: 2800, armor: 12, magicResist: 4, attackType: 'physical',
+    id: 'marsh_lurker', name: 'Marsh Lurker', areaId: 'mirewood', level: 28, masteryPerKill: 45, maxHp: 240, damage: 23, attackMs: 2800, armor: 12, magicResist: 4, attackType: 'physical',
     sprite: 'enemy_marsh_lurker', boss: false, description: 'You only ever see the eyes.',
     drops: [drop('raw_trout', 0.4, 2, 4), drop('iron_ore', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'fen_witch', name: 'Fen Witch', areaId: 'mirewood', level: 34, masteryPerKill: 65, maxHp: 320, damage: 24, attackMs: 2200, armor: 8, magicResist: 25, attackType: 'magic',
+    id: 'fen_witch', name: 'Fen Witch', areaId: 'mirewood', level: 34, masteryPerKill: 65, maxHp: 320, damage: 31, attackMs: 2200, armor: 8, magicResist: 25, attackType: 'magic',
     sprite: 'enemy_fen_witch', boss: false, description: 'Brews things in the mist that should stay in the mist.',
     drops: [drop('iron_ore', 0.5, 2, 4), drop('birch_log', 0.4, 2, 4), drop('gem', 0.04)],
   },
   {
-    id: 'mire_king', name: 'The Mire King', areaId: 'mirewood', level: 40, masteryPerKill: 250, maxHp: 900, damage: 28, attackMs: 2600, armor: 20, magicResist: 18, attackType: 'physical',
+    id: 'mire_king', name: 'The Mire King', areaId: 'mirewood', level: 40, masteryPerKill: 250, maxHp: 1170, damage: 56, attackMs: 2600, armor: 20, magicResist: 18, attackType: 'physical',
     sprite: 'enemy_mire_king', boss: true, description: 'Ancient, enormous, and wearing a crown it definitely stole.',
     drops: [drop('mire_crown', 1), drop('iron_ore', 1, 8, 15), drop('gem', 0.15)],
   },
 
-  // Cinder Caves (Cobalt gear)
+  // Cinder Caves (Cobalt gear). v0.12.1: enemies hit 30% harder and the Drake much harder, so Cobalt gear and Pike matter.
   {
-    id: 'cave_bat', name: 'Cave Bat', areaId: 'cinder', level: 42, masteryPerKill: 40, maxHp: 350, damage: 26, attackMs: 1600, armor: 6, magicResist: 6, attackType: 'physical',
+    id: 'cave_bat', name: 'Cave Bat', areaId: 'cinder', level: 42, masteryPerKill: 40, maxHp: 350, damage: 34, attackMs: 1600, armor: 6, magicResist: 6, attackType: 'physical',
     sprite: 'enemy_cave_bat', boss: false, description: 'Quick, shrill and impossible to hit twice in the same place.',
     drops: [drop('raw_pike', 0.4, 1, 3), drop('oak_log', 0.3, 1, 3), drop('gem', 0.04)],
   },
   {
-    id: 'rock_golem', name: 'Rock Golem', areaId: 'cinder', level: 50, masteryPerKill: 120, maxHp: 800, damage: 40, attackMs: 3200, armor: 40, magicResist: 5, attackType: 'physical',
+    id: 'rock_golem', name: 'Rock Golem', areaId: 'cinder', level: 50, masteryPerKill: 120, maxHp: 800, damage: 52, attackMs: 3200, armor: 40, magicResist: 5, attackType: 'physical',
     sprite: 'enemy_rock_golem', boss: false, description: 'Slow. Very, very hard to dent.',
     drops: [drop('cobalt_ore', 0.6, 2, 5), drop('gem', 0.06)],
   },
   {
-    id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder', level: 56, masteryPerKill: 90, maxHp: 650, damage: 45, attackMs: 2000, armor: 15, magicResist: 35, attackType: 'magic',
+    id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder', level: 56, masteryPerKill: 90, maxHp: 650, damage: 59, attackMs: 2000, armor: 15, magicResist: 35, attackType: 'magic',
     sprite: 'enemy_ember_imp', boss: false, description: 'Giggles. Sets things on fire. Giggles more.',
     drops: [drop('cobalt_ore', 0.4, 2, 4), drop('oak_log', 0.4, 2, 4), drop('raw_pike', 0.3, 1, 3), drop('gem', 0.05)],
   },
   {
-    id: 'cinder_drake', name: 'Cinder Drake', areaId: 'cinder', level: 65, masteryPerKill: 500, maxHp: 2400, damage: 60, attackMs: 2800, armor: 40, magicResist: 30, attackType: 'physical',
+    id: 'cinder_drake', name: 'Cinder Drake', areaId: 'cinder', level: 65, masteryPerKill: 500, maxHp: 3120, damage: 96, attackMs: 2800, armor: 40, magicResist: 30, attackType: 'physical',
     sprite: 'enemy_cinder_drake', boss: true, description: 'Sleeps on a bed of coals. Hates being woken.',
     drops: [drop('drake_scale', 1), drop('cobalt_ore', 1, 10, 20), drop('gem', 0.25)],
   },
@@ -148,14 +148,16 @@ export const UNARMED = { damage: 1, speedMs: 2400 };
 export const DAMAGE_VARIANCE = [0.85, 1.15] as const;
 
 // Attribute training comes from what happens in a fight, not from time spent.
+// v0.12.1 (Milestone 8 tuning): all five rates cut to 60% so attributes keep pace with the gear tiers
+// (Iron for Mirewood Marsh, Cobalt for Cinder Caves) and level 100 is a long goal.
 /** XP per point of damage dealt, split evenly between the weapon's attributes. Overkill doesn't count. */
-export const XP_PER_DAMAGE_DEALT = 0.5;
+export const XP_PER_DAMAGE_DEALT = 0.3;
 /** Constitution XP per point of damage taken, counted before armor so armor doesn't slow it down. */
-export const XP_PER_DAMAGE_TAKEN = 0.25;
+export const XP_PER_DAMAGE_TAKEN = 0.15;
 /** Dexterity XP per point of damage in an attack you dodged. */
-export const XP_PER_DAMAGE_DODGED = 0.5;
+export const XP_PER_DAMAGE_DODGED = 0.3;
 /** Extra Dexterity XP per point of damage from a critical hit (on top of the weapon XP). */
-export const XP_PER_CRIT_DAMAGE = 0.5;
+export const XP_PER_CRIT_DAMAGE = 0.3;
 
 // ---- Magic (Milestone 5) ----
 /** Max mana = MANA_BASE + MANA_PER_INT × Intelligence. */
@@ -169,7 +171,7 @@ export const SPELL_DAMAGE_PER_INT = 0.02;
 /** Support spells: +1% healing per Wisdom level. */
 export const HEAL_PER_WIS = 0.01;
 /** Wisdom XP per HP a spell actually restores (healing past full HP doesn't count). */
-export const XP_PER_HEALING = 0.5;
+export const XP_PER_HEALING = 0.3;
 /** Spell mastery: +0.1% damage or healing per level (+10% at 100). */
 export const SPELL_MASTERY_POWER_PER_LEVEL = 0.001;
 /** Spell mastery XP per point of mana spent casting it. */
