@@ -128,7 +128,7 @@ export type EncounterKind = keyof typeof ENCOUNTER_WEIGHTS;
 /** Once the boss appears, this share of enemy encounters is the boss. */
 export const BOSS_SHARE = 0.1;
 /** Share of gathering spots that are rich: 3× materials and 3× skill and attribute XP. */
-export const RICH_CHANCE = 0.1;
+export { RICH_CHANCE } from './tiers';
 export const RICH_MULTIPLIER = 3;
 /** Every encounter rolls the Lucky Coin chance, times this. */
 export const EXPLORE_COIN_MULTIPLIER = 2;

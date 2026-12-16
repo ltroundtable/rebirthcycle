@@ -36,7 +36,7 @@ export function advance(state: GameState, ms: number, summary: Summary): void {
     }
     break;
   }
-  // After a fall this tick (the game only refills HP for ticks that start at camp), rest for the rest of it.
+  // After a fall this tick (the game only rests for ticks that start at camp), rest for the rest of it.
   if (fell && remaining > 0 && !state.action && !state.combat && !state.explore) {
     restFor(state, remaining);
     tickBuffs(state, remaining);

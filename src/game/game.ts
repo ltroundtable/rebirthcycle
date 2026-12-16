@@ -81,9 +81,9 @@ export class Game {
     const capHours = offlineCapHours(s);
     const capMs = capHours * 60 * 60 * 1000;
     const simulated = Math.min(elapsed, capMs);
-    // Resting (not fighting or exploring), HP slowly refills, and so does mana. Fights and exploring
-    // refill mana themselves, and HP doesn't refill on its own while exploring. A hero waiting to
-    // head back out (Auto-explore) rests inside the simulation instead, so it can set out on time.
+    // At camp (not fighting or exploring), HP and mana refill, and the Shelter speeds up the HP. Fights
+    // and exploring refill both themselves, without the Shelter. A hero waiting to head back out
+    // (Auto-explore) rests inside the simulation instead, so it can set out on time.
     if (!s.combat && !s.explore && !autoExploreWaiting(s)) restFor(s, simulated);
     advance(s, simulated, summary);
     checkAchievements(s, summary);

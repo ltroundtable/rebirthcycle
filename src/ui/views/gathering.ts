@@ -1,5 +1,6 @@
 import { sprite } from '../../art/sprites';
 import { gatherBlockedReason } from '../../game/actions';
+import { campBonus } from '../../game/buildings';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { areaForFind, gatherFindKey } from '../../game/data/exploration';
 import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
@@ -99,12 +100,14 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
     return { node, card, update };
   });
 
+  const storehouse = campBonus(game.state, 'storehouse');
   const hint = [
     'Find a spot enough times while exploring to unlock it here.',
     'Tap a card to start, and tap it again to stop.',
     `Keeps going while the game is closed (up to ${offlineCapHours(game.state)} hours).`,
     `Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`,
     def.rareHint,
+    storehouse ? `Your Storehouse gives a ${Math.round(storehouse * 100)}% chance of double materials.` : null,
   ]
     .filter(Boolean)
     .join(' ');

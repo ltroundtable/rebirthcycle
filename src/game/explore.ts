@@ -4,6 +4,7 @@
 
 import { gatherDurationMs, gatherRewards, rollLuckyCoin, rollRareFind } from './actions';
 import { luck } from './attributes';
+import { campBonus } from './buildings';
 import { autoEat, heroStats, landChance, newBattle, openingTimerMs, pushLine, runBattle, theName } from './combat';
 import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN } from './data/combat';
 import {
@@ -186,7 +187,7 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
   }
   const skill = SKILLS[spot.skill];
   const words = SPOT_WORDS[spot.skill];
-  const rich = Math.random() < RICH_CHANCE;
+  const rich = Math.random() < RICH_CHANCE + campBonus(state, 'lookout');
   countFind(
     state,
     summary,
@@ -218,7 +219,7 @@ function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, su
   const masteryBefore = state.mastery[key] ?? 0;
   const bonuses = node.bonuses ?? [];
   const bonusBefore = bonuses.map((b) => state.inventory[b.itemId] ?? 0);
-  gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
+  const doubled = gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
   const item = ITEMS[node.itemId];
   const bonusText = bonuses
     .map((b, i) => ({ b, got: (state.inventory[b.itemId] ?? 0) - bonusBefore[i] }))
@@ -230,7 +231,7 @@ function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, su
   journal(
     summary,
     `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${spotName(spot.skill, node.name)}` : aOrAn(spotName(spot.skill, node.name))}: ` +
-      `+${qty} ${item?.name ?? node.itemId}${bonusText}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`,
+      `+${doubled ? qty * 2 : qty} ${item?.name ?? node.itemId}${bonusText}${doubled ? ' (doubled by your Storehouse)' : ''}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`,
   );
 }
 

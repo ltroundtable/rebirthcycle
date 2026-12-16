@@ -42,7 +42,7 @@ export function diffChips(before: HeroStats, after: HeroStats): HTMLElement[] {
   share(after.critChance - before.critChance, 'crit chance');
   share(after.extraAttack - before.extraAttack, 'extra attack');
   share(after.freeSpell - before.freeSpell, 'free spell');
-  share(after.hpRegen - before.hpRegen, 'HP a second');
+  share((after.hpRegen - before.hpRegen) * 5, 'HP every 5s');
   share(after.leech + after.offhandLeech - before.leech - before.offhandLeech, 'leeching');
   share(after.protection - before.protection, 'protection');
   if (!chips.length) chips.push(h('span', { class: 'diff-chip' }, 'Same as now'));

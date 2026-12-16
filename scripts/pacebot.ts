@@ -9,7 +9,7 @@
 //   one 20-minute training block if better gear is locked behind a skill or attribute -> explore 30 min.
 import { Game } from '../src/game/game';
 import { newGame, GEAR_SLOTS, type GameState } from '../src/game/state';
-import { levelForXp } from '../src/game/xp';
+import { levelForXp, xpForLevel } from '../src/game/xp';
 import { masteryLevel } from '../src/game/mastery';
 import { attributeLevel } from '../src/game/attributes';
 import { heroStats, maxHp, spellUnlocked } from '../src/game/combat';
@@ -26,6 +26,7 @@ import { baseIdOf, parseItemKey } from '../src/game/quality';
 import { enchantLevel } from '../src/game/enchant';
 import { ENCHANT_BY_ID, ENCHANT_ESSENCE_COST } from '../src/game/data/enchantments';
 import { essenceId } from '../src/game/data/jewelry';
+import { BRICK_ID, BUILDING_LEVELS, BUILDINGS, buildingInputs, buildingSkillLevel } from '../src/game/data/construction';
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from '../src/game/data/attributes';
 import { SKILL_IDS, type GatheringSkillId, type CraftingSkillId, type SkillId } from '../src/game/data/skills';
 import { AREAS } from '../src/game/data/combat';
@@ -44,6 +45,9 @@ const MAX_GEAR_TIER = Number(process.env.PACE_MAX_GEAR_TIER ?? 5);
 const MAX_FISH_TIER = Number(process.env.PACE_MAX_FISH_TIER ?? 5);
 // PACE_JEWELRY=0 makes the bot ignore rings, amulets and gear enchantments (v0.16.0).
 const USE_JEWELRY = (process.env.PACE_JEWELRY ?? '1') === '1';
+
+// PACE_CAMP=0 makes the bot never build anything at camp (v0.18.0).
+const USE_CAMP = (process.env.PACE_CAMP ?? '1') === '1';
 
 type Kind = 'explore' | 'gather' | 'craft' | 'rest';
 interface Step { kind: Kind; label: string; skill?: SkillId; start(): string | null; done(): boolean; end?(): void }
@@ -199,6 +203,49 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   };
   const gatherFor = (recipe: Recipe, times: number): Step[] =>
     recipe.inputs.filter((i) => inv(i.itemId) < i.qty * times).map((i) => gatherStep(i.itemId, i.qty * times));
+  /**
+   * The camp: works on the next building in order (every level 1, then every level 2…), one per plan, once
+   * all its materials' spots are unlocked. Planks come first if the Construction level is short.
+   */
+  function campSteps(): Step[] | null {
+    if (!USE_CAMP) return null;
+    for (let level = 1; level <= BUILDING_LEVELS; level++) {
+      const def = BUILDINGS.find((b) => s.camp[b.id] < level);
+      if (!def) continue;
+      const recipes = CRAFTING.construction.recipes;
+      const made = (itemId: string) => recipes.find((r) => r.outputId === itemId);
+      const inputs = buildingInputs(def, level);
+      if (!inputs.every((i) => canGather(made(i.itemId)?.inputs[0].itemId ?? i.itemId))) return null;
+      const steps: Step[] = [];
+      const make = (recipe: Recipe, times: number) => {
+        const times2 = Math.ceil(times);
+        steps.push(...gatherFor(recipe, times2), craftStep('construction', recipe, times2));
+      };
+      const short = xpForLevel(buildingSkillLevel(def, level)) - s.skills.construction.xp;
+      // The last tier's planks if this one's aren't unlocked yet.
+      const plank = [...recipes].reverse().find((r) => r.outputId !== BRICK_ID && lvl('construction') >= r.level && canGather(r.inputs[0].itemId))!;
+      const needed = inputs.map((i) => ({ recipe: made(i.itemId), itemId: i.itemId, count: Math.max(0, i.qty - inv(i.itemId)) }));
+      const planned = needed.reduce((sum, n) => sum + (n.recipe && lvl('construction') >= n.recipe.level ? n.recipe.xp * n.count : 0), 0);
+      if (short > planned) {
+        make(plank, (short - planned) / plank.xp);
+        return steps;
+      }
+      for (const n of needed) {
+        if (!n.count) continue;
+        if (n.recipe) make(n.recipe, n.count);
+        else steps.push(gatherStep(n.itemId, inputs.find((i) => i.itemId === n.itemId)!.qty));
+      }
+      steps.push({
+        kind: 'craft', skill: 'construction', label: `build ${def.id} ${level}`,
+        start: () => game.startAction('construction', def.id),
+        done: () => !s.action,
+        end: () => { if (s.camp[def.id] >= level) ev(`camp:${def.id}:${level}`, `Builds ${def.name} ${level} (Construction ${lvl('construction')})`); },
+      });
+      return steps;
+    }
+    return null;
+  }
+
   const restStep = (): Step => ({ kind: 'rest', label: 'rest', start: () => null, done: () => s.hero.hp >= maxHp(s) - 0.01 });
   const exploreStep = (areaId: string): Step => {
     let until = 0;
@@ -245,6 +292,13 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
       });
       const { skill, recipe } = ups[0];
       return [...gatherFor(recipe, 1), craftStep(skill, recipe, 1)];
+    }
+
+    // The camp: one building every other plan (the first Shelter as soon as it can).
+    if (campCycle !== cycle && (cycle % 2 === 0 || !s.camp.shelter)) {
+      campCycle = cycle;
+      const camp = campSteps();
+      if (camp?.length) return camp;
     }
 
     // 2. Food.
@@ -356,6 +410,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   // ---- Main loop ----
   let queue: Step[] = [];
   let cycle = 0;
+  let campCycle = -1;
   let cur: Step | null = null;
   let stuck = 0;
   while (t < MAX_HOURS * 3_600_000 && !(STOP_AT_DRAKE && beat('cinder_drake'))) {
@@ -425,7 +480,7 @@ for (let i = 0; i < runs; i++) {
   const total = Object.values(r.timeBy).reduce((a, b) => a + b, 0);
   console.log('time split:', Object.entries(r.timeBy).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${((100 * v) / total).toFixed(0)}%`).join(', '));
   console.log('levels:', JSON.stringify(r.levels), 'attrs:', JSON.stringify(r.attributes));
-  console.log('gear:', JSON.stringify(r.gear));
+  console.log('gear:', JSON.stringify(r.gear), 'camp:', JSON.stringify(r.state.camp));
   // The four highest masteries of each kind, then the five attribute masteries.
   const top: Record<string, number[]> = {};
   for (const [key, xp] of Object.entries(r.state.mastery)) {

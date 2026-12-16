@@ -22,7 +22,8 @@ import { heroExtras } from './bank';
 import { bar, h, setText } from '../dom';
 import { fxLayer, playFightFx } from '../fx';
 import { pageIntro } from '../intro';
-import { fmt, fmtSeconds } from '../format';
+import { fmt, fmtDuration, fmtSeconds } from '../format';
+import { restHpPerSecond } from '../../game/camp';
 import type { AppContext, View } from '../types';
 import { suppliesRow } from './supplies';
 
@@ -269,7 +270,7 @@ export function fightView(ctx: AppContext): View {
         s.explore
           ? 'Your hero is exploring. Fights met while exploring show on the Explore page.'
           : s.hero.hp < hero.maxHp
-            ? 'Resting at camp. HP refills while you are not fighting or exploring.'
+            ? `At camp · full HP in ${fmtDuration(((hero.maxHp - s.hero.hp) / restHpPerSecond(hero)) * 1000)}. A better Shelter (Construction) speeds this up.`
             : 'Pick an enemy below to start fighting.',
       );
     }
@@ -338,6 +339,7 @@ function spellSummary(s: GameState, hero: HeroStats): string {
     support
       ? `${support.name}: heals ${r1(spellHeal(s, hero, support))}${support.overMs ? ` over ${fmtSeconds(support.overMs)}` : ''}, ${readyText(s, support)} (${support.mana} mana)`
       : 'No support spell',
+    `HP +${r2(hero.maxHp * hero.hpRegen)}/s`,
     `Mana +${r2(hero.manaRegen)}/s`,
   ].join(' · ');
 }

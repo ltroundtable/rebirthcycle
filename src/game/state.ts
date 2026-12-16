@@ -1,5 +1,6 @@
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
 import { HP_BASE, HP_PER_CON, MANA_BASE, MANA_PER_INT } from './data/combat';
+import { BUILDING_IDS, type BuildingId } from './data/construction';
 import type { GearSlot } from './data/items';
 import type { UpgradeId } from './data/rebirth';
 import type { GatheringSkillId } from './data/skills';
@@ -31,8 +32,9 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  *      ("copper_sword@fine~sharp2"), and `heroAction.free` (a Sapphire Ring's free spell).
  * v18: longer attribute and mastery curves. Older saves' attribute and mastery XP is converted, so
  *      every level (and the progress toward the next one) stays the same.
+ * v19: Construction: `camp` (building levels in this life) and `stats.campBuilt` (the best ever built).
  */
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -120,6 +122,8 @@ export interface GameState {
   inventory: Record<string, number>;
   /** Equipped item key per slot (the item is taken out of the inventory while equipped). */
   equipment: Record<GearSlot, string | null>;
+  /** Camp buildings in this life: 0 (not built) up to BUILDING_LEVELS. A new life starts with none. */
+  camp: Record<BuildingId, number>;
   action: ActiveAction | null;
   combat: CombatState | null;
   /** Exploring (one thing at a time: action and combat are null while exploring). */
@@ -164,6 +168,8 @@ export interface GameState {
     bossCoinsClaimed: string[];
     /** Masterwork items ever crafted (for the achievement). */
     masterworks: number;
+    /** The highest level each building ever reached, in any life (the Completion Log). */
+    campBuilt: Record<BuildingId, number>;
   };
   /** Rebirth: survives every rebirth. */
   rebirth: {
@@ -187,6 +193,11 @@ export interface GameState {
   tripLog: string[];
 }
 
+/** A camp with nothing built. */
+export function emptyCamp(): Record<BuildingId, number> {
+  return Object.fromEntries(BUILDING_IDS.map((id) => [id, 0])) as Record<BuildingId, number>;
+}
+
 export function newGame(now: number): GameState {
   return {
     version: SAVE_VERSION,
@@ -203,6 +214,7 @@ export function newGame(now: number): GameState {
     inventory: {},
     // Every life starts with a Copper Dagger in hand (v0.12.1), so the first fights aren't bare-handed.
     equipment: { weapon: STARTING_WEAPON, offhand: null, helmet: null, body: null, boots: null, amulet: null, ring: null },
+    camp: emptyCamp(),
     action: null,
     combat: null,
     explore: null,
@@ -211,7 +223,7 @@ export function newGame(now: number): GameState {
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
     combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6, potionKey: null, poisonKey: null },
-    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0 },
+    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0, campBuilt: emptyCamp() },
     rebirth: { life: 1, upgrades: {}, grave: null },
     achievements: [],
     itemsSeen: [STARTING_WEAPON],

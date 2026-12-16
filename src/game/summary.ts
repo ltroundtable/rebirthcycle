@@ -1,4 +1,5 @@
 import type { TrainedAttributeId } from './data/attributes';
+import type { BuildingId } from './data/construction';
 import type { SkillId } from './data/skills';
 
 export interface LevelUp {
@@ -52,6 +53,10 @@ export interface Summary {
   /** Superior or Masterwork items crafted (item keys), in order. */
   notableCrafts: string[];
   burnt: number;
+  /** Camp buildings finished, with the level each reached. */
+  built: { id: BuildingId; level: number }[];
+  /** Times the camp helped: the Workbench saved the materials, the Storehouse doubled a haul, the Cookfire gave a portion. */
+  camp: { saved: number; doubled: number; portions: number };
   /** Kills per enemy id. */
   kills: Record<string, number>;
   /** The last few lines of the fight, newest last. */
@@ -102,6 +107,8 @@ export function emptySummary(): Summary {
     consumed: {},
     notableCrafts: [],
     burnt: 0,
+    built: [],
+    camp: { saved: 0, doubled: 0, portions: 0 },
     kills: {},
     combatLog: [],
     bossCoins: [],

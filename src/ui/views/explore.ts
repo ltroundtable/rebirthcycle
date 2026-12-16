@@ -35,6 +35,7 @@ import { fxLayer, playFightFx } from '../fx';
 import { pageIntro } from '../intro';
 import { fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
+import { campScene as makeCampScene, sceneryLayer } from './campScene';
 import { skillHeader } from './skillHeader';
 import { suppliesRow } from './supplies';
 
@@ -59,17 +60,6 @@ export function clearExploreJournal(): void {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
-
-/** Scenery strip: two identical halves so it can scroll forever. */
-function sceneryLayer(area: ExploreAreaDef): HTMLElement {
-  const cells: HTMLElement[] = [];
-  for (let half = 0; half < 2; half++) {
-    for (let i = 0; i < 8; i++) {
-      cells.push(h('div', { class: 'scene-cell' }, sprite(area.scenery[i % area.scenery.length], 48)));
-    }
-  }
-  return h('div', { class: 'scene-layer', 'aria-hidden': 'true' }, ...cells);
-}
 
 /** The Explore page: walk through an area, meet what turns up, and unlock spots and enemies for idle play. */
 export function exploreView(ctx: AppContext): View {
@@ -154,33 +144,21 @@ export function exploreView(ctx: AppContext): View {
   }
 
   // ---------- Camp: shown whenever the hero isn't exploring ----------
-  const campScene = h('div', { class: 'explore-scene camp-scene' });
+  const campScene = makeCampScene();
   const campStatus = h('p', { class: 'explore-status' });
   const campHp = bar('hp');
   const campHpText = h('span', { class: 'hp-text' });
   const camp = h(
     'div',
     { class: 'battle explore-camp' },
-    campScene,
+    campScene.el,
     campStatus,
     h('div', { class: 'camp-hp' }, campHp.el, campHpText),
   );
-  let campAreaId = '';
-  function renderCamp(area: ExploreAreaDef) {
-    if (campAreaId === area.id) return;
-    campAreaId = area.id;
-    campScene.className = `explore-scene camp-scene scene-${area.id}`;
-    campScene.replaceChildren(
-      sceneryLayer(area),
-      h('div', { class: 'camp-tent', 'aria-hidden': 'true' }, sprite('camp_tent', 48)),
-      h('div', { class: 'camp-hero', 'aria-hidden': 'true' }, sprite('hero_sit', 48)),
-      h('div', { class: 'camp-fire', 'aria-hidden': 'true' }, sprite('campfire_a', 48, 'frame-a'), sprite('campfire_b', 48, 'frame-b')),
-    );
-  }
   function updateCamp() {
     const s = game.state;
     const returnArea = s.autoExplore.returnTo ? exploreArea(s.autoExplore.returnTo) : undefined;
-    renderCamp(autoExploreWaiting(s) && returnArea ? returnArea : (exploreArea(selectedAreaId) ?? EXPLORE_AREAS[0]));
+    campScene.render(s, autoExploreWaiting(s) && returnArea ? returnArea : (exploreArea(selectedAreaId) ?? EXPLORE_AREAS[0]));
     const hero = heroStats(s);
     const full = hero.maxHp;
     const healing = s.hero.hp < full - 0.01 && !s.combat;
@@ -520,7 +498,7 @@ export function exploreView(ctx: AppContext): View {
       header.el,
       pageIntro(
         'explore',
-        'Your hero walks through an area and meets whatever turns up. HP doesn\'t refill while exploring, so bring food and a healing spell.',
+        'Your hero walks through an area and meets whatever turns up. HP comes back very slowly out there, so bring food and a healing spell.',
         'You can meet enemies, gathering spots, treasure caches, traps and shrines. Each encounter gives Exploration XP, and so does what turns up: spots, caches, traps and shrines a little, and enemies more the tougher they are. Find a spot or enemy enough times to unlock it on the Skills or Fight page. Each area\'s boss is only found while exploring it, once the area is charted (every spot and enemy unlocked) and your Exploration level is high enough.',
       ),
       trip,

@@ -1,6 +1,7 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import { ALCHEMY_RECIPES } from './alchemy';
+import { CONSTRUCTION_RECIPES } from './construction';
 import { LEATHERWORKING_RECIPES, MEAT_RECIPE, TAILORING_RECIPES } from './hunting';
 import { ENCHANTING_RECIPES, SMITHING_RECIPES } from './equipment';
 import { JEWELCRAFTING_RECIPES } from './jewelry';
@@ -39,8 +40,9 @@ export interface CraftingDef {
    * - quality: better odds of Fine/Superior/Masterwork (Smithing)
    * - healing: the food heals more, up to +20% at mastery 100 (Cooking)
    * - duration: potions and poisons last longer, up to +50% at mastery 100 (Alchemy)
+   * - extra: up to a 20% chance of a free extra one at mastery 100 (planks and bricks, Construction)
    */
-  masteryEffect: 'quality' | 'healing' | 'duration';
+  masteryEffect: 'quality' | 'healing' | 'duration' | 'extra';
   /** Whether a recipe can fail into Burnt Fish (Cooking). */
   burns: boolean;
 }
@@ -113,6 +115,14 @@ export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
     recipes: TAILORING_RECIPES,
     trains: { main: 'int', minor: 'dex' },
     masteryEffect: 'quality',
+    burns: false,
+  },
+  // Construction (Milestone 13): only its planks and bricks are recipes. The buildings are in construction.ts.
+  construction: {
+    skill: 'construction',
+    recipes: CONSTRUCTION_RECIPES,
+    trains: { main: 'con', minor: 'str' },
+    masteryEffect: 'extra',
     burns: false,
   },
   alchemy: {

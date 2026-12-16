@@ -1,6 +1,7 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import type { GatheringSkillId } from './skills';
+import { STONE_ID } from './construction';
 import { FIBRE_CHANCE, FLORA, TOXIC_CHANCE } from './alchemy';
 import { ANIMALS, furId, hideId, MEAT_CHUNK_ID } from './hunting';
 import { ESSENCES, essenceId, nexusId } from './jewelry';
@@ -18,7 +19,7 @@ export interface GatherNode {
   itemId: string;
   /** Sprite shown on the card. */
   sprite: SpriteId;
-  /** Extra items some actions also give: Foraging's toxic plants and fibres, Hunting's fur and meat. */
+  /** Extra items some actions also give: Mining's stone, Foraging's toxic plants and fibres, Hunting's fur and meat. */
   bonuses?: { itemId: string; chance: number }[];
 }
 
@@ -67,13 +68,14 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
   mining: {
     skill: 'mining',
     noun: 'rocks',
+    // Every swing also knocks loose a Stone, for Construction's bricks (v0.18.0).
     nodes: tiers([
       { id: 'copper', name: 'Copper', itemId: 'copper_ore', sprite: 'rock_copper' },
       { id: 'iron', name: 'Iron', itemId: 'iron_ore', sprite: 'rock_iron' },
       { id: 'cobalt', name: 'Cobalt', itemId: 'cobalt_ore', sprite: 'rock_cobalt' },
       { id: 'moonsilver', name: 'Moonsilver', itemId: 'moonsilver_ore', sprite: 'rock_moonsilver' },
       { id: 'emberite', name: 'Emberite', itemId: 'emberite_ore', sprite: 'rock_emberite' },
-    ]),
+    ].map((n) => ({ ...n, sprite: n.sprite as SpriteId, bonuses: [{ itemId: STONE_ID, chance: 1 }] }))),
     trains: { main: 'str', minor: 'con' },
     rareFinds: {
       chance: 1 / 100,
@@ -85,7 +87,7 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
         { itemId: 'starstone', weight: 5 },
       ],
     },
-    rareHint: 'About 1 in 100 swings turns up a gem, for rings (Jewelcrafting).',
+    rareHint: 'Every swing also gives a Stone, for bricks (Construction). About 1 in 100 turns up a gem, for rings (Jewelcrafting).',
   },
   fishing: {
     skill: 'fishing',

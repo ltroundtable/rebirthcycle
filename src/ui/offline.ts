@@ -3,6 +3,7 @@ import { ACHIEVEMENT_BY_ID } from '../game/achievements';
 import { describeMasteryKey } from '../game/actions';
 import { ATTRIBUTES } from '../game/data/attributes';
 import { ENEMIES } from '../game/data/combat';
+import { BUILDING_BY_ID, buildingSprite } from '../game/data/construction';
 import { SPELL_BY_ID } from '../game/data/spells';
 import { LUCKY_COIN_ID } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
@@ -32,6 +33,9 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
   }
   if (s.graves > 0) {
     gains.push(h('li', { class: 'level-line' }, sprite('event_grave', 24), 'Found your past life\u2019s grave'));
+  }
+  for (const { id, level } of s.built) {
+    gains.push(h('li', { class: 'level-line' }, sprite(buildingSprite(id, level), 24), `Built: ${BUILDING_BY_ID[id].name}, level ${level}`));
   }
   if (s.encounters > 0) {
     const events = [
@@ -77,6 +81,10 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
       ),
     );
   }
+  const times = (n: number) => `${fmt(n)} time${n === 1 ? '' : 's'}`;
+  if (s.camp.doubled) gains.push(h('li', null, sprite('camp_storehouse_1', 24), `Storehouse doubled the materials ${times(s.camp.doubled)}`));
+  if (s.camp.portions) gains.push(h('li', null, sprite('camp_cookfire_1', 24), `Cookfire gave an extra portion ${times(s.camp.portions)}`));
+  if (s.camp.saved) gains.push(h('li', null, sprite('camp_workbench_1', 24), `Workbench used no materials ${times(s.camp.saved)}`));
   for (const [key, qty] of Object.entries(s.consumed)) {
     const item = itemView(key);
     if (!item) continue;

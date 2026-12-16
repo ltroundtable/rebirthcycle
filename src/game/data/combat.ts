@@ -141,8 +141,8 @@ export const CRIT_BASE_MULTIPLIER = 1.5;
 export const CRIT_MULTIPLIER_PER_STR = 0.005;
 /** Enemy mastery: +0.1% damage against that enemy per level (+10% at 100). */
 export const ENEMY_MASTERY_DAMAGE_PER_LEVEL = 0.001;
-/** Out of combat, HP refills by this share of max HP per second. */
-export const REGEN_PER_SECOND = 0.01;
+/** Every hero heals this share of max HP every 5 seconds, always: fighting, exploring, working or resting (v0.18.0). */
+export const HP_REGEN_PER_5S = 0.0025;
 export const UNARMED = { damage: 1, speedMs: 2400 };
 /** An off-hand dagger adds a strike to every weapon attack, at this share of its damage (v0.15.0). */
 export const OFFHAND_DAMAGE_SHARE = 0.5;

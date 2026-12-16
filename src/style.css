@@ -2716,25 +2716,26 @@ textarea.code[hidden] {
   display: none;
 }
 
-.camp-tent,
-.camp-hero,
-.camp-fire {
+.camp-row {
   position: absolute;
+  left: 12px;
   bottom: 8px;
+  display: flex;
+}
+
+.camp-thing {
+  flex: none;
+  position: relative;
   width: 48px;
   height: 48px;
 }
 
-.camp-tent {
-  left: 8%;
-}
-
 .camp-hero {
-  left: calc(8% + 64px);
+  margin-left: 4px;
 }
 
 .camp-fire {
-  left: calc(8% + 108px);
+  margin-left: -4px;
 }
 
 .camp-fire .sprite {
@@ -2776,9 +2777,60 @@ textarea.code[hidden] {
   }
 }
 
-/* Clear the background trees behind the camp so the tent, hero and fire stand out. */
-.camp-scene .scene-cell:nth-child(-n + 2) {
-  visibility: hidden;
+/* Construction: the Camp tab (v0.18.0) */
+.camp-panel[hidden] {
+  display: none;
+}
+
+.camp-panel .camp-scene {
+  max-width: 720px;
+}
+
+.camp-healing {
+  max-width: 720px;
+  margin: 8px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.camp-grid {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.card.building > .bar-action {
+  margin-top: auto;
+}
+
+.building-level.built {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.building-effect {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.building-effect.now {
+  color: var(--good);
+}
+
+.building-next {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.card.building:not(.built) .building-next {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.card.building:not(.built):not(.active) .card-art {
+  filter: grayscale(0.8) brightness(0.75);
 }
 
 /* ---- Polish (v0.12.0): page intros, fight effects, level-up glow, attribute icons ---- */

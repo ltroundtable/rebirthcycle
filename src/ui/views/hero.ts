@@ -177,7 +177,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
       h(
         'p',
         { class: 'hint' },
-        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? `, plus ${r1(hero.offhandDamage)} from your off hand` : ''} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage)${hero.blockChance ? ` · ${pctOf(hero.blockChance)} block` : ''}${hero.dodge ? ` · ${pctOf(hero.dodge)} dodge` : ''} · ${pctOf(hero.critChance)} crit chance${heroExtras(hero).map((t) => ` · ${t}`).join('')}.`,
+        `In combat: ${hero.maxHp} max HP · HP regen ${Math.round(hero.hpRegen * 5 * 100_000) / 1000}% every 5s${hero.campRegen ? ` (plus ${Math.round(hero.campRegen * 10_000) / 100}% a second at camp)` : ''} · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? `, plus ${r1(hero.offhandDamage)} from your off hand` : ''} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage)${hero.blockChance ? ` · ${pctOf(hero.blockChance)} block` : ''}${hero.dodge ? ` · ${pctOf(hero.dodge)} dodge` : ''} · ${pctOf(hero.critChance)} crit chance${heroExtras(hero).map((t) => ` · ${t}`).join('')}.`,
       ),
       h('div', { class: 'gear-grid' }, ...slots, ...(pickingSlot ? [placedPicker(pickingSlot)] : [])),
     );

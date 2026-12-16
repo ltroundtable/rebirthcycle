@@ -4,6 +4,7 @@
 
 import { rollLuckyCoin, rollRareFind } from './actions';
 import { attributeLevel, luck } from './attributes';
+import { campBonus } from './buildings';
 import type { TrainedAttributeId } from './data/attributes';
 import {
   armorReduction,
@@ -20,6 +21,7 @@ import {
   HEAL_PER_WIS,
   HP_BASE,
   HP_PER_CON,
+  HP_REGEN_PER_5S,
   magicReduction,
   BLOCKED_DAMAGE_SHARE,
   BOW_OPENING_MS,
@@ -101,8 +103,10 @@ export interface HeroStats {
   accuracy: number;
   /** Garnet Ring: chance for an extra main-hand attack after each weapon attack. */
   extraAttack: number;
-  /** Quartz Ring: share of max HP refilled each second, in fights too. */
+  /** Share of max HP healed each second, always: every hero's base, plus a Quartz Ring. */
   hpRegen: number;
+  /** The Shelter: share of max HP healed each second on top of that, at camp (not fighting or exploring). */
+  campRegen: number;
   /** Sapphire Ring: chance a spell costs no mana and has no cooldown. */
   freeSpell: number;
   /** Leeching: share of the weapon damage each hand deals that heals the hero. */
@@ -140,7 +144,7 @@ export function heroStats(state: GameState): HeroStats {
   let gearMana = 0;
   let accuracy = 0;
   let extraAttack = 0;
-  let hpRegen = 0;
+  let hpRegen = HP_REGEN_PER_5S / 5;
   let freeSpell = 0;
   let gearCrit = 0;
   let protection = 0;
@@ -189,6 +193,7 @@ export function heroStats(state: GameState): HeroStats {
     accuracy,
     extraAttack,
     hpRegen,
+    campRegen: campBonus(state, 'shelter'),
     freeSpell,
     leech: weapon?.leech ?? 0,
     offhandLeech: offhand?.leech ?? 0,
@@ -489,11 +494,11 @@ function supportWaitMs(b: Battle, hero: HeroStats): number {
   return Math.max(c.cooldowns[spell.id] ?? 0, manaWait, hotWait);
 }
 
-/** Time passes: mana refills (and HP, with a Quartz Ring), cooldowns run down and any heal-over-time ticks. */
+/** Time passes: mana and HP refill, cooldowns run down and any heal-over-time ticks. */
 function passTime(b: Battle, hero: HeroStats, ms: number): void {
   const { state, c, summary } = b;
   state.hero.mana = Math.min(hero.maxMana, state.hero.mana + (hero.manaRegen * ms) / 1000);
-  if (hero.hpRegen > 0) state.hero.hp = Math.min(hero.maxHp, state.hero.hp + (hero.maxHp * hero.hpRegen * ms) / 1000);
+  state.hero.hp = Math.min(hero.maxHp, state.hero.hp + (hero.maxHp * hero.hpRegen * ms) / 1000);
   for (const id of Object.keys(c.cooldowns)) {
     const left = c.cooldowns[id] - ms;
     if (left <= EPSILON) delete c.cooldowns[id];

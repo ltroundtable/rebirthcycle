@@ -7,6 +7,7 @@ import { findNode } from './data/gathering';
 import { isFound } from './finds';
 import { attributeXpForLevel, MAX_ATTRIBUTE_LEVEL } from './attributes';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
+import { BUILDING_IDS, BUILDING_LEVELS } from './data/construction';
 import { fitsSlot, ITEMS, LUCKY_COIN_ID } from './data/items';
 import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
@@ -370,6 +371,16 @@ function sanitize(raw: unknown, now: number): GameState {
     Math.floor(nonNegative(stats.luckyCoinsFound)),
     state.inventory[LUCKY_COIN_ID] ?? 0,
   );
+
+  // ---- The camp's buildings (added in save v19); older saves start with a bare camp ----
+  // Read before the hero's HP and any fight, which both look at the hero's stats.
+  const camp = isObject(raw.camp) ? raw.camp : {};
+  const campBuilt = isObject(stats.campBuilt) ? stats.campBuilt : {};
+  for (const id of BUILDING_IDS) {
+    const level = (v: unknown) => Math.min(BUILDING_LEVELS, Math.floor(nonNegative(v)));
+    state.camp[id] = level(camp[id]);
+    state.stats.campBuilt[id] = Math.max(state.camp[id], level(campBuilt[id]));
+  }
 
   // ---- Combat (added in save v7) ----
   const kills = isObject(stats.kills) ? stats.kills : {};

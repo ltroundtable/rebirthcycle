@@ -17,13 +17,15 @@ import { diffChips } from './gearDiff';
 
 const pctText = (n: number) => `${Math.round(n * 10_000) / 100}%`;
 
-/** What rings and enchantments give the hero, as short texts for the combat lines: "5% extra attack"… */
+/**
+ * What rings and enchantments give the hero, as short texts for the combat lines: "5% extra attack"…
+ * (HP regen has its own place there: every hero has some.)
+ */
 export function heroExtras(hero: HeroStats): string[] {
   const out: string[] = [];
   if (hero.accuracy) out.push(`+${pctText(hero.accuracy)} hit chance`);
   if (hero.extraAttack) out.push(`${pctText(hero.extraAttack)} extra attack`);
   if (hero.freeSpell) out.push(`${pctText(hero.freeSpell)} free spell`);
-  if (hero.hpRegen) out.push(`+${Math.round(hero.maxHp * hero.hpRegen * 100) / 100} HP/s`);
   if (hero.leech || hero.offhandLeech) out.push(`leeching ${pctText(hero.leech)}${hero.offhandLeech ? ` (off hand ${pctText(hero.offhandLeech)})` : ''}`);
   if (hero.protection) out.push(`−${pctText(hero.protection)} damage taken`);
   return out;
@@ -48,7 +50,7 @@ export function armorExtras(stats: GearStats): string[] {
   if (stats.accuracy) out.push(`+${pctText(stats.accuracy)} hit chance`);
   if (stats.freeSpell) out.push(`${pctText(stats.freeSpell)} chance a spell is free`);
   if (stats.crit) out.push(`+${pctText(stats.crit)} crit chance`);
-  if (stats.hpRegen) out.push(`Refills ${pctText(stats.hpRegen)} HP a second`);
+  if (stats.hpRegen) out.push(`+${pctText(stats.hpRegen * 5)} HP regen every 5s`);
   if (stats.leech) out.push(`Heals ${pctText(stats.leech)} of damage dealt`);
   if (stats.protection) out.push(`−${pctText(stats.protection)} damage taken`);
   return out;
@@ -78,7 +80,7 @@ export function gearLines(key: string, game?: Game, slot?: GearSlot): Child[] {
   if (stats.spellBonus) lines.push(h('p', { class: 'stat-line' }, `Attack spells +${Math.round(stats.spellBonus * 1000) / 10}% damage`));
   if (stats.magic) lines.push(h('p', { class: 'stat-line muted' }, 'Magic damage: enemy magic resistance applies instead of armor'));
   if (gear.ranged) lines.push(h('p', { class: 'stat-line' }, `Ranged: enemies' first attack comes ${fmtSeconds(BOW_OPENING_MS)} later`));
-  if (stats.hpRegen) lines.push(h('p', { class: 'stat-line muted' }, 'Works in fights and while exploring too'));
+  if (stats.hpRegen) lines.push(h('p', { class: 'stat-line muted' }, 'HP regen works everywhere: in fights, exploring and at camp'));
   if (stats.freeSpell) lines.push(h('p', { class: 'stat-line muted' }, 'A free spell costs no mana and has no cooldown'));
   if (gear.twoHanded) lines.push(h('p', { class: 'stat-line muted' }, 'Two-handed: nothing fits in the off hand'));
   if (stats.block) lines.push(h('p', { class: 'stat-line muted' }, 'A blocked physical hit does half damage'));
@@ -142,7 +144,7 @@ function comparePanel(game: Game, key: string): HTMLElement {
   extraRow('Hit chance', (g) => g.accuracy, plus);
   extraRow('Free spell', (g) => g.freeSpell, pctText);
   extraRow('Crit chance', (g) => g.crit, plus);
-  extraRow('HP a second', (g) => g.hpRegen, plus);
+  extraRow('HP every 5s', (g) => (g.hpRegen ? g.hpRegen * 5 : g.hpRegen), plus);
   extraRow('Leeching', (g) => g.leech, pctText);
   extraRow('Damage taken', (g) => g.protection, (n) => `−${pctText(n)}`);
   const hands = (k: string | null) => (k ? (itemView(k)?.def.gear?.twoHanded ? 'Two' : 'One') : dash);

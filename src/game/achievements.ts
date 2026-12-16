@@ -4,9 +4,11 @@ import type { SpriteId } from '../art/spriteData';
 import { attributeLevel } from './attributes';
 import { ATTRIBUTES, TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
 import { AREAS } from './data/combat';
+import { BUILDING_IDS } from './data/construction';
 import { EXPLORE_AREAS, type ExploreAreaDef } from './data/exploration';
 import { LUCKY_COIN_ID, type GearSlot } from './data/items';
 import { ACTION_SKILL_IDS, SKILL_IDS } from './data/skills';
+import { buildingsStanding } from './buildings';
 import { areaChartProgress } from './finds';
 import { masteryLevel } from './mastery';
 import { addItem } from './rewards';
@@ -76,7 +78,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'all_25',
     name: 'Jack of All Trades',
-    goal: 'Reach level 25 in every gathering and crafting skill',
+    goal: 'Reach level 25 in every gathering, crafting and camp skill',
     coins: 1,
     icon: 'icon_bag',
     progress: (s) => ({ have: ACTION_SKILL_IDS.filter((id) => levelForXp(s.skills[id].xp) >= 25).length, need: ACTION_SKILL_IDS.length }),
@@ -117,6 +119,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     coins: 1,
     icon: 'icon_helmet',
     progress: (s) => ({ have: FULLY_EQUIPPED_SLOTS.filter((slot) => s.equipment[slot]).length, need: FULLY_EQUIPPED_SLOTS.length }),
+  },
+  {
+    id: 'camp_built',
+    name: 'Home Sweet Home',
+    goal: 'Have all five camp buildings standing at once',
+    coins: 1,
+    icon: 'camp_shelter_1',
+    progress: (s) => ({ have: buildingsStanding(s), need: BUILDING_IDS.length }),
   },
   {
     id: 'kills_100',

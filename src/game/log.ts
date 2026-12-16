@@ -6,6 +6,7 @@ import type { SpriteId } from '../art/spriteData';
 import { ACHIEVEMENTS } from './achievements';
 import { ENEMIES } from './data/combat';
 import { BURNT_FISH_ID, CRAFTING } from './data/crafting';
+import { BUILDING_LEVELS, BUILDINGS, buildingSprite } from './data/construction';
 import { EXPLORE_AREAS } from './data/exploration';
 import { GATHERING } from './data/gathering';
 import { ITEM_ORDER, ITEMS, LUCKY_COIN_ID } from './data/items';
@@ -115,6 +116,16 @@ export function completionLog(state: GameState): LogSection[] {
       })),
   );
 
+  const buildings: LogEntry[] = BUILDINGS.flatMap((b) =>
+    Array.from({ length: BUILDING_LEVELS }, (_, i) => ({
+      key: `building:${b.id}:${i + 1}`,
+      name: b.name,
+      sprite: buildingSprite(b.id, i + 1),
+      done: state.stats.campBuilt[b.id] > i,
+      note: `Level ${i + 1}`,
+    })),
+  );
+
   const spells: LogEntry[] = SPELLS.map((sp) => ({
     key: spellMasteryKey(sp.id),
     name: sp.name,
@@ -141,6 +152,7 @@ export function completionLog(state: GameState): LogSection[] {
     { id: 'enemies', title: 'Enemies', goal: 'Defeated at least once', entries: enemies },
     { id: 'spots', title: 'Gathering spots', goal: 'Gathered at least once', entries: spots },
     { id: 'recipes', title: 'Recipes', goal: 'Crafted at least once', entries: recipes },
+    { id: 'camp', title: 'Camp', goal: 'Built at least once, in any life', entries: buildings },
     { id: 'spells', title: 'Spells', goal: 'Cast at least once', entries: spells },
     { id: 'items', title: 'Items', goal: 'Obtained at least once', entries: items },
     { id: 'achievements', title: 'Achievements', goal: 'Earned', entries: achievements },

@@ -1,7 +1,7 @@
 import type { SpriteId } from '../../art/spriteData';
 
 export type GatheringSkillId = 'woodcutting' | 'mining' | 'fishing' | 'foraging' | 'hunting' | 'extracting';
-export type CraftingSkillId = 'smithing' | 'cooking' | 'enchanting' | 'alchemy' | 'leatherworking' | 'tailoring' | 'woodworking' | 'jewelcrafting';
+export type CraftingSkillId = 'smithing' | 'cooking' | 'enchanting' | 'alchemy' | 'leatherworking' | 'tailoring' | 'woodworking' | 'jewelcrafting' | 'construction';
 /** Exploration is a skill with a level, but it isn't a repeatable action: it has its own page. */
 export type SkillId = GatheringSkillId | CraftingSkillId | 'exploration';
 
@@ -29,11 +29,14 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   tailoring: { id: 'tailoring', name: 'Tailoring', icon: 'icon_tailoring', verb: 'Sewing', kind: 'crafting' },
   woodworking: { id: 'woodworking', name: 'Woodworking', icon: 'icon_woodworking', verb: 'Carving', kind: 'crafting' },
   jewelcrafting: { id: 'jewelcrafting', name: 'Jewelcrafting', icon: 'icon_jewelcrafting', verb: 'Crafting', kind: 'crafting' },
+  construction: { id: 'construction', name: 'Construction', icon: 'icon_construction', verb: 'Making', kind: 'crafting' },
   exploration: { id: 'exploration', name: 'Exploration', icon: 'icon_map', verb: 'Exploring', kind: 'exploring' },
 };
 
 export const GATHERING_SKILL_IDS: GatheringSkillId[] = ['woodcutting', 'mining', 'fishing', 'foraging', 'hunting', 'extracting'];
-export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking', 'enchanting', 'alchemy', 'leatherworking', 'tailoring', 'woodworking', 'jewelcrafting'];
+/** Camp skills work like crafting skills but get their own section in the menus (Farming and Husbandry will join). */
+export const CAMP_SKILL_IDS: CraftingSkillId[] = ['construction'];
+export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking', 'enchanting', 'alchemy', 'leatherworking', 'tailoring', 'woodworking', 'jewelcrafting', ...CAMP_SKILL_IDS];
 /** Skills with repeatable actions (their own pages of trees, rocks or recipes). */
 export const ACTION_SKILL_IDS: (GatheringSkillId | CraftingSkillId)[] = [...GATHERING_SKILL_IDS, ...CRAFTING_SKILL_IDS];
 export const SKILL_IDS: SkillId[] = [...ACTION_SKILL_IDS, 'exploration'];

@@ -2027,6 +2027,268 @@ const JOURNAL = [
   '................',
 ];
 
+// Construction (v0.18.0): stone, planks, bricks and the five camp buildings. Building colors follow the
+// level: the wood, and the hide, metal or fibre of its tier.
+
+const PLANKS = [
+  '................',
+  '................',
+  '................',
+  '..oooooooooooo..',
+  '.oLLLLLLLLLLLWo.',
+  '.oBBBBbBBBBBBWo.',
+  '.oooooooooooooo.',
+  'oLLLLLLLLLLLWo..',
+  'oBBbBBBBBBBBWo..',
+  'oooooooooooooo..',
+  '.oLLLLLLLLLLLWo.',
+  '.oBBBBBBBbBBBWo.',
+  '.oooooooooooooo.',
+  '................',
+  '................',
+  '................',
+];
+
+const STONES = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '......oooo......',
+  '.....oLLMMo.....',
+  '....oLLMMMDo....',
+  '....oLMMMMDo....',
+  '..oooMMMMDDooo..',
+  '.oLLMooDDooLLMo.',
+  'oLLMMDoooLLMMMDo',
+  'oLMMMDDoLMMMMMDo',
+  'oMMMMDDoMMMMMDDo',
+  '.oMDDDoooMDDDDo.',
+  '..oooo...ooooo..',
+  '................',
+];
+
+const BRICKS = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '....oooooooo....',
+  '...oLLLLLLLRo...',
+  '...oRRRRRRRDo...',
+  '...oRRRRRRRDo...',
+  '.oooooooooooooo.',
+  'oLLLLLLoLLLLLLRo',
+  'oRRRRRDoRRRRRRDo',
+  'oRRRRRDoRRRRRRDo',
+  'oooooooooooooooo',
+  '................',
+  '................',
+  '................',
+];
+
+const HAMMER = [
+  '................',
+  '.....ooooooo....',
+  '....oSSSSSSSoo..',
+  '...oSWWWWWWSSSo.',
+  '...oSSSSSSSSSso.',
+  '...osssssssssoo.',
+  '....oooHhoooo...',
+  '......oHho......',
+  '......oHho......',
+  '......oHho......',
+  '......oHho......',
+  '......oHho......',
+  '......oHho......',
+  '......oHho......',
+  '......oooo......',
+  '................',
+];
+
+// Shelter: a hide-roofed hut, then a cabin, then a house with a chimney.
+const SHELTER_1 = [
+  '................',
+  '.......oo.......',
+  '......oHHo......',
+  '.....oHHhHo.....',
+  '....oHHhHHHo....',
+  '...oHHHHHhHHo...',
+  '..oHHhHHHHHHHo..',
+  '.oHHHHHHhHHHhHo.',
+  'oooooooooooooooo',
+  '..oBBBoDDoBBBo..',
+  '..oBbBoDDoBbBo..',
+  '..oBBBoDDoBBBo..',
+  '..oBbBoDDoBbBo..',
+  '.oRRRRoDDoRRRRo.',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const SHELTER_2 = [
+  '................',
+  '................',
+  '...oooooooooo...',
+  '..oHHHHHHHHHHo..',
+  '.oHHhHHHhHHHhHo.',
+  'oHHHHHHHHHHHHHHo',
+  'oooooooooooooooo',
+  '.oBBBBBBBBBBBBo.',
+  '.oBoooBBoooBBBo.',
+  '.obowobboDobbbo.',
+  '.oBoooBBoDoBBBo.',
+  '.oBBBBBBoDoBBBo.',
+  '.obbbbbboDobbbo.',
+  '.oRRRRRRoDoRRRo.',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const SHELTER_3 = [
+  '............oo..',
+  '...........oRRo.',
+  '....oooooooooRo.',
+  '...oHHHHHHHHoRo.',
+  '..oHHhHHHhHHHoo.',
+  '.oHHHHHHHHHHHHo.',
+  'oHHhHHHhHHHhHHHo',
+  'oooooooooooooooo',
+  '.oBBBBBBBBBBBBo.',
+  '.oBwwBooooBwwBo.',
+  '.oBwwBoDDoBwwBo.',
+  '.obbbboDDobbbbo.',
+  '.oBBBBoDDoBBBBo.',
+  '.oRRRRoDDoRRRRo.',
+  '.oooooooooooooo.',
+  '................',
+];
+
+// Cookfire: a brick hearth, an iron frame and a pot. Two frames, so the fire flickers.
+const HEARTH_A = [
+  '................',
+  '..oooooooooooo..',
+  '..oMMMMMMMMMMo..',
+  '..oMooooooooMo..',
+  '..oMo.oKKo.oMo..',
+  '..oMooKKKKooMo..',
+  '..oMooKkkKooMo..',
+  '..oMo.oooo.oMo..',
+  '..oMo..YO..oMo..',
+  '..oMo.YOOY.oMo..',
+  '..oMoYORROYoMo..',
+  '.ooooYRRRRYoooo.',
+  'oLLBoLLBoLLBoLBo',
+  'oBBDoBBDoBBDoBDo',
+  'oooooooooooooooo',
+  '................',
+];
+
+const HEARTH_B = [
+  '................',
+  '..oooooooooooo..',
+  '..oMMMMMMMMMMo..',
+  '..oMooooooooMo..',
+  '..oMo.oKKo.oMo..',
+  '..oMooKKKKooMo..',
+  '..oMooKkkKooMo..',
+  '..oMo.oooo.oMo..',
+  '..oMo.Y..Y.oMo..',
+  '..oMo.YOY..oMo..',
+  '..oMoYOROY.oMo..',
+  '.ooooYORRRYoooo.',
+  'oLLBoLLBoLLBoLBo',
+  'oBBDoBBDoBBDoBDo',
+  'oooooooooooooooo',
+  '................',
+];
+
+const WORKBENCH = [
+  '................',
+  '................',
+  '................',
+  '.........oooo...',
+  '..oooo...oMMo...',
+  '.oSSSSo..oMmo...',
+  '.ooHHoo.oMMMMo..',
+  'oooooooooooooooo',
+  'oLLLLLLLLLLLLLLo',
+  'oBBBBbBBBBbBBBBo',
+  'oooooooooooooooo',
+  '.oBo........oBo.',
+  '.oBooooooooooBo.',
+  '.oBbbbbbbbbbbBo.',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const STOREHOUSE = [
+  '................',
+  '.......oo.......',
+  '.....ooTToo.....',
+  '...ooTTTTTToo...',
+  '.ooTTTTTTTTTToo.',
+  'oTTtTTTtTTTtTTTo',
+  'oooooooooooooooo',
+  '.oBBBBBBBBBBBBo.',
+  '.oBooooooooooBo.',
+  '.oBoLLbLLbLLoBo.',
+  '.oBoLLrLLrLLoBo.',
+  '.oBorrrrrrrroBo.',
+  '.oBoLLbLLbLLoBo.',
+  '.oRQRRQRRQRRQRo.',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const LOOKOUT = [
+  '.......o........',
+  '.......oFFFo....',
+  '.......oFFo.....',
+  '...oooooooooo...',
+  '..oTTTTTTTTTTo..',
+  '..oooooooooooo..',
+  '...oB......Bo...',
+  '..oooooooooooo..',
+  '..oBbBBbBBbBBo..',
+  '..oooooooooooo..',
+  '...oBor..roBo...',
+  '...oBorrrroBo...',
+  '...oBor..roBo...',
+  '...oBorrrroBo...',
+  '...ooo....ooo...',
+  '................',
+];
+
+const BUILD_WOODS = [
+  { L: '#c08a58', B: '#8a5a3b', b: '#5e3b27' },
+  { L: '#ffffff', B: '#ddd6c4', b: '#a89e88' },
+  { L: '#a8703f', B: '#7b5033', b: '#4f321e' },
+];
+const BUILD_METALS = [{ M: '#e08a3c', m: '#a85e24' }, { M: '#9fb0bf', m: '#66788a' }, { M: '#3d6fe0', m: '#2448a0' }];
+const BUILD_HIDES = [{ H: '#c8a070', h: '#a07a4a' }, { H: '#8a6a4a', h: '#6a4e34' }, { H: '#d8783a', h: '#a0502a' }];
+const BUILD_FIBRES = ['#8fb86a', '#d8c88a', '#ff8a3a'];
+const BRICK_RED = { R: '#b0503a', Q: '#8a3a2a' };
+const FIRE = { Y: '#ffd24a', O: '#ff9a3c', R: '#e5532b' };
+
+/** The five camp buildings, one sprite per level (and a second fire frame for the Cookfire). */
+function campSet() {
+  const shelters = [SHELTER_1, SHELTER_2, SHELTER_3];
+  const set = {} as Record<`camp_${'shelter' | 'cookfire' | 'workbench' | 'storehouse' | 'lookout'}_${1 | 2 | 3}` | `camp_cookfire_${1 | 2 | 3}b`, SpriteDef>;
+  ([1, 2, 3] as const).forEach((level, i) => {
+    const wood = BUILD_WOODS[i];
+    const metal = BUILD_METALS[i];
+    set[`camp_shelter_${level}`] = make(shelters[i], { ...wood, ...BUILD_HIDES[i], ...BRICK_RED, D: '#3a2a20', w: '#ffe08a' });
+    const hearth = { ...FIRE, ...metal, L: '#c8684e', B: '#a04a36', D: '#7a3224', K: '#5a5f6b', k: '#8a90a0' };
+    set[`camp_cookfire_${level}`] = make(HEARTH_A, hearth);
+    set[`camp_cookfire_${level}b`] = make(HEARTH_B, hearth);
+    set[`camp_workbench_${level}`] = make(WORKBENCH, { ...wood, ...metal, S: '#b7bfcc', H: '#a0703f' });
+    set[`camp_storehouse_${level}`] = make(STOREHOUSE, { ...wood, ...BRICK_RED, T: '#7a5a8a', t: '#5a4068', r: BUILD_FIBRES[i] });
+    set[`camp_lookout_${level}`] = make(LOOKOUT, { ...wood, T: '#7a5a8a', F: '#e5534b', r: BUILD_FIBRES[i] });
+  });
+  return set;
+}
+
 export const SPRITES = {
   // Trees
   tree_pine: make(CONIFER, { L: '#6fae4f', M: '#3f7d3a', D: '#25512c', T: '#8a5a3b', t: '#5e3b27' }),
@@ -2294,6 +2556,16 @@ export const SPRITES = {
   sandals_starsilk: make(SHOES, { C: '#f2c14e', T: '#4a3a7a', S: '#2e2448' }),
   vestments_starsilk: make(ROBE, { C: '#4a3a7a', T: '#f2c14e' }),
   attr_wis: make(OWL, { B: '#8a6a4a', b: '#5e4632', W: '#f4e8c8', K: '#1b1420', Y: '#f2c14e', L: '#d8c8a8', l: '#b0a080' }),
+  // Construction
+  icon_construction: make(HAMMER, { S: '#b7bfcc', s: '#7d8696', W: '#ffffff', H: '#a0703f', h: '#6e4a28' }),
+  stone: make(STONES, { L: '#c8c2c8', M: '#9a939c', D: '#6c6670' }),
+  brick: make(BRICKS, { L: '#d8806a', R: '#b0503a', D: '#8a3a2a' }),
+  plank_pine: make(PLANKS, { L: '#c99d63', B: '#a8784a', b: '#8a5a3b', W: '#efcf98' }),
+  plank_birch: make(PLANKS, { L: '#f4efe2', B: '#d8cfba', b: '#a89e88', W: '#f5e3b5' }),
+  plank_oak: make(PLANKS, { L: '#9a6a42', B: '#7b5033', b: '#4f321e', W: '#ddae6c' }),
+  plank_ashwood: make(PLANKS, { L: '#b0a8a2', B: '#8a827c', b: '#e0702e', W: '#ffc27a' }),
+  plank_ironbark: make(PLANKS, { L: '#8a97a8', B: '#5f6b7d', b: '#3a4352', W: '#cdd6e1' }),
+  ...campSet(),
   scenery_reeds: make(REEDS, { B: '#7a4a2a', G: '#5f8a3a', g: '#3f6a2a', W: '#4a7a8a', w: '#6a9aa8' }),
   scenery_stalagmite: make(STALAGMITE, { L: '#a8988a', M: '#6c5e58', D: '#3e3436', Y: '#ff8a2a' }),
 } satisfies Record<string, SpriteDef>;

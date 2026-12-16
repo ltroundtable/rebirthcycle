@@ -1,5 +1,7 @@
 import { sprite } from '../../art/sprites';
 import { ATTRIBUTES } from '../../game/data/attributes';
+import { campBonus } from '../../game/buildings';
+import { EXTRA_CHANCE_PER_LEVEL } from '../../game/data/construction';
 import { burnChance, COOKING_HEAL_BONUS_PER_LEVEL, CRAFTING, type Recipe } from '../../game/data/crafting';
 import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potions';
 import { brewEffectText } from './supplies';
@@ -12,11 +14,24 @@ import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 import { gearStats } from '../../game/itemInfo';
 import { armorExtras } from './bank';
+import { CAMP_HINT, campPanel } from './campPanel';
 import { enchantGearPanel } from './enchantGear';
 import { skillHeader } from './skillHeader';
 
 /** The Enchanting page's extra tab (v0.16.0): enchanting gear instead of crafting. */
 const ENCHANT_TAB = 'Enchant gear';
+/** The Construction page's extra tab (v0.18.0), which comes first: the camp and its buildings. */
+const CAMP_TAB = 'Camp';
+
+/** A tab that shows its own panel instead of recipe cards. */
+interface ExtraTab {
+  name: string;
+  /** Goes before the recipe tabs, and opens first. */
+  first: boolean;
+  /** Replaces the page's hint while the tab is open (none hides it). */
+  hint?: string;
+  panel: { el: HTMLElement; render: () => void; update?: () => void };
+}
 
 /** Remembers which metal tab was open per skill while the page is rebuilt. */
 const selectedGroup: Partial<Record<CraftingSkillId, string>> = {};
@@ -34,20 +49,42 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
   const header = skillHeader(game, skill);
   const level = game.level(skill);
 
+  const extra: ExtraTab | null =
+    skill === 'enchanting'
+      ? { name: ENCHANT_TAB, first: false, panel: enchantGearPanel(ctx) }
+      : skill === 'construction'
+        ? { name: CAMP_TAB, first: true, hint: CAMP_HINT, panel: campPanel(ctx) }
+        : null;
+  const showingExtra = () => extra !== null && selectedGroup[skill] === extra.name;
+
   // Tabs (e.g. metals for Smithing). Default to the highest tab you can use.
   const groups = [...new Set(def.recipes.map((r) => r.group).filter((g): g is string => g !== null))];
   if (groups.length && !selectedGroup[skill]) {
-    selectedGroup[skill] = [...groups].reverse().find((g) => def.recipes.some((r) => r.group === g && r.level <= level)) ?? groups[0];
+    selectedGroup[skill] = extra?.first ? extra.name : [...groups].reverse().find((g) => def.recipes.some((r) => r.group === g && r.level <= level)) ?? groups[0];
   }
 
   const tabs = h('div', { class: 'tier-tabs' });
   const grid = h('div', { class: 'card-grid' });
-  const gearPanel = skill === 'enchanting' ? enchantGearPanel(ctx) : null;
-  const enchanting = () => gearPanel !== null && selectedGroup[skill] === ENCHANT_TAB;
   let cards: { recipe: Recipe; update: (active: number | null) => void }[] = [];
 
   function renderTabs() {
+    const extraTab = extra
+      ? h(
+          'button',
+          {
+            type: 'button',
+            class: `tier-tab${showingExtra() ? ' active' : ''}`,
+            onClick: () => {
+              selectedGroup[skill] = extra.name;
+              renderTabs();
+              renderCards();
+            },
+          },
+          extra.name,
+        )
+      : null;
     tabs.replaceChildren(
+      ...(extraTab && extra?.first ? [extraTab] : []),
       ...groups.map((g) => {
         const first = def.recipes.find((r) => r.group === g);
         const locked = first ? first.level > level : false;
@@ -63,26 +100,10 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
             },
           },
           g,
-          first ? h('span', { class: 'tier-tab-level' }, `Lv ${first.level}`) : null,
+          first && groups.length > 1 ? h('span', { class: 'tier-tab-level' }, `Lv ${first.level}`) : null,
         );
       }),
-      ...(gearPanel
-        ? [
-            h(
-              'button',
-              {
-                type: 'button',
-                class: `tier-tab${enchanting() ? ' active' : ''}`,
-                onClick: () => {
-                  selectedGroup[skill] = ENCHANT_TAB;
-                  renderTabs();
-                  renderCards();
-                },
-              },
-              ENCHANT_TAB,
-            ),
-          ]
-        : []),
+      ...(extraTab && !extra?.first ? [extraTab] : []),
     );
   }
 
@@ -163,6 +184,8 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
             h('span', { class: 'brew-effect' }, brewEffectText(output.id).split(' for ')[0]),
             h('span', { class: 'heal' }, `Lasts ${lasts} (+${pct(bonus)})`),
           );
+        } else if (def.masteryEffect === 'extra') {
+          effect.replaceChildren(h('span', { class: 'heal' }, `${pct(mastery.level * EXTRA_CHANCE_PER_LEVEL)} chance of a free extra one`));
         } else {
           const burn = burnChance(game.level(skill), recipe.level);
           const bonus = mastery.level * COOKING_HEAL_BONUS_PER_LEVEL;
@@ -180,11 +203,12 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
   }
 
   function renderCards() {
-    grid.hidden = enchanting();
-    hintEl.hidden = enchanting();
-    if (gearPanel) {
-      gearPanel.el.hidden = !enchanting();
-      if (enchanting()) gearPanel.render();
+    grid.hidden = showingExtra();
+    hintEl.hidden = showingExtra() && !extra?.hint;
+    setText(hintEl, showingExtra() && extra?.hint ? extra.hint : hint + campHints);
+    if (extra) {
+      extra.panel.el.hidden = !showingExtra();
+      if (showingExtra()) extra.panel.render();
     }
     const list = groups.length ? def.recipes.filter((r) => r.group === selectedGroup[skill]) : def.recipes;
     const made = list.map(makeCard);
@@ -194,13 +218,23 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
   }
 
   const hint =
-    def.masteryEffect === 'duration'
+    def.masteryEffect === 'extra'
+      ? `Tap a recipe to start, and tap it again to stop. Logs become planks and stone becomes bricks, for the camp's buildings. A recipe's mastery adds a chance of a free extra one (up to 20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
+      : def.masteryEffect === 'duration'
       ? `Tap a recipe to start, and tap it again to stop. It uses flora and other materials from your Bank and stops when you run out. Potions are drunk before fights and poisons coat your weapon: pick them next to Food on the Fight or Explore page. A recipe's mastery makes what it brews last longer (up to +50%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : def.masteryEffect === 'quality'
       ? `Tap a recipe to start, and tap it again to stop. It uses materials from your Bank and stops when you run out. Each item rolls a quality: ${QUALITIES.map((q) => QUALITY_INFO[q].name).join(', ')}. A recipe's mastery raises the odds of better quality. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : `Tap a recipe to start, and tap it again to stop. It uses fish and meat from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
 
-  const hintEl = h('p', { class: 'hint' }, hint);
+  // What the camp adds to this skill, once it's built.
+  const workbench = campBonus(game.state, 'workbench');
+  const cookfire = skill === 'cooking' ? campBonus(game.state, 'cookfire') : 0;
+  const campHints = [
+    workbench ? ` Your Workbench gives a ${pct(workbench)} chance to use up no materials.` : '',
+    cookfire ? ` Your Cookfire gives a ${pct(cookfire)} chance of an extra portion.` : '',
+  ].join('');
+
+  const hintEl = h('p', { class: 'hint' });
   const el = h(
     'section',
     { class: 'page' },
@@ -208,12 +242,16 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
     header.el,
     hintEl,
     groups.length ? tabs : null,
-    gearPanel?.el ?? null,
+    extra?.panel.el ?? null,
     grid,
   );
 
   function update() {
     header.update();
+    if (showingExtra()) {
+      extra?.panel.update?.();
+      return;
+    }
     const current = game.currentAction();
     for (const c of cards) {
       const active = current?.action.skill === skill && current.action.target === c.recipe.id;
@@ -227,14 +265,14 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
     el,
     update,
     onSummary(summary) {
-      if (!enchanting()) return;
+      if (skill !== 'enchanting' || !showingExtra()) return;
       // Only when essence, gear or the Enchanting level changed, so other work doesn't redraw it under your finger.
       const matters = (key: string) => {
         const def = ITEMS[baseIdOf(key)];
         return !!def && (def.category === 'essence' || !!def.gear);
       };
       const changed = [...Object.keys(summary.items), ...Object.keys(summary.consumed)].some(matters);
-      if (changed || summary.levelUps.some((l) => l.skill === skill)) gearPanel?.render();
+      if (changed || summary.levelUps.some((l) => l.skill === skill)) extra?.panel.render();
     },
   };
 }

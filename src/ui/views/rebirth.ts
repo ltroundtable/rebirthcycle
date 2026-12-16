@@ -15,6 +15,7 @@ const LOSE = [
   'STR, DEX, CON, INT and WIS levels',
   'The Bank and worn gear (but not your Lucky Coins or heirloom)',
   'Finds: spots and enemies lock again',
+  'The camp’s buildings',
 ];
 const KEEP = [
   'Lucky Coins you don’t spend, and the Luck they give',
@@ -216,7 +217,7 @@ function openRebirthScreen(ctx: AppContext): void {
       h(
         'p',
         { class: 'hint' },
-        `Lost on rebirth: skill and attribute levels, the Bank, worn gear and finds. Kept: coins, upgrades, achievements and all mastery. Your Life ${s.rebirth.life} grave will hold ${Math.round(GRAVE_SHARE * 100)}% of each Bank stack you leave behind.`,
+        `Lost on rebirth: skill and attribute levels, the Bank, worn gear, finds and camp buildings. Kept: coins, upgrades, achievements and all mastery. Your Life ${s.rebirth.life} grave will hold ${Math.round(GRAVE_SHARE * 100)}% of each Bank stack you leave behind.`,
       ),
     ],
     [

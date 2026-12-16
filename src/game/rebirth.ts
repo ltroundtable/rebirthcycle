@@ -78,7 +78,7 @@ export function graveGoods(state: GameState, heirloom: string | null): Record<st
 
 /**
  * Builds the next life. Lost: skill levels (Exploration too), the five trained attributes, the Bank,
- * worn gear and finds. Kept: Lucky Coins not spent, all mastery, achievements, shop upgrades,
+ * worn gear, finds and the camp's buildings. Kept: Lucky Coins not spent, all mastery, achievements, shop upgrades,
  * lifetime stats and settings. Call rebirthError first.
  */
 export function performRebirth(state: GameState, plan: RebirthPlan, now: number): GameState {
@@ -90,6 +90,7 @@ export function performRebirth(state: GameState, plan: RebirthPlan, now: number)
     ...state.stats,
     kills: { ...state.stats.kills },
     bossCoinsClaimed: [...state.stats.bossCoinsClaimed],
+    campBuilt: { ...state.stats.campBuilt },
   };
   next.achievements = [...state.achievements];
   next.itemsSeen = [...state.itemsSeen];

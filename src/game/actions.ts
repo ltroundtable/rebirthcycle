@@ -1,11 +1,23 @@
 import type { SpriteId } from '../art/spriteData';
 import type { TrainedAttributeId } from './data/attributes';
 import { ENEMIES } from './data/combat';
+import {
+  BUILDING_BY_ID,
+  BUILDING_LEVELS,
+  buildingDurationMs,
+  buildingInputs,
+  buildingSprite,
+  buildingXp,
+  EXTRA_CHANCE_PER_LEVEL,
+  isBuildingId,
+  type BuildingId,
+} from './data/construction';
 import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe } from './data/crafting';
 import { areaForFind, exploreArea, gatherFindKey } from './data/exploration';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type GatherNode, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID } from './data/spells';
+import { buildProblem, campBonus } from './buildings';
 import { areaFindsNeeded, foundCount, isFound } from './finds';
 import {
   ACTION_SKILL_IDS,
@@ -30,7 +42,8 @@ export interface ActionInfo {
   /** e.g. "Chopping Pine" */
   label: string;
   sprite: SpriteId;
-  masteryKey: string;
+  /** Null for camp buildings, which have no mastery. */
+  masteryKey: string | null;
   /** Why the action can't run right now, or null if it can. */
   blockedReason: string | null;
   /** Grants the rewards for one finished repetition. */
@@ -69,14 +82,14 @@ export function luckyCoinChance(state: GameState): number {
 function finishAction(
   st: GameState,
   summary: Summary,
-  key: string,
+  key: string | null,
   baseSeconds: number,
   skillXp: number,
   trains: { main: TrainedAttributeId; minor: TrainedAttributeId },
   options: { attributeMultiplier?: number; rollCoin?: boolean } = {},
 ): void {
   const m = options.attributeMultiplier ?? 1;
-  addMasteryXp(st, key, baseSeconds * MASTERY_XP_PER_SECOND, summary);
+  if (key) addMasteryXp(st, key, baseSeconds * MASTERY_XP_PER_SECOND, summary);
   addAttributeXp(st, trains.main, skillXp * MAIN_ATTRIBUTE_SHARE * m, summary);
   addAttributeXp(st, trains.minor, skillXp * MINOR_ATTRIBUTE_SHARE * m, summary);
   if (options.rollCoin !== false) rollLuckyCoin(st, summary);
@@ -94,6 +107,7 @@ export function rollLuckyCoin(st: GameState, summary: Summary, multiplier = 1): 
 /**
  * One gathering action's rewards. While exploring, a rich spot multiplies the materials, skill XP
  * and attribute XP (mastery stays normal), and the encounter rolls the Lucky Coin instead.
+ * The camp's Storehouse sometimes doubles the materials (not gems, treasure or XP). Returns whether it did.
  */
 export function gatherRewards(
   st: GameState,
@@ -101,12 +115,15 @@ export function gatherRewards(
   node: GatherNode,
   summary: Summary,
   options: { multiplier?: number; rollCoin?: boolean } = {},
-): void {
+): boolean {
   const def = GATHERING[skillId];
   const m = options.multiplier ?? 1;
-  addItem(st, node.itemId, m, summary);
-  // Some spots sometimes give a second item too (Foraging's toxic plants).
-  for (const b of node.bonuses ?? []) if (Math.random() < b.chance) addItem(st, b.itemId, m, summary);
+  const doubled = Math.random() < campBonus(st, 'storehouse');
+  const qty = doubled ? m * 2 : m;
+  if (doubled) summary.camp.doubled++;
+  addItem(st, node.itemId, qty, summary);
+  // Some spots give a second item too (Mining's stone, Foraging's toxic plants).
+  for (const b of node.bonuses ?? []) if (Math.random() < b.chance) addItem(st, b.itemId, qty, summary);
   addXp(st, skillId, node.xp * m, summary);
   if (def.rareFinds) {
     const found = rollRareFind(def.rareFinds);
@@ -119,6 +136,7 @@ export function gatherRewards(
     attributeMultiplier: m,
     rollCoin: options.rollCoin,
   });
+  return doubled;
 }
 
 /** Why a gathering spot can't be worked idly yet (not found enough, or level too low), or null. */
@@ -159,7 +177,31 @@ function describeGathering(state: GameState, skillId: GatheringSkillId, target: 
   };
 }
 
+/** Raising a camp building to its next level. It's done once, so the hero stops when it's finished. */
+function describeBuilding(state: GameState, id: BuildingId): ActionInfo {
+  const def = BUILDING_BY_ID[id];
+  const level = Math.min(BUILDING_LEVELS, state.camp[id] + 1);
+  return {
+    durationMs: buildingDurationMs(def, level) * quickHandsMultiplier(state),
+    label: `Building ${def.name} (level ${level})`,
+    sprite: buildingSprite(id, level),
+    masteryKey: null,
+    blockedReason: buildProblem(state, id),
+    complete(st, summary) {
+      const xp = buildingXp(def, level);
+      for (const input of buildingInputs(def, level)) removeItem(st, input.itemId, input.qty, summary);
+      st.camp[id] = level;
+      st.stats.campBuilt[id] = Math.max(st.stats.campBuilt[id], level);
+      summary.built.push({ id, level });
+      addXp(st, 'construction', xp, summary);
+      finishAction(st, summary, null, buildingDurationMs(def, level) / 1000, xp, CRAFTING.construction.trains);
+      st.action = null;
+    },
+  };
+}
+
 function describeCrafting(state: GameState, skillId: CraftingSkillId, target: string): ActionInfo | null {
+  if (skillId === 'construction' && isBuildingId(target)) return describeBuilding(state, target);
   const def = CRAFTING[skillId];
   const recipe = findRecipe(skillId, target);
   if (!recipe) return null;
@@ -175,7 +217,7 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
   }
 
   return {
-    // Crafting mastery improves quality or healing instead of speed (Quick Hands still speeds it up).
+    // Crafting mastery improves quality, healing and the like instead of speed (Quick Hands still speeds it up).
     durationMs: recipe.durationMs * quickHandsMultiplier(state),
     label: `${skill.verb} ${recipe.name}`,
     sprite: recipe.sprite,
@@ -184,7 +226,9 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
     complete(st, summary) {
       const masteryNow = masteryLevel(st.mastery[key] ?? 0);
       const levelNow = levelForXp(st.skills[skillId].xp);
-      for (const input of recipe.inputs) removeItem(st, input.itemId, input.qty, summary);
+      // The Workbench sometimes saves the materials, all of them, whatever comes of the craft.
+      if (Math.random() < campBonus(st, 'workbench')) summary.camp.saved++;
+      else for (const input of recipe.inputs) removeItem(st, input.itemId, input.qty, summary);
 
       if (def.burns && Math.random() < burnChance(levelNow, recipe.level)) {
         addItem(st, BURNT_FISH_ID, 1, summary);
@@ -192,7 +236,11 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
       } else {
         const quality = def.masteryEffect === 'quality' ? rollQuality(masteryNow) : 'common';
         const made = itemKey(recipe.outputId, quality);
-        addItem(st, made, 1, summary);
+        // A free extra one: the Cookfire's portion, or plank and brick mastery.
+        const portion = skillId === 'cooking' && Math.random() < campBonus(st, 'cookfire');
+        if (portion) summary.camp.portions++;
+        const extra = portion || (def.masteryEffect === 'extra' && Math.random() < masteryNow * EXTRA_CHANCE_PER_LEVEL);
+        addItem(st, made, extra ? 2 : 1, summary);
         addXp(st, skillId, recipe.xp, summary);
         if (quality === 'superior' || quality === 'masterwork') summary.notableCrafts.push(made);
         if (quality === 'masterwork') st.stats.masterworks++;

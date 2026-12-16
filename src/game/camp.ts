@@ -1,17 +1,16 @@
-// Resting at camp: HP and mana refill while the hero isn't fighting or exploring.
+// At camp (whenever the hero isn't fighting or exploring): mana refills, and the Shelter adds to HP regen.
 // With Wanderlust's Auto-explore on, a hero who fell heads back out once HP is full.
 
 import { heroStats, type HeroStats } from './combat';
-import { REGEN_PER_SECOND } from './data/combat';
 import { exploreArea } from './data/exploration';
 import { areaUnlocked, newTrip } from './explore';
 import type { GameState } from './state';
 import type { Summary } from './summary';
 import { upgradeRank } from './upgrades';
 
-/** HP refilled per second of rest. A Quartz Ring adds to it (and works in fights too). */
+/** HP healed per second at camp: the hero's own regen (with any Quartz Ring) plus what the Shelter adds. */
 export function restHpPerSecond(hero: HeroStats): number {
-  return hero.maxHp * (REGEN_PER_SECOND + hero.hpRegen);
+  return hero.maxHp * (hero.hpRegen + hero.campRegen);
 }
 
 /** Refills HP and mana for `ms` of rest. */

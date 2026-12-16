@@ -11,6 +11,7 @@ import { bossAppears } from '../game/explore';
 import { areaCharted, isFound } from '../game/finds';
 import type { GameState } from '../game/state';
 import { ENEMIES } from '../game/data/combat';
+import { BUILDING_BY_ID, BUILDING_LEVELS, BUILDINGS, buildingSkillLevel, buildingSprite } from '../game/data/construction';
 import { CRAFTING } from '../game/data/crafting';
 import { ENCHANT_TIERS_IN_GAME, ENCHANTMENTS, enchantName, ROMAN } from '../game/data/enchantments';
 import { GATHERING } from '../game/data/gathering';
@@ -18,6 +19,7 @@ import { enchantLevel } from '../game/enchant';
 import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
 import { REBIRTH_BOSS_ID } from '../game/data/rebirth';
 import {
+  CAMP_SKILL_IDS,
   CRAFTING_SKILL_IDS,
   GATHERING_SKILL_IDS,
   isCraftingSkill,
@@ -94,6 +96,19 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
       const name = ITEMS[r.outputId]?.name ?? r.name;
       return { level: r.level, name, text: `Unlocked: ${name}` };
     });
+    // Construction also unlocks the buildings' levels (v0.18.0).
+    if (skill === 'construction') {
+      return [
+        ...recipes,
+        ...BUILDINGS.flatMap((b) =>
+          Array.from({ length: BUILDING_LEVELS }, (_, i) => ({
+            level: buildingSkillLevel(b, i + 1),
+            name: `building:${b.id}`,
+            text: i ? `You can now raise your ${b.name} to level ${i + 1}` : `You can now build a ${b.name}`,
+          })),
+        ),
+      ];
+    }
     if (skill !== 'enchanting') return recipes;
     // Enchanting also unlocks enchantments for gear (v0.16.0).
     return [
@@ -220,7 +235,8 @@ export class App implements AppContext {
       }
     };
     addSkillButtons('Gathering', GATHERING_SKILL_IDS);
-    addSkillButtons('Crafting', CRAFTING_SKILL_IDS);
+    addSkillButtons('Crafting', CRAFTING_SKILL_IDS.filter((id) => !CAMP_SKILL_IDS.includes(id)));
+    addSkillButtons('Camp', CAMP_SKILL_IDS);
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Adventure'));
     this.workIndicators.push({
       btn: addButton('Fight', 'icon_swords', 'fight', (t) => t === 'fight', '', h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Fighting now' }))),
@@ -356,12 +372,19 @@ export class App implements AppContext {
         if (attr) pop(`attribute:${up.attribute}`, `${attr.name} ${up.to}`, 'attribute');
       }
     }
+    for (const { id, level } of summary.built) {
+      const def = BUILDING_BY_ID[id];
+      this.toaster.toast(`${def.name} ${level > 1 ? `level ${level} ` : ''}built! ${def.effect(def.values[level - 1])}.`, 'level', {
+        key: `built:${id}`,
+        icon: sprite(buildingSprite(id, level), 24),
+      });
+    }
     if (summary.outOfFood) this.toast('Your hero is out of food!', 'warn');
     if (summary.stopped) this.toast(summary.stopped, 'warn');
     if (summary.luckyCoins > 0) this.showLuckyCoin(summary.luckyCoins, summary.bossCoins);
 
     // Refresh on level-ups and unlocks, and when the Cinder Drake first falls (the Hero page gains its Rebirth tab).
-    if (summary.levelUps.length > 0 || summary.unlocks.length > 0 || summary.bossCoins.includes(REBIRTH_BOSS_ID)) this.refresh();
+    if (summary.levelUps.length > 0 || summary.unlocks.length > 0 || summary.built.length > 0 || summary.bossCoins.includes(REBIRTH_BOSS_ID)) this.refresh();
     else this.view?.onSummary?.(summary);
     this.glowLevelUps(summary);
   }
@@ -384,6 +407,14 @@ export class App implements AppContext {
    * Rare finds and Fine-or-better crafts stand out. Lucky Coins are left out: they get their own window.
    */
   private toastItems(summary: Summary, bankTotals: boolean): void {
+    // The Workbench's savings have no item to show, so they get their own line.
+    if (summary.camp.saved > 0) {
+      const key = 'camp:saved';
+      const count = (this.toaster.isShowing(key) ? (this.itemPopupCounts.get(key) ?? 0) : 0) + summary.camp.saved;
+      this.itemPopupCounts.set(key, count);
+      const bench = buildingSprite('workbench', this.game.state.camp.workbench);
+      this.toaster.toast(`Workbench: no materials used${count > 1 ? ` ×${fmt(count)}` : ''}`, 'good', { key, icon: sprite(bench, 24) });
+    }
     for (const [key, qty] of Object.entries(summary.items)) {
       if (key === LUCKY_COIN_ID || qty <= 0) continue;
       const view = itemView(key);
