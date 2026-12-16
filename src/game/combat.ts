@@ -392,7 +392,7 @@ function trainDamageDealt(
 const EPSILON = 1e-6;
 
 /**
- * Starts casting a spell: pays its mana, trains its mastery (2 XP per mana it costs) and counts the cast.
+ * Starts casting a spell: pays its mana, trains its mastery (10 XP per mana it costs) and counts the cast.
  * A Sapphire Ring sometimes makes a cast free: no mana, and no cooldown when it goes off. The spell still
  * has to be ready and affordable to start with.
  */

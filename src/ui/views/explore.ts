@@ -377,7 +377,7 @@ export function exploreView(ctx: AppContext): View {
       setText(
         info,
         open
-          ? `${area.name}: ${ENEMIES[area.enemyIds[0]] ? `enemies level ${ENEMIES[area.enemyIds[0]].level}–${ENEMIES[area.enemyIds[area.enemyIds.length - 1]]?.level}` : ''} · ${area.xpPerEncounter} Exploration XP per encounter · ${fmtSeconds(walkMs(s, area))} between encounters`
+          ? `${area.name}: ${ENEMIES[area.enemyIds[0]] ? `enemies level ${ENEMIES[area.enemyIds[0]].level}–${ENEMIES[area.enemyIds[area.enemyIds.length - 1]]?.level}` : ''} · ${area.xpPerEncounter} Exploration XP per encounter, plus more for what you find · ${fmtSeconds(walkMs(s, area))} between encounters`
           : `Reach Exploration level ${area.unlockLevel} to explore ${area.name}. You are level ${explorationLevel(s)}.`,
       );
       const here = s.explore?.areaId === area.id;
@@ -521,7 +521,7 @@ export function exploreView(ctx: AppContext): View {
       pageIntro(
         'explore',
         'Your hero walks through an area and meets whatever turns up. HP doesn\'t refill while exploring, so bring food and a healing spell.',
-        'You can meet enemies, gathering spots, treasure caches, traps and shrines. Find a spot or enemy enough times to unlock it on the Skills or Fight page. Each area\'s boss is only found while exploring it, once the area is charted (every spot and enemy unlocked) and your Exploration level is high enough.',
+        'You can meet enemies, gathering spots, treasure caches, traps and shrines. Each encounter gives Exploration XP, and so does what turns up: spots, caches, traps and shrines a little, and enemies more the tougher they are. Find a spot or enemy enough times to unlock it on the Skills or Fight page. Each area\'s boss is only found while exploring it, once the area is charted (every spot and enemy unlocked) and your Exploration level is high enough.',
       ),
       trip,
       camp,

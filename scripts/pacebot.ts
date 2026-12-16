@@ -10,6 +10,7 @@
 import { Game } from '../src/game/game';
 import { newGame, GEAR_SLOTS, type GameState } from '../src/game/state';
 import { levelForXp } from '../src/game/xp';
+import { masteryLevel } from '../src/game/mastery';
 import { attributeLevel } from '../src/game/attributes';
 import { heroStats, maxHp, spellUnlocked } from '../src/game/combat';
 import { explorationLevel, areaUnlocked } from '../src/game/explore';
@@ -314,7 +315,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   }
 
   function trainCrafting(skill: CraftingSkillId): Step[] {
-    const options = (skill === 'cooking' ? FOOD_RECIPES : CRAFTING[skill].recipes).filter((r) => recipeDoable(skill, r));
+    const options = (skill === 'cooking' ? FOOD_RECIPES : CRAFTING[skill].recipes).filter((r) => recipeDoable(skill, r) && r.inputs.every((i) => gatherSource[i.itemId]));
     const r = options.sort((a, b) => b.xp / b.durationMs - a.xp / a.durationMs)[0];
     if (!r) return [];
     const perCraftMs = r.durationMs + r.inputs.reduce((sum, i) => sum + i.qty * (gatherSource[i.itemId]?.node.durationMs ?? 0), 0);
@@ -425,4 +426,11 @@ for (let i = 0; i < runs; i++) {
   console.log('time split:', Object.entries(r.timeBy).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${((100 * v) / total).toFixed(0)}%`).join(', '));
   console.log('levels:', JSON.stringify(r.levels), 'attrs:', JSON.stringify(r.attributes));
   console.log('gear:', JSON.stringify(r.gear));
+  // The four highest masteries of each kind, then the five attribute masteries.
+  const top: Record<string, number[]> = {};
+  for (const [key, xp] of Object.entries(r.state.mastery)) {
+    const kind = key.split(':')[0];
+    (top[kind in GATHERING ? 'spots' : kind in CRAFTING ? 'recipes' : kind] ??= []).push(masteryLevel(xp));
+  }
+  console.log('mastery:', Object.entries(top).map(([k, v]) => `${k} ${v.sort((a, b) => b - a).slice(0, 4).join('/')}`).join('; '), '; attributes', TRAINED_ATTRIBUTE_IDS.map((id) => masteryLevel(r.state.attributeMastery[id])).join('/'));
 }

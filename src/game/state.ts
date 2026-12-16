@@ -26,11 +26,13 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v14: Foraging and Alchemy: potion and poison slots in `combatSettings`, the active potion and
  *      weapon coating in `buffs`, and a poison on the enemy in `CombatState`.
  * v15: Hunting, Leatherworking and Tailoring (new skills; older saves start them at 0).
+ * v16: Woodworking, the off-hand slot in `equipment`, and `enemyTimerMs` can start below 0 (bows).
  * v17: Extracting and Jewelcrafting, the amulet and ring slots, enchantments in item keys
  *      ("copper_sword@fine~sharp2"), and `heroAction.free` (a Sapphire Ring's free spell).
- * v16: Woodworking, the off-hand slot in `equipment`, and `enemyTimerMs` can start below 0 (bows).
+ * v18: longer attribute and mastery curves. Older saves' attribute and mastery XP is converted, so
+ *      every level (and the progress toward the next one) stays the same.
  */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';

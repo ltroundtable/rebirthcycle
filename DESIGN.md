@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.5 · 2026-12-16 · Milestones 1–12 are live (v0.16.0).
+**Status:** Draft v2.6 · 2026-12-16 · Milestones 1–12 and the XP update are live (v0.17.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -58,12 +58,13 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 
 ### How attributes grow
 - **STR, DEX, CON, INT and WIS** each have their own level and XP bar. They are trained **only by doing things** (there are no free points to assign), and they level more slowly than skills.
-- **How much XP:** each action gives its main attribute a fixed amount equal to its base time in seconds (Pine always gives 3), and its minor attribute half that. First guess: about 4–5 hours of training an attribute as the main one reaches level 50.
+- **How much XP (v0.17.0):** each action gives its main attribute **a third of the skill XP** it pays, and its second attribute **a sixth**. So attributes stay the same distance behind skills in every tier. Fights pay attributes by what happens in them (§6).
+- **The curve:** level 100 takes **2,729,258 XP**, more than a skill's 1,174,725, because everything feeds attributes (decided 2026-12-16). It starts at 30 XP for level 2 and grows 9.6% a level. Only mining, with today's three tiers, Mining reaches 100 in about 25 hours and Strength in about 140.
 - **Luck is different.** Luck is never trained. See **§9 Lucky Coins**.
 
 ### Attribute mastery
 *(Added in v0.5.0.)*
-- **Mastery tracks:** STR, DEX, CON, INT and WIS each have a **mastery track from 0 to 100**. It uses the same curve as action mastery (about 34 hours of training for 100).
+- **Mastery tracks:** STR, DEX, CON, INT and WIS each have a **mastery track from 0 to 100**. It uses the same curve as action mastery: about 5 million XP for 100 (v0.17.0), which takes several lives.
 - **Earning it:** every point of attribute XP earned also counts as mastery XP. The mastery bonus itself doesn't add to mastery.
 - **Bonus:** each mastery level gives **+0.1% XP for that attribute**, so 100 gives +10%.
 - **Never resets,** including on rebirth.
@@ -298,22 +299,23 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 
 - **Per action:** every action has its own Mastery level: each tree now, and later each ore, fish, recipe and so on.
 - **0 to 100:** Mastery starts at **0**, caps at **100**, and is shown as its own XP bar.
-- **Earning it:** doing an action earns Mastery XP for that action. Each action pays a fixed amount: its base time in seconds (Pine, 3 seconds, always gives 3), so every action takes about the same real time to master.
+- **Earning it:** doing an action earns Mastery XP for that action. Each action pays a fixed amount: **5 for each second of its base time** (Pine, 3 seconds, always gives 15; it was 1 a second before v0.17.0), so every action takes about the same real time to master.
 - **Bonus:** depends on the skill:
   - **Gathering:** each Mastery level makes that action **0.25% faster**, so Mastery 100 is 25% faster.
   - **Smithing:** better quality odds instead of speed (see Item quality).
   - **Cooking:** that food heals **0.2% more per level** instead of speed (+20% at 100).
 - **Never resets,** not even on rebirth.
 - **No "mastered" perk for now.**
-- **First-guess curve** (time spent doing that one action):
+- **The longest climb in the game** (decided 2026-12-16): mastery builds up over many lives, so 100 takes **4,975,481 XP**, more than an attribute or a skill. Up to about level 40 it's as quick as it was before v0.17.0, so a first life still shows plenty of progress.
 
-| Mastery | Time |
+| Mastery | Time spent on that one action |
 |---|---|
-| 1 | about 30 seconds |
-| 10 | about 10 minutes |
+| 10 | about 15 minutes |
 | 25 | about 1 hour |
-| 50 | about 6 hours |
-| 100 | about 34 hours |
+| 50 | about 7 hours |
+| 75 | about 45 hours |
+| 90 | about 134 hours |
+| 100 | about 276 hours |
 
 ---
 
@@ -335,14 +337,14 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 ### Combat training (decided 2026-12-12, v0.7.1)
 Attributes train from fight events, not from time spent:
 
-| Event | Trains | XP (v0.12.1: 60% of the first guess) |
+| Event | Trains | XP (doubled in v0.17.0) |
 |---|---|---|
-| Dealing damage | The weapon's attribute; split evenly for two-attribute weapons (mace: STR + CON, rapier: STR + DEX) | 0.3 per point of damage |
-| Taking damage | CON | 0.15 per point, counted **before armor** so armor doesn't slow it |
-| Dodging an attack | DEX | 0.3 per point of the dodged attack's damage |
-| Critical hit | DEX, on top of the weapon XP | 0.3 per point of the crit's damage |
+| Dealing damage | The weapon's attribute; split evenly for two-attribute weapons (mace: STR + CON, rapier: STR + DEX) | 0.6 per point of damage |
+| Taking damage | CON | 0.3 per point, counted **before armor** so armor doesn't slow it |
+| Dodging an attack | DEX | 0.6 per point of the dodged attack's damage |
+| Critical hit | DEX, on top of the weapon XP | 0.6 per point of the crit's damage |
 
-- **Why 60% (Milestone 8 tuning, decided 2026-12-13):** at the first-guess rates, fighting raised attributes so fast that they outran the gear tiers (about 75 at the Cinder Drake, where Cobalt gear expects 40–50), and level 100 came in 22–29 hours. Now Intelligence and Dexterity reach 100 after about 38 hours of one life, and Constitution after about 58.
+- **Rates over time:** v0.12.1 cut the first-guess rates to 60%, because fights raised attributes faster than the gear tiers expected. v0.17.0 doubled them for the much longer attribute curve, so fights keep up with skills. Attributes still reach about 50–65 by the first Cinder Drake win.
 
 - **Overkill doesn't count:** only damage the enemy had left counts, so every kill is worth the same XP.
 - **Pace:** about the old time-based pace on Greenmeadow Road, and 2–4× faster in Mirewood and Cinder Caves, since you hit (and get hit) harder there. Combat becomes the quicker way to train STR, CON and DEX later on.
@@ -369,7 +371,7 @@ Attributes train from fight events, not from time spent:
 - **Enforcement:** you can't equip gear until you meet its requirement.
 
 ### Enemy mastery (decided 2026-12-12)
-- **Mastery per enemy:** each enemy has its own mastery (0–100). Each **kill** pays a fixed amount (decided 2026-12-13, v0.10.1; it was per second of fighting before), about how long that fight takes with fitting gear: Field Rat 5, Wild Boar 15, Road Bandit 25, Bandit Captain 100, Bog Toad 25, Marsh Lurker 45, Fen Witch 65, The Mire King 250, Cave Bat 40, Rock Golem 120, Ember Imp 90, Cinder Drake 500. A fight you lose gives no mastery.
+- **Mastery per enemy:** each enemy has its own mastery (0–100). Each **kill** pays a fixed amount (decided 2026-12-13, v0.10.1; it was per second of fighting before), about how long that fight takes with fitting gear: Field Rat 25, Wild Boar 75, Road Bandit 125, Bandit Captain 500, Bog Toad 125, Marsh Lurker 225, Fen Witch 325, The Mire King 1,250, Cave Bat 200, Rock Golem 600, Ember Imp 450, Cinder Drake 2,500 (all ×5 in v0.17.0, with the new curve). A fight you lose gives no mastery.
 - **Bonus:** **+0.1% damage against that enemy per level**, so +10% at 100. It never resets.
 
 ### Food healing
@@ -451,12 +453,12 @@ Cast on the action bar when HP is below **"Heal below"** (default 60%, set on th
 Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited only by mana.
 
 ### Spell mastery (decided 2026-12-12)
-- Each spell has its own mastery (0–100), earned at **2 XP per mana spent** casting it.
+- Each spell has its own mastery (0–100), earned at **10 XP per mana spent** casting it (2 before v0.17.0).
 - **+0.1% damage or healing per level** (+10% at 100). Never resets.
 
 ### Training
-- **Attack spell damage** trains INT (0.3 XP per point since v0.12.1; overkill doesn't count). Spell crits train DEX like weapon crits.
-- **Healing from spells** trains WIS (0.3 XP per HP actually restored since v0.12.1; healing past full HP doesn't count).
+- **Attack spell damage** trains INT (0.6 XP per point since v0.17.0; overkill doesn't count). Spell crits train DEX like weapon crits.
+- **Healing from spells** trains WIS (0.6 XP per HP actually restored since v0.17.0; healing past full HP doesn't count).
 - **Ward** (a damage shield) comes later.
 
 ---
@@ -474,12 +476,22 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Camp** (v0.11.0): when the hero isn't exploring, the strip shows them sitting by a campfire next to a tent, with their HP and how long until it's full (or what they're busy with).
 
 ### Exploration skill and area mastery (decided 2026-12-12)
-- **Exploration** is a skill (level 1–100, resets on rebirth). Every encounter pays a **fixed amount** of Exploration XP (decided 2026-12-13, v0.10.1; it was per second before): **6** in Greenmeadow Road, **25** in Mirewood Marsh and **80** in Cinder Caves. With gear that fits each area (about 250 / 130 / 75 encounters an hour), the Bandit Captain appears after about **1.2 hours** of exploring, Mirewood Marsh opens at **3.6 h**, The Mire King at **5.6 h**, Cinder Caves at **9.5 h** and the Cinder Drake at **13.4 h** of exploring alone. A whole first life, with gathering, crafting and cooking, takes about 17–19 h (v0.12.1, PACE-REPORT.md).
+- **Exploration** is a skill (level 1–100, resets on rebirth). Exploring itself pays a fixed amount per encounter, and **whatever turns up adds more** (decided 2026-12-16, v0.17.0; before, every encounter paid a flat 6 / 25 / 80):
+
+  | Area | Exploring itself | Spot, cache, trap or shrine | Enemies | Boss | Average |
+  |---|---|---|---|---|---|
+  | Greenmeadow Road | 2 | +3.3 | +2 / 4.5 / 8 | +25 | about 6 |
+  | Mirewood Marsh | 20 | +8.3 | +15 / 24 / 32 | +117 | about 34 |
+  | Cinder Caves | 100 | +20 | +35 / 80 / 65 | +312 | about 133 |
+
+  - A spot gives a third of its own skill XP (a rich spot triple, and one you can't work yet still counts). An enemy gives a tenth of its max HP.
+  - Greenmeadow's base is low on purpose, so early levels don't fly by.
+  - In a whole first life (pace bot), the Bandit Captain falls at about **1.9 h**, Mirewood Marsh opens at **3.5 h**, The Mire King falls at **8 h**, Cinder Caves opens at **9 h** and the Cinder Drake falls at about **18 h**. Exploration 100 takes about 85 hours of exploring (147 before).
 - **Walking trains nothing else:** skill and attribute XP come from the encounters.
 - **New areas:** Mirewood Marsh opens at **Exploration 20** and Cinder Caves at **40**. Levels 60 and 80 are kept for the later Moonsilver and Emberite areas.
 - **Enemies turn up gradually (v0.12.1, decided 2026-12-13):** each area's three regular enemies start appearing at different Exploration levels instead of all at once: **Greenmeadow Road 1 / 4 / 7** (Field Rat, Wild Boar, Road Bandit), **Mirewood Marsh 20 / 23 / 26** and **Cinder Caves 40 / 43 / 46**. The Explore page shows when the others turn up, the Fight page says so on their cards, and a pop-up says when a new one starts to appear. Before this, a brand-new hero met Road Bandits in the first minutes and fell 6–11 times in the first hour; now it's 0–2.
 - **Bosses** need two things (decided 2026-12-13, v0.10.1): the area must be **charted** (every spot and regular enemy there unlocked for idle play) **and** Exploration must reach the boss level: Bandit Captain at **10**, The Mire King at **30** and Cinder Drake at **50**. Then about **1 in 10** enemy encounters is the boss. Charting means you never meet a boss in an area you haven't unlocked, even if you levelled Exploration elsewhere. Rebirth resets finds, so each life charts again. The Explore page shows what a boss is still waiting on, and a pop-up says when it starts to roam.
-- **Area mastery** (0–100 per area, never resets): a fixed **15 / 30 / 50** mastery XP per encounter (Greenmeadow Road / Mirewood Marsh / Cinder Caves), on the usual curve. Each level makes walking **0.25% faster** (25% at 100), which also means more encounters an hour.
+- **Area mastery** (0–100 per area, never resets): a fixed **75 / 150 / 250** mastery XP per encounter (Greenmeadow Road / Mirewood Marsh / Cinder Caves), on the usual curve. Each level makes walking **0.25% faster** (25% at 100), which also means more encounters an hour.
 
 ### Finds unlock idle play (decided 2026-12-12)
 - Every gathering spot and regular enemy must be **found while exploring** before it can be done idly on the Skills or Fight pages.
@@ -656,6 +668,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 10. ✅ **Hunting + Leatherworking + Tailoring** (v0.14.0): hunting grounds in every area (hide, fur and a Meat Chunk per hunt), fibre from Foraging, leather armor (DEX, dodge), fur cloth (INT, magic resist and spell damage) and fibre cloth (WIS, healing and mana), and Cooked Meat Chunks. Charting and boss times stayed about the same (pace bot).
 11. ✅ **Woodworking** (v0.15.0): clubs, spears, bows and shields; scepters and crooks for WIS heroes in Enchanting; and the off-hand slot for a shield or a dagger. Boss times stayed about the same (pace bot).
 12. ✅ **Extracting + Jewelcrafting + enchanting gear** (v0.16.0): a magic nexus in every area, three tiers of essence, rings and amulets in two new slots, and four gear enchantments. First Drake win in about 17 h with the new gear, 18 h without it (pace bot; 18 h before).
+13. ✅ **XP update** (v0.17.0): attributes now take longer than skills, and mastery longer than both. Attribute XP follows skill XP, and everything found while exploring gives Exploration XP. Older saves keep every level. First Cinder Drake win in about 18 h (17 h before), and about 8% sooner in the second life (pace bot, 84 lives).
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas (including towns and cities), more bosses, and the rest of the new skills planned in **§16**.
 
@@ -667,10 +680,11 @@ These don't block early milestones and will be proposed when we reach them:
 
 - ~~Gear requirements~~: decided (see §6).
 - **Tools:** better axes and pickaxes for gathering, added in a later milestone.
-- **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8) and tuned in Milestone 8 Part 3 (v0.12.1).
+- **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8) and tuned in Milestone 8 Part 3 (v0.12.1) and the XP update (v0.17.0).
+- **Room for about 10 tiers:** today's five tiers, 20 levels apart, already fill levels 1–100. Suggested: keep 1, 20 and 40, and place later tiers closer together, since the high levels hold most of the XP. Decide this with the fourth area.
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
-- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments. Mastery XP is on the to-do list too (TODO.md).
+- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments.
 - **Astrology details:** which half (constellations or planets) goes with the hero and which with skills, and what they give. Classes are a possibility.
 - **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).
 - **Towns and cities:** a new kind of area the hero visits (shops, people to steal from).

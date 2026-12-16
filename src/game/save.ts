@@ -5,12 +5,14 @@ import { BOW_OPENING_MS, ENEMIES } from './data/combat';
 import { enemyFindKey, exploreArea, isFindKey, SHRINE_MS, WALK_MS } from './data/exploration';
 import { findNode } from './data/gathering';
 import { isFound } from './finds';
+import { attributeXpForLevel, MAX_ATTRIBUTE_LEVEL } from './attributes';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { fitsSlot, ITEMS, LUCKY_COIN_ID } from './data/items';
 import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
+import { MAX_MASTERY, masteryXpForLevel } from './mastery';
 import { baseIdOf } from './quality';
 import { poisonInfo, potionInfo } from './potions';
 import { POISON_DURATION_MS } from './data/alchemy';
@@ -249,18 +251,22 @@ function sanitize(raw: unknown, now: number): GameState {
   const attributes = isObject(raw.attributes) ? raw.attributes : {};
   for (const id of TRAINED_ATTRIBUTE_IDS) {
     const attribute = attributes[id];
-    state.attributes[id].xp = isObject(attribute) ? nonNegative(attribute.xp) : 0;
+    const xp = isObject(attribute) ? nonNegative(attribute.xp) : 0;
+    state.attributes[id].xp = version < 18 ? convertV17AttributeXp(xp) : xp;
   }
 
   // Added in save v5; older saves start attribute mastery at 0.
   const attributeMastery = isObject(raw.attributeMastery) ? raw.attributeMastery : {};
-  for (const id of TRAINED_ATTRIBUTE_IDS) state.attributeMastery[id] = nonNegative(attributeMastery[id]);
+  for (const id of TRAINED_ATTRIBUTE_IDS) {
+    const xp = nonNegative(attributeMastery[id]);
+    state.attributeMastery[id] = version < 18 ? convertV17MasteryXp(xp) : xp;
+  }
 
   // Added in save v2; v1 saves simply have no mastery yet.
   const mastery = isObject(raw.mastery) ? raw.mastery : {};
   for (const [key, value] of Object.entries(mastery)) {
     const xp = nonNegative(value);
-    if (xp > 0 && describeMasteryKey(key)) state.mastery[key] = xp;
+    if (xp > 0 && describeMasteryKey(key)) state.mastery[key] = version < 18 ? convertV17MasteryXp(xp) : xp;
   }
 
   // Keys may carry a quality since v6 ("copper_sword@fine"); unknown items are dropped.
@@ -427,6 +433,33 @@ function sanitize(raw: unknown, now: number): GameState {
   state.hero.mana = Math.min(fullMana, nonNegative(hero.mana, fullMana));
   return state;
 }
+
+/**
+ * Moves XP from an old curve to the current one, keeping the level and the share of progress toward the
+ * next. `oldTotals[level]` is the total XP the old curve needed for a level.
+ */
+function convertCurve(oldXp: number, oldTotals: number[], first: number, xpFor: (level: number) => number): number {
+  const max = oldTotals.length - 1;
+  let level = first;
+  while (level < max && oldXp >= oldTotals[level + 1]) level++;
+  if (level >= max) return xpFor(max);
+  const fraction = (oldXp - oldTotals[level]) / (oldTotals[level + 1] - oldTotals[level]);
+  return xpFor(level) + fraction * (xpFor(level + 1) - xpFor(level));
+}
+
+/** Attribute XP before save v18: 60 XP for level 2, ×1.06 per level. */
+const V17_ATTRIBUTE_TOTALS = [0, 0];
+for (let level = 1; level < MAX_ATTRIBUTE_LEVEL; level++) {
+  V17_ATTRIBUTE_TOTALS[level + 1] = V17_ATTRIBUTE_TOTALS[level] + Math.round(60 * 1.06 ** (level - 1));
+}
+const convertV17AttributeXp = (xp: number) => convertCurve(xp, V17_ATTRIBUTE_TOTALS, 1, attributeXpForLevel);
+
+/** Mastery XP before save v18: 30 + 3 × level^1.5 per level (and a fifth of today's XP per action). */
+const V17_MASTERY_TOTALS = [0];
+for (let level = 0; level < MAX_MASTERY; level++) {
+  V17_MASTERY_TOTALS[level + 1] = V17_MASTERY_TOTALS[level] + Math.round(30 + 3 * level ** 1.5);
+}
+const convertV17MasteryXp = (xp: number) => convertCurve(xp, V17_MASTERY_TOTALS, 0, masteryXpForLevel);
 
 /**
  * Saves before v3 used a 50-level curve (40 XP for level 2, ×1.14 per level).

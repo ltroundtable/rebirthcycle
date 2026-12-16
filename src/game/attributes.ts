@@ -1,5 +1,5 @@
-// Attribute levels (1-100). Trained by doing skills; they level more slowly than skills.
-// First-guess curve: about 4-5 hours of main-attribute training for level 50.
+// Attribute levels (1-100). Everything feeds them (each action gives a share of its skill XP, and so do
+// fights), so they need more XP than a skill: 2,729,258 for level 100, against 1,174,725 (v0.17.0).
 
 import type { TrainedAttributeId } from './data/attributes';
 import { LUCKY_COIN_ID } from './data/items';
@@ -7,8 +7,8 @@ import type { GameState } from './state';
 
 export const MAX_ATTRIBUTE_LEVEL = 100;
 
-const BASE_XP = 60;
-const GROWTH = 1.06;
+const BASE_XP = 30;
+const GROWTH = 1.096;
 
 const TOTAL_XP: number[] = [0, 0];
 for (let level = 1; level < MAX_ATTRIBUTE_LEVEL; level++) {

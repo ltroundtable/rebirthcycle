@@ -3,9 +3,10 @@
 // All numbers are first guesses; tune after play.
 
 import type { SpriteId } from '../../art/spriteData';
-import { AREAS, ENEMIES } from './combat';
+import { AREAS, ENEMIES, type EnemyDef } from './combat';
 import { GATHERING } from './gathering';
 import type { GatheringSkillId } from './skills';
+import { TIER_STATS } from './tiers';
 
 export interface ExploreSpot {
   skill: GatheringSkillId;
@@ -22,7 +23,7 @@ export interface ExploreAreaDef {
   unlockLevel: number;
   /** Exploration level at which the area's boss starts to appear. */
   bossLevel: number;
-  /** Exploration XP per encounter here (decided 2026-12-13: a fixed amount, not per second). */
+  /** Exploration XP for exploring itself, per encounter here. What turns up adds more (findXp and killXp). */
   xpPerEncounter: number;
   /** Area mastery XP per encounter here. */
   masteryPerEncounter: number;
@@ -80,10 +81,26 @@ function area(
 }
 
 export const EXPLORE_AREAS: ExploreAreaDef[] = [
-  area('greenmeadow', 1, { unlockLevel: 1, bossLevel: 10, xpPerEncounter: 6, masteryPerEncounter: 15, trapLevel: 6, enemyLevels: [1, 4, 7] }, ['tree_pine', 'tree_oak', 'tree_pine'], 'tree_pine'),
-  area('mirewood', 2, { unlockLevel: 20, bossLevel: 30, xpPerEncounter: 25, masteryPerEncounter: 30, trapLevel: 28, enemyLevels: [20, 23, 26] }, ['scenery_reeds', 'tree_birch', 'scenery_reeds'], 'scenery_reeds'),
-  area('cinder', 3, { unlockLevel: 40, bossLevel: 50, xpPerEncounter: 80, masteryPerEncounter: 50, trapLevel: 49, enemyLevels: [40, 43, 46] }, ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], 'scenery_stalagmite'),
+  area('greenmeadow', 1, { unlockLevel: 1, bossLevel: 10, xpPerEncounter: 2, masteryPerEncounter: 75, trapLevel: 6, enemyLevels: [1, 4, 7] }, ['tree_pine', 'tree_oak', 'tree_pine'], 'tree_pine'),
+  area('mirewood', 2, { unlockLevel: 20, bossLevel: 30, xpPerEncounter: 20, masteryPerEncounter: 150, trapLevel: 28, enemyLevels: [20, 23, 26] }, ['scenery_reeds', 'tree_birch', 'scenery_reeds'], 'scenery_reeds'),
+  area('cinder', 3, { unlockLevel: 40, bossLevel: 50, xpPerEncounter: 100, masteryPerEncounter: 250, trapLevel: 49, enemyLevels: [40, 43, 46] }, ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], 'scenery_stalagmite'),
 ];
+
+// Everything found while exploring gives some Exploration XP too (v0.17.0).
+/** A gathering spot gives this share of its own skill XP as Exploration XP (a rich spot gives triple). */
+const FIND_XP_SHARE = 1 / 3;
+/** A defeated enemy gives this much Exploration XP per point of its max HP. */
+const KILL_XP_PER_HP = 0.1;
+
+/** Exploration XP for a gathering spot found in an area. Caches, traps and shrines give the same. */
+export function findXp(area: ExploreAreaDef): number {
+  return TIER_STATS[area.tier - 1].xp * FIND_XP_SHARE;
+}
+
+/** Exploration XP for defeating an enemy while exploring. */
+export function killXp(enemy: EnemyDef): number {
+  return enemy.maxHp * KILL_XP_PER_HP;
+}
 
 /** The Exploration level at which a regular enemy starts to turn up in its area (1 if it isn't one of the area's). */
 export function enemyAppearLevel(area: ExploreAreaDef, enemyId: string): number {

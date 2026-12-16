@@ -16,7 +16,9 @@ import {
   enemyFindKey,
   EXPLORE_COIN_MULTIPLIER,
   exploreArea,
+  findXp,
   gatherFindKey,
+  killXp,
   RICH_CHANCE,
   RICH_MULTIPLIER,
   SHRINE_MS,
@@ -194,7 +196,7 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
   if (levelForXp(state.skills[spot.skill].xp) < node.level) {
     journal(
       summary,
-      `You find ${rich ? `a rich ${node.name}` : aOrAn(node.name)} ${words.noun}, but you need ${skill.name} ${node.level} to ${words.verb} it.`,
+      `You find ${rich ? `a rich ${node.name}` : aOrAn(node.name)} ${words.noun}, but you need ${skill.name} ${node.level} to ${words.verb} it (${gainFindXp(state, findXp(area), summary)}).`,
     );
     startWalk(state, ex, area);
     return;
@@ -206,7 +208,7 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
   ex.battle.respawnMs = time;
 }
 
-function finishSpot(state: GameState, ex: ExploreState, summary: Summary): void {
+function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
   const spot = ex.spot;
   const node = spot ? findNode(spot.skill, spot.nodeId) : undefined;
   if (!spot || !node) return;
@@ -228,8 +230,15 @@ function finishSpot(state: GameState, ex: ExploreState, summary: Summary): void 
   journal(
     summary,
     `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${spotName(spot.skill, node.name)}` : aOrAn(spotName(spot.skill, node.name))}: ` +
-      `+${qty} ${item?.name ?? node.itemId}${bonusText}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP.`,
+      `+${qty} ${item?.name ?? node.itemId}${bonusText}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`,
   );
+}
+
+/** Adds Exploration XP for something found, and returns what was gained for the journal: "+3.3 Exploration XP". */
+function gainFindXp(state: GameState, amount: number, summary: Summary): string {
+  const before = state.skills.exploration.xp;
+  addXp(state, 'exploration', amount, summary);
+  return `+${round1(state.skills.exploration.xp - before)} Exploration XP`;
 }
 
 function openCache(state: GameState, area: ExploreAreaDef, summary: Summary): void {
@@ -255,7 +264,7 @@ function openCache(state: GameState, area: ExploreAreaDef, summary: Summary): vo
     }
   }
   summary.caches++;
-  journal(summary, `You find a treasure cache: ${parts.join(', ')}.`);
+  journal(summary, `You find a treasure cache: ${parts.join(', ')}, ${gainFindXp(state, findXp(area), summary)}.`);
 }
 
 function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): void {
@@ -264,7 +273,7 @@ function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): v
   if (Math.random() >= landChance(enemyHitChance(area.trapLevel, hero.dex), hero)) {
     addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
     summary.trapsDodged++;
-    journal(summary, 'You spot a hidden trap and leap clear.');
+    journal(summary, `You spot a hidden trap and leap clear (${gainFindXp(state, findXp(area), summary)}).`);
     pushFightFx(summary, { on: 'hero', kind: 'dodge', amount: 0 });
     return;
   }
@@ -273,17 +282,18 @@ function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): v
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
   summary.trapsHit++;
-  journal(summary, `A hidden trap snaps shut on you (−${round1(dmg)} HP).`);
+  journal(summary, `A hidden trap snaps shut on you (−${round1(dmg)} HP, ${gainFindXp(state, findXp(area), summary)}).`);
   if (dmg > 0) pushFightFx(summary, { on: 'hero', kind: 'hit', amount: round1(dmg) });
   autoEat(state, hero, summary, summary.exploreFightLog);
 }
 
-function visitShrine(state: GameState, summary: Summary): void {
+function visitShrine(state: GameState, area: ExploreAreaDef, summary: Summary): void {
+  const xp = gainFindXp(state, findXp(area), summary);
   state.buffs.shrineMs = SHRINE_MS;
   summary.shrines++;
   journal(
     summary,
-    `You rest at a wayside shrine: +${Math.round(SHRINE_XP_BONUS * 100)}% skill and attribute XP for ${SHRINE_MS / 60000} minutes.`,
+    `You rest at a wayside shrine: +${Math.round(SHRINE_XP_BONUS * 100)}% skill and attribute XP for ${SHRINE_MS / 60000} minutes (${xp}).`,
   );
 }
 
@@ -309,7 +319,8 @@ function openGrave(state: GameState, summary: Summary): void {
 /** The walk ends and something turns up. */
 function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
   summary.encounters++;
-  // Every encounter pays a fixed amount of Exploration XP and area mastery (whatever turns up).
+  // Exploring itself pays a fixed amount of Exploration XP and area mastery per encounter, whatever turns
+  // up. What turns up then adds its own share (see gainFindXp and the kill below).
   addXp(state, 'exploration', area.xpPerEncounter, summary);
   addMasteryXp(state, areaMasteryKey(area.id), area.masteryPerEncounter, summary);
   // Every encounter can turn up a Lucky Coin, at twice the usual chance.
@@ -337,7 +348,7 @@ function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
   }
   if (kind === 'cache') openCache(state, area, summary);
   else if (kind === 'trap') springTrap(state, area, summary);
-  else visitShrine(state, summary);
+  else visitShrine(state, area, summary);
   startWalk(state, ex, area);
 }
 
@@ -360,14 +371,14 @@ export function advanceExplore(state: GameState, ms: number, summary: Summary): 
       hooks: {
         timerDone() {
           if (ex.phase === 'gather') {
-            finishSpot(state, ex, summary);
+            finishSpot(state, ex, area, summary);
             startWalk(state, ex, area);
           } else {
             encounter(state, ex, area, summary);
           }
         },
         killed(enemy) {
-          journal(summary, `You defeated ${theName(enemy)}.`);
+          journal(summary, `You defeated ${theName(enemy)} (${gainFindXp(state, killXp(enemy), summary)}).`);
           startWalk(state, ex, area);
         },
         stop(message) {

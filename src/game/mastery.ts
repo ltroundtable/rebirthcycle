@@ -18,10 +18,22 @@ export const ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL = 0.001;
  */
 export const LUCK_MASTERY_BONUS_PER_COIN = 0.00001;
 
-/** TOTAL_MASTERY_XP[level] = mastery XP needed to reach that level. First-guess curve; tune after play. */
+/**
+ * Mastery XP an action gives per second of its base time, so slow and fast actions (and every tier)
+ * master at the same pace. Kills, casts and encounters give fixed amounts on the same scale.
+ */
+export const MASTERY_XP_PER_SECOND = 5;
+
+/**
+ * TOTAL_MASTERY_XP[level] = mastery XP needed to reach that level. Mastery is gathered over many lives,
+ * so it takes the longest of all: about 5 million XP (v0.17.0). Up to about level 40 it goes as fast as
+ * it did before (3.4 hours on one action); level 60 takes about 15 hours, 80 about 65 and 100 about 276.
+ */
+const MASTERY_BASE_XP = 270;
+const MASTERY_GROWTH = 1.075;
 const TOTAL_MASTERY_XP: number[] = [0];
 for (let level = 0; level < MAX_MASTERY; level++) {
-  TOTAL_MASTERY_XP[level + 1] = TOTAL_MASTERY_XP[level] + Math.round(30 + 3 * level ** 1.5);
+  TOTAL_MASTERY_XP[level + 1] = TOTAL_MASTERY_XP[level] + Math.round(MASTERY_BASE_XP * MASTERY_GROWTH ** level);
 }
 
 /** Key for an action's mastery: a skill id (or "combat") plus the target, e.g. "woodcutting:pine". */

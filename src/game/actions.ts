@@ -15,7 +15,7 @@ import {
   type CraftingSkillId,
   type GatheringSkillId,
 } from './data/skills';
-import { LUCK_MASTERY_BONUS_PER_COIN, masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
+import { MASTERY_XP_PER_SECOND, LUCK_MASTERY_BONUS_PER_COIN, masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { itemKey, rollQuality } from './quality';
 import { addAttributeXp, addItem, addMasteryXp, addXp, removeItem } from './rewards';
 import type { ActiveAction, GameState } from './state';
@@ -38,7 +38,12 @@ export interface ActionInfo {
 }
 
 /** Minor attribute gets this share of the main attribute's XP. */
-const MINOR_ATTRIBUTE_SHARE = 0.5;
+/**
+ * Attribute XP is a share of the skill XP an action gives (v0.17.0), so attributes keep their distance
+ * behind skills in every tier. The main attribute gets a third, the second one half of that.
+ */
+const MAIN_ATTRIBUTE_SHARE = 1 / 3;
+const MINOR_ATTRIBUTE_SHARE = MAIN_ATTRIBUTE_SHARE / 2;
 
 export function rollRareFind(table: RareFindTable): string | null {
   if (Math.random() >= table.chance) return null;
@@ -58,20 +63,22 @@ export function luckyCoinChance(state: GameState): number {
 
 /**
  * The part every action shares: mastery, attributes and the Lucky Coin roll.
- * Mastery and attribute XP are per second of BASE time, so slow and fast actions train at the same pace.
+ * Mastery XP is per second of BASE time, so slow and fast actions master at the same pace. Attribute XP
+ * is a share of the action's skill XP.
  */
 function finishAction(
   st: GameState,
   summary: Summary,
   key: string,
   baseSeconds: number,
+  skillXp: number,
   trains: { main: TrainedAttributeId; minor: TrainedAttributeId },
   options: { attributeMultiplier?: number; rollCoin?: boolean } = {},
 ): void {
   const m = options.attributeMultiplier ?? 1;
-  addMasteryXp(st, key, baseSeconds, summary);
-  addAttributeXp(st, trains.main, baseSeconds * m, summary);
-  addAttributeXp(st, trains.minor, baseSeconds * MINOR_ATTRIBUTE_SHARE * m, summary);
+  addMasteryXp(st, key, baseSeconds * MASTERY_XP_PER_SECOND, summary);
+  addAttributeXp(st, trains.main, skillXp * MAIN_ATTRIBUTE_SHARE * m, summary);
+  addAttributeXp(st, trains.minor, skillXp * MINOR_ATTRIBUTE_SHARE * m, summary);
   if (options.rollCoin !== false) rollLuckyCoin(st, summary);
 }
 
@@ -108,7 +115,7 @@ export function gatherRewards(
       summary.rareFinds.push(found);
     }
   }
-  finishAction(st, summary, masteryKey(skillId, node.id), node.durationMs / 1000, def.trains, {
+  finishAction(st, summary, masteryKey(skillId, node.id), node.durationMs / 1000, node.xp, def.trains, {
     attributeMultiplier: m,
     rollCoin: options.rollCoin,
   });
@@ -190,7 +197,7 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
         if (quality === 'superior' || quality === 'masterwork') summary.notableCrafts.push(made);
         if (quality === 'masterwork') st.stats.masterworks++;
       }
-      finishAction(st, summary, key, recipe.durationMs / 1000, def.trains);
+      finishAction(st, summary, key, recipe.durationMs / 1000, recipe.xp, def.trains);
     },
   };
 }

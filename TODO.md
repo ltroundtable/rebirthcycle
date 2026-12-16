@@ -7,6 +7,6 @@ Ideas waiting to be planned. Each one still gets a plan that's approved before i
 - [x] **XP bars in the sidebar.** Each skill in the sidebar shows its XP bar. *(Done in v0.11.0.)*
 - [x] **Rebirth shop: auto-explore.** A rebirth shop purchase that unlocks a toggle for auto exploring. *(Done in v0.11.0: Wanderlust.)*
 - [ ] **Slower HP regen with camp building.** When the camp-building update comes, make HP regen slower.
-- [ ] **Adjust mastery XP.** Retune how fast mastery levels up. No direction or numbers decided yet.
+- [x] **Adjust mastery XP.** Retune how fast mastery levels up. *(Done in v0.17.0: about the same up to level 40, then far longer, for many lives. Attributes and Exploration XP were retuned with it.)*
 - [ ] **Special arrows.** Arrows counted by quantity that deal magic damage. (Normal bow shots don't use arrows.)
 - [x] **Hero at camp on the Explore page.** When the hero isn't exploring, show them sitting at a camp on the Explore page. *(Done in v0.11.0.)*
