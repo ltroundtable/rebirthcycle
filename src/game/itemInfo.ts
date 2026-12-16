@@ -2,6 +2,7 @@
 
 import type { SpriteId } from '../art/spriteData';
 import { COOKING_HEAL_BONUS_PER_LEVEL } from './data/crafting';
+import { ENCHANT_BY_ID, enchantName, enchantValue, type Enchant, type EnchantId } from './data/enchantments';
 import { ITEMS, type ItemDef } from './data/items';
 import { masteryKey, masteryLevel } from './mastery';
 import { parseItemKey, QUALITY_INFO, type Quality } from './quality';
@@ -11,18 +12,20 @@ export interface ItemView {
   key: string;
   def: ItemDef;
   quality: Quality;
-  /** e.g. "Fine Copper Sword" */
+  enchant: Enchant | null;
+  /** e.g. "Fine Copper Sword", or "Fine Copper Sword (Sharpness II)" */
   name: string;
   sprite: SpriteId;
 }
 
 export function itemView(key: string): ItemView | null {
-  const { baseId, quality, valid } = parseItemKey(key);
+  const { baseId, quality, enchant, valid } = parseItemKey(key);
   const def = ITEMS[baseId];
   if (!def || !valid) return null;
   if (quality !== 'common' && !def.gear) return null;
-  const name = quality === 'common' ? def.name : `${QUALITY_INFO[quality].name} ${def.name}`;
-  return { key, def, quality, name, sprite: def.sprite };
+  if (enchant && !(def.gear && ENCHANT_BY_ID[enchant.id].fits(def.gear))) return null;
+  const plain = quality === 'common' ? def.name : `${QUALITY_INFO[quality].name} ${def.name}`;
+  return { key, def, quality, enchant, name: enchant ? `${plain} (${enchantName(enchant)})` : plain, sprite: def.sprite };
 }
 
 export interface GearStats {
@@ -42,6 +45,17 @@ export interface GearStats {
   spellPower: number | null;
   healPower: number | null;
   manaRegen: number | null;
+  /** Rings and amulets (v0.16.0), after quality. See GearInfo for what each one does. */
+  extraAttack: number | null;
+  accuracy: number | null;
+  hpRegen: number | null;
+  freeSpell: number | null;
+  crit: number | null;
+  hpBonus: number | null;
+  manaBonus: number | null;
+  /** Enchantments (quality doesn't change them). Sharpness and Insight are already in `damage` and `dodge`. */
+  leech: number | null;
+  protection: number | null;
 }
 
 /** Gear stats after quality. */
@@ -51,18 +65,30 @@ export function gearStats(key: string): GearStats | null {
   if (!view || !gear) return null;
   const mult = QUALITY_INFO[view.quality].multiplier;
   const r = (n: number) => Math.round(n * mult * 10) / 10;
+  const share = (n: number | undefined, digits = 1000) => (n !== undefined ? Math.round(n * mult * digits) / digits : null);
+  const enchanted = (id: EnchantId) => (view.enchant?.id === id ? enchantValue(view.enchant) : 0);
+  const insight = enchanted('insight');
   return {
-    damage: gear.damage !== undefined ? r(gear.damage) : null,
+    damage: gear.damage !== undefined ? r(gear.damage * (1 + enchanted('sharp'))) : null,
     speedMs: gear.speedMs ?? null,
     armor: gear.armor !== undefined ? r(gear.armor) : null,
     spellBonus: gear.spellBonus !== undefined ? Math.round(gear.spellBonus * mult * 1000) / 1000 : null,
     magic: !!gear.magic,
-    dodge: gear.dodge !== undefined ? Math.round(gear.dodge * mult * 1000) / 1000 : null,
+    dodge: gear.dodge !== undefined || insight ? Math.round(((gear.dodge ?? 0) * mult + insight) * 1000) / 1000 : null,
     block: gear.block !== undefined ? Math.round(gear.block * mult * 1000) / 1000 : null,
     magicResist: gear.magicResist !== undefined ? r(gear.magicResist) : null,
     spellPower: gear.spellPower !== undefined ? Math.round(gear.spellPower * mult * 1000) / 1000 : null,
     healPower: gear.healPower !== undefined ? Math.round(gear.healPower * mult * 1000) / 1000 : null,
     manaRegen: gear.manaRegen !== undefined ? Math.round(gear.manaRegen * mult * 1000) / 1000 : null,
+    extraAttack: share(gear.extraAttack),
+    accuracy: share(gear.accuracy),
+    hpRegen: share(gear.hpRegen, 10_000),
+    freeSpell: share(gear.freeSpell),
+    crit: share(gear.crit),
+    hpBonus: share(gear.hpBonus),
+    manaBonus: share(gear.manaBonus),
+    leech: enchanted('leech') || null,
+    protection: enchanted('protect') || null,
   };
 }
 

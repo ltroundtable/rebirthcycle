@@ -12,7 +12,7 @@ import { ACTION_SKILL_IDS, isGatheringSkill, SKILLS } from '../../game/data/skil
 import { heroStats } from '../../game/combat';
 import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
-import { armorExtras, gearLines, ownedKeys } from './bank';
+import { armorExtras, gearLines, heroExtras, ownedKeys } from './bank';
 import { equipWithToast, twoHandedWeaponName } from './equip';
 import { spellbookSection } from './spellbook';
 import { diffChips } from './gearDiff';
@@ -30,14 +30,16 @@ import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
 // v0.14.0: leather and cloth share these slots with metal, so the names are general (helmets, caps, hoods…).
-const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', offhand: 'Off hand', helmet: 'Head', body: 'Body', boots: 'Feet' };
-const SLOT_CHOOSE: Record<GearSlot, string> = { weapon: 'a weapon', offhand: 'a shield or dagger', helmet: 'headgear', body: 'body armor', boots: 'footwear' };
+const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', offhand: 'Off hand', helmet: 'Head', body: 'Body', boots: 'Feet', amulet: 'Amulet', ring: 'Ring' };
+const SLOT_CHOOSE: Record<GearSlot, string> = { weapon: 'a weapon', offhand: 'a shield or dagger', helmet: 'headgear', body: 'body armor', boots: 'footwear', amulet: 'an amulet', ring: 'a ring' };
 const SLOT_EMPTY: Record<GearSlot, string> = {
   weapon: 'No weapons in the Bank. Smithing, Woodworking and Enchanting all make some.',
   offhand: 'No shields or daggers in the Bank. Carve a shield with Woodworking, or smith a dagger.',
   helmet: 'Nothing for your head in the Bank. Smithing, Leatherworking and Tailoring all make some.',
   body: 'No body armor in the Bank. Smithing, Leatherworking and Tailoring all make some.',
   boots: 'Nothing for your feet in the Bank. Smithing, Leatherworking and Tailoring all make some.',
+  amulet: 'No amulets in the Bank. Jewelcrafting makes them from ore and essence.',
+  ring: 'No rings in the Bank. Jewelcrafting makes them from ore and a gem.',
 };
 
 /** The slot whose Bank items are listed under the slots (kept while the page is rebuilt). */
@@ -73,7 +75,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
             ].join(' · ')
           : stats?.damage
             ? `Adds a ${r1(after.offhandDamage)} damage strike to every attack`
-            : [`Armor ${stats?.armor ?? 0}`, ...extras].join(' · ');
+            : [...(stats?.armor != null ? [`Armor ${stats.armor}`] : []), ...extras].join(' · ');
       return h(
         'button',
         {
@@ -175,7 +177,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
       h(
         'p',
         { class: 'hint' },
-        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? `, plus ${r1(hero.offhandDamage)} from your off hand` : ''} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage)${hero.blockChance ? ` · ${pctOf(hero.blockChance)} block` : ''}${hero.dodge ? ` · ${pctOf(hero.dodge)} dodge` : ''} · ${pctOf(hero.critChance)} crit chance.`,
+        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? `, plus ${r1(hero.offhandDamage)} from your off hand` : ''} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage)${hero.blockChance ? ` · ${pctOf(hero.blockChance)} block` : ''}${hero.dodge ? ` · ${pctOf(hero.dodge)} dodge` : ''} · ${pctOf(hero.critChance)} crit chance${heroExtras(hero).map((t) => ` · ${t}`).join('')}.`,
       ),
       h('div', { class: 'gear-grid' }, ...slots, ...(pickingSlot ? [placedPicker(pickingSlot)] : [])),
     );

@@ -1901,6 +1901,94 @@ function woodSet<T extends string>(prefix: T, rows: readonly string[], extra: Re
   return out;
 }
 
+// ---- Extracting and Jewelcrafting: W/L/M/D = stone or magic, A/B/C = metal light to dark ----
+
+const JEWEL_RING = [
+  '................',
+  '.....oooooo.....',
+  '....oWLLMMDo....',
+  '....oLLMMDDo....',
+  '.....oLMMDo.....',
+  '......oMDo......',
+  '.....oooooo.....',
+  '....oAABBBBo....',
+  '...oAAooooBBo...',
+  '..oAAo....oBBo..',
+  '..oABo....oBCo..',
+  '..oABo....oBCo..',
+  '..oABBo..oBBCo..',
+  '...oBBBooBBCo...',
+  '....oBBBBCCo....',
+  '.....oooooo.....',
+];
+
+const AMULET = [
+  '................',
+  '.....oooooo.....',
+  '...ooAAAAAAoo...',
+  '..oAAooooooAAo..',
+  '..oAo......oAo..',
+  '..oAo......oAo..',
+  '..oAAo....oAAo..',
+  '...oAAo..oAAo...',
+  '....oAAooAAo....',
+  '.....oBBBBo.....',
+  '....oBWLLMBo....',
+  '....oBLLMMBo....',
+  '....oBLMMDBo....',
+  '....oBMMDDBo....',
+  '.....oCCCCo.....',
+  '......oooo......',
+];
+
+const ESSENCE_JAR = [
+  '................',
+  '.....oooooo.....',
+  '.....oKKKKo.....',
+  '.....okkkko.....',
+  '....oooooooo....',
+  '...oGGGGGGGGo...',
+  '..oGGGGLGGGGGo..',
+  '..oGGLLGGGLGGo..',
+  '..oGLLWLGLLGGo..',
+  '..oGLWWWLLLGGo..',
+  '..oGLLWWWLLGGo..',
+  '..oGGLLWLLGGGo..',
+  '..oGGGMMMGGGGo..',
+  '..oGGGGGGGGGGo..',
+  '...oGGGGGGGGo...',
+  '....oooooooo....',
+];
+
+const NEXUS = [
+  '................',
+  '..L....oo....L..',
+  '......oWLo......',
+  '.....oWWLLo.....',
+  '.L..oWWLLLMo..L.',
+  '...oWWLLLMMMo...',
+  '...oWLLLMMMDo...',
+  '....oLLMMMDo....',
+  '.L...oLMMDo...L.',
+  '......oMDo......',
+  '.......oo.......',
+  '....L..LL..L....',
+  '..ooo.LLLL.ooo..',
+  '.oGGgoLLLLoGGgo.',
+  '.oGggdoooodGggo.',
+  '.oooooooooooooo.',
+];
+
+/** One sprite per metal for a ring or amulet set with a stone. */
+function jewelSet<T extends string>(prefix: T, rows: readonly string[], stone: Record<string, string>) {
+  const out = {} as Record<`${T}_${Metal}`, SpriteDef>;
+  for (const metal of Object.keys(METAL_PALETTES) as Metal[]) {
+    const m = METAL_PALETTES[metal];
+    out[`${prefix}_${metal}`] = make(rows, { A: m.L, B: m.M, C: m.D, ...stone });
+  }
+  return out;
+}
+
 const TROPHY = [
   '................',
   '...oooooooooo...',
@@ -2117,6 +2205,27 @@ export const SPRITES = {
   icon_hunting: make(PAW, { P: '#8a5a3b' }),
   icon_leatherworking: make(HIDE, { H: '#a07a4a', h: '#6a4a2a' }),
   icon_tailoring: make(SPOOL, { W: '#c8a060', T: '#e5534b', t: '#a8323a' }),
+  // Extracting and Jewelcrafting
+  icon_extracting: make(NEXUS, { ...ROCK_GREY, W: '#ffffff', L: '#c8a0ff', M: '#8a5ad8', D: '#5a3aa8' }),
+  icon_jewelcrafting: make(JEWEL_RING, { A: '#ffe08a', B: '#e0b040', C: '#a87a20', W: '#ffd6dc', L: '#ff8a9a', M: '#c0283f', D: '#7a1426' }),
+  essence_lesser: make(ESSENCE_JAR, { K: '#a8783a', k: '#7a5226', G: '#2c3150', W: '#f4fff8', L: '#b8ecc8', M: '#6fc492', D: '#3f8a62' }),
+  nexus_lesser: make(NEXUS, { ...ROCK_GREY, W: '#f4fff8', L: '#b8ecc8', M: '#6fc492', D: '#3f8a62' }),
+  essence_greater: make(ESSENCE_JAR, { K: '#a8783a', k: '#7a5226', G: '#2c3150', W: '#f0f6ff', L: '#9fc8ff', M: '#5a8ae8', D: '#2e50a8' }),
+  nexus_greater: make(NEXUS, { ...ROCK_GREY, W: '#f0f6ff', L: '#9fc8ff', M: '#5a8ae8', D: '#2e50a8' }),
+  essence_pure: make(ESSENCE_JAR, { K: '#a8783a', k: '#7a5226', G: '#2c3150', W: '#ffffff', L: '#f0d0ff', M: '#c88af0', D: '#8a4ac0' }),
+  nexus_pure: make(NEXUS, { ...ROCK_GREY, W: '#ffffff', L: '#f0d0ff', M: '#c88af0', D: '#8a4ac0' }),
+  essence_radiant: make(ESSENCE_JAR, { K: '#a8783a', k: '#7a5226', G: '#2c3150', W: '#fffdf0', L: '#ffeaa0', M: '#f2c14e', D: '#b8862a' }),
+  nexus_radiant: make(NEXUS, { ...ROCK_GREY, W: '#fffdf0', L: '#ffeaa0', M: '#f2c14e', D: '#b8862a' }),
+  essence_primal: make(ESSENCE_JAR, { K: '#a8783a', k: '#7a5226', G: '#2c3150', W: '#fff0ea', L: '#ffb09a', M: '#ff5a4a', D: '#a82028' }),
+  nexus_primal: make(NEXUS, { ...ROCK_GREY, W: '#fff0ea', L: '#ffb09a', M: '#ff5a4a', D: '#a82028' }),
+  ...jewelSet('ring_quartz', JEWEL_RING, { W: '#ffffff', L: '#f4f1ff', M: '#d6d0ea', D: '#a9a0c8' }),
+  ...jewelSet('ring_garnet', JEWEL_RING, { W: '#ffd6dc', L: '#ff8a9a', M: '#c0283f', D: '#7a1426' }),
+  ...jewelSet('ring_topaz', JEWEL_RING, { W: '#fff6d6', L: '#ffe08a', M: '#f2a93b', D: '#b86e14' }),
+  ...jewelSet('ring_pearl', JEWEL_RING, { W: '#ffffff', L: '#f4efe6', M: '#d9cfc2', D: '#b3a593' }),
+  ...jewelSet('ring_sapphire', JEWEL_RING, { W: '#e0ecff', L: '#8fb8ff', M: '#2f5fd0', D: '#1a3580' }),
+  ...jewelSet('ring_starstone', JEWEL_RING, { W: '#ffffff', L: '#d9fff4', M: '#6fe0c8', D: '#2a9c8a' }),
+  ...jewelSet('amulet_vigor', AMULET, { W: '#ffe0d8', L: '#ff9a8a', M: '#d8403a', D: '#8a1e22' }),
+  ...jewelSet('amulet_clarity', AMULET, { W: '#f0fcff', L: '#a8e8ff', M: '#3fa8d8', D: '#1e6090' }),
   meat_chunk: make(MEAT, { M: '#c8504a', m: '#8a3030', W: '#f0d0c0' }),
   cooked_meat_chunk: make(MEAT, { M: '#8a5a3a', m: '#5a3a22', W: '#c8a070' }),
   animal_hare: make(HARE, { F: '#c8a888', L: '#f0b8b8', K: '#1b1420', W: '#ffffff' }),

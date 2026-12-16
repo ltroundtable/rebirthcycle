@@ -1,22 +1,38 @@
 import { BOW_OPENING_MS, OFFHAND_DAMAGE_SHARE } from '../../game/data/combat';
 import { equipWithToast, twoHandedWeaponName } from './equip';
 import { sprite } from '../../art/sprites';
-import { foodHeal, heroStats } from '../../game/combat';
+import { foodHeal, heroStats, type HeroStats } from '../../game/combat';
 import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potions';
 import { brewEffectText } from './supplies';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER, type GearSlot } from '../../game/data/items';
 import type { Game } from '../../game/game';
 import { foodHealBonus, gearStats, itemView, type ItemView, type GearStats } from '../../game/itemInfo';
-import { itemKey, QUALITIES } from '../../game/quality';
+import { QUALITIES } from '../../game/quality';
+import { ENCHANT_BY_ID, ENCHANTMENTS, enchantName, enchantValue } from '../../game/data/enchantments';
 import { h, type Child } from '../dom';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 import { diffChips } from './gearDiff';
 
-const pctText = (n: number) => `${Math.round(n * 1000) / 10}%`;
+const pctText = (n: number) => `${Math.round(n * 10_000) / 100}%`;
 
-/** Leather and cloth extras as short texts: "Dodge 1%", "Magic resist 2", "+2% spell damage"… */
+/** What rings and enchantments give the hero, as short texts for the combat lines: "5% extra attack"… */
+export function heroExtras(hero: HeroStats): string[] {
+  const out: string[] = [];
+  if (hero.accuracy) out.push(`+${pctText(hero.accuracy)} hit chance`);
+  if (hero.extraAttack) out.push(`${pctText(hero.extraAttack)} extra attack`);
+  if (hero.freeSpell) out.push(`${pctText(hero.freeSpell)} free spell`);
+  if (hero.hpRegen) out.push(`+${Math.round(hero.maxHp * hero.hpRegen * 100) / 100} HP/s`);
+  if (hero.leech || hero.offhandLeech) out.push(`leeching ${pctText(hero.leech)}${hero.offhandLeech ? ` (off hand ${pctText(hero.offhandLeech)})` : ''}`);
+  if (hero.protection) out.push(`−${pctText(hero.protection)} damage taken`);
+  return out;
+}
+
+/**
+ * Everything gear adds besides damage and armor, as short texts: "Dodge 1%", "Magic resist 2",
+ * "5% chance of an extra attack"…
+ */
 export function armorExtras(stats: GearStats): string[] {
   const out: string[] = [];
   if (stats.block) out.push(`Block ${pctText(stats.block)}`);
@@ -25,6 +41,16 @@ export function armorExtras(stats: GearStats): string[] {
   if (stats.spellPower) out.push(`+${pctText(stats.spellPower)} spell damage`);
   if (stats.healPower) out.push(`+${pctText(stats.healPower)} healing`);
   if (stats.manaRegen) out.push(`+${pctText(stats.manaRegen)} mana refill`);
+  // Rings, amulets and enchantments (v0.16.0).
+  if (stats.hpBonus) out.push(`+${pctText(stats.hpBonus)} max HP`);
+  if (stats.manaBonus) out.push(`+${pctText(stats.manaBonus)} max mana`);
+  if (stats.extraAttack) out.push(`${pctText(stats.extraAttack)} chance of an extra attack`);
+  if (stats.accuracy) out.push(`+${pctText(stats.accuracy)} hit chance`);
+  if (stats.freeSpell) out.push(`${pctText(stats.freeSpell)} chance a spell is free`);
+  if (stats.crit) out.push(`+${pctText(stats.crit)} crit chance`);
+  if (stats.hpRegen) out.push(`Refills ${pctText(stats.hpRegen)} HP a second`);
+  if (stats.leech) out.push(`Heals ${pctText(stats.leech)} of damage dealt`);
+  if (stats.protection) out.push(`−${pctText(stats.protection)} damage taken`);
   return out;
 }
 
@@ -38,16 +64,22 @@ export function gearLines(key: string, game?: Game, slot?: GearSlot): Child[] {
   if (!view?.def.gear || !stats) return [];
   const lines: Child[] = [];
   const gear = view.def.gear;
+  if (view.enchant) {
+    const included = view.enchant.id === 'sharp' || view.enchant.id === 'insight' ? ' (included below)' : '';
+    lines.push(h('p', { class: 'stat-line enchant-line' }, `${enchantName(view.enchant)}: ${ENCHANT_BY_ID[view.enchant.id].text(enchantValue(view.enchant))}${included}`));
+  }
   const inOffhand = slot === 'offhand' && stats.damage !== null;
   if (inOffhand) lines.push(h('p', { class: 'stat-line' }, `Adds a ${Math.round(stats.damage! * OFFHAND_DAMAGE_SHARE * 10) / 10} damage strike to every attack`));
   else if (stats.damage !== null) lines.push(h('p', { class: 'stat-line' }, `Damage ${stats.damage}`));
   if (stats.speedMs !== null && !inOffhand) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
   if (stats.armor !== null) lines.push(h('p', { class: 'stat-line' }, `Armor ${stats.armor}`));
   // Leather and cloth extras (v0.14.0).
-  for (const text of armorExtras(stats)) lines.push(h('p', { class: 'stat-line' }, text));
+  for (const text of armorExtras({ ...stats, leech: null, protection: null })) lines.push(h('p', { class: 'stat-line' }, text));
   if (stats.spellBonus) lines.push(h('p', { class: 'stat-line' }, `Attack spells +${Math.round(stats.spellBonus * 1000) / 10}% damage`));
   if (stats.magic) lines.push(h('p', { class: 'stat-line muted' }, 'Magic damage: enemy magic resistance applies instead of armor'));
   if (gear.ranged) lines.push(h('p', { class: 'stat-line' }, `Ranged: enemies' first attack comes ${fmtSeconds(BOW_OPENING_MS)} later`));
+  if (stats.hpRegen) lines.push(h('p', { class: 'stat-line muted' }, 'Works in fights and while exploring too'));
+  if (stats.freeSpell) lines.push(h('p', { class: 'stat-line muted' }, 'A free spell costs no mana and has no cooldown'));
   if (gear.twoHanded) lines.push(h('p', { class: 'stat-line muted' }, 'Two-handed: nothing fits in the off hand'));
   if (stats.block) lines.push(h('p', { class: 'stat-line muted' }, 'A blocked physical hit does half damage'));
   if (gear.offhand && !inOffhand) lines.push(h('p', { class: 'stat-line muted' }, 'Fits the off hand too, for an extra strike at half damage'));
@@ -102,7 +134,17 @@ function comparePanel(game: Game, key: string): HTMLElement {
   extraRow('Magic resist', (g) => g.magicResist, String);
   extraRow('Spell damage', (g) => g.spellPower, (n) => `+${pctText(n)}`);
   extraRow('Healing', (g) => g.healPower, (n) => `+${pctText(n)}`);
-  extraRow('Mana refill', (g) => g.manaRegen, (n) => `+${pctText(n)}`);
+  const plus = (n: number) => `+${pctText(n)}`;
+  extraRow('Mana refill', (g) => g.manaRegen, plus);
+  extraRow('Max HP', (g) => g.hpBonus, plus);
+  extraRow('Max mana', (g) => g.manaBonus, plus);
+  extraRow('Extra attack', (g) => g.extraAttack, pctText);
+  extraRow('Hit chance', (g) => g.accuracy, plus);
+  extraRow('Free spell', (g) => g.freeSpell, pctText);
+  extraRow('Crit chance', (g) => g.crit, plus);
+  extraRow('HP a second', (g) => g.hpRegen, plus);
+  extraRow('Leeching', (g) => g.leech, pctText);
+  extraRow('Damage taken', (g) => g.protection, (n) => `−${pctText(n)}`);
   const hands = (k: string | null) => (k ? (itemView(k)?.def.gear?.twoHanded ? 'Two' : 'One') : dash);
   if (slot === 'weapon' && (hands(worn) === 'Two' || hands(key) === 'Two')) rows.push(['Hands', hands(worn), hands(key)]);
   if (req(worn) !== dash || req(key) !== dash) rows.push(['Requires', req(worn), req(key)]);
@@ -127,19 +169,24 @@ function comparePanel(game: Game, key: string): HTMLElement {
   );
 }
 
-/** Every inventory key you own, in display order (each quality is its own stack). */
+const ITEM_RANK = new Map(ITEM_ORDER.map((id, i) => [id, i]));
+const ENCHANT_RANK = new Map(ENCHANTMENTS.map((e, i) => [e.id, i]));
+
+/** Every inventory key you own, in display order (each quality and enchantment is its own stack). */
 export function ownedKeys(inventory: Record<string, number>): ItemView[] {
-  const out: ItemView[] = [];
-  for (const baseId of ITEM_ORDER) {
-    for (const q of QUALITIES) {
-      const key = itemKey(baseId, q);
-      if ((inventory[key] ?? 0) > 0) {
-        const view = itemView(key);
-        if (view) out.push(view);
-      }
-    }
-  }
-  return out;
+  const rank = (v: ItemView) => [
+    ITEM_RANK.get(v.def.id) ?? Infinity,
+    QUALITIES.indexOf(v.quality),
+    v.enchant ? 1 + (ENCHANT_RANK.get(v.enchant.id) ?? 0) : 0,
+    v.enchant?.tier ?? 0,
+  ];
+  return Object.keys(inventory)
+    .filter((key) => inventory[key] > 0)
+    .map(itemView)
+    .filter((v): v is ItemView => v !== null)
+    .map((v) => ({ v, r: rank(v) }))
+    .sort((a, b) => a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.r[2] - b.r[2] || a.r[3] - b.r[3])
+    .map(({ v }) => v);
 }
 
 /** The Bank: everything you own, grouped by category. Unlimited space. */
@@ -172,7 +219,7 @@ export function bankView(ctx: AppContext): View {
             'button',
             {
               type: 'button',
-              class: `inv-slot${v.key === selected ? ' selected' : ''}${category === 'special' ? ' special' : ''}${v.def.gear ? ` q-border-${v.quality}` : ''}`,
+              class: `inv-slot${v.key === selected ? ' selected' : ''}${category === 'special' ? ' special' : ''}${v.def.gear ? ` q-border-${v.quality}` : ''}${v.enchant ? ' enchanted' : ''}`,
               'aria-label': `${v.name}, ${fmt(inv[v.key])}`,
               title: v.name,
               onClick: () => {

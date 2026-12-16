@@ -51,6 +51,7 @@ export const SPOT_WORDS: Record<GatheringSkillId, { noun: string; past: string; 
   fishing: { noun: 'fishing spot', past: 'Fished', verb: 'fish' },
   foraging: { noun: 'patch', past: 'Foraged', verb: 'forage' },
   hunting: { noun: '', past: 'Hunted', verb: 'hunt' },
+  extracting: { noun: '', past: 'Tapped', verb: 'tap' },
 };
 
 /** "Pine tree", "Sunpetal patch", "Meadow Hare" (Hunting has no noun after the name). */
@@ -259,7 +260,7 @@ function openCache(state: GameState, area: ExploreAreaDef, summary: Summary): vo
 
 function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): void {
   const hero = heroStats(state);
-  const raw = hero.maxHp * TRAP_DAMAGE_SHARE;
+  const raw = hero.maxHp * TRAP_DAMAGE_SHARE * (1 - hero.protection);
   if (Math.random() >= landChance(enemyHitChance(area.trapLevel, hero.dex), hero)) {
     addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
     summary.trapsDodged++;

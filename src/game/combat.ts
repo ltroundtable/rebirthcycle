@@ -54,17 +54,18 @@ import { beginFight, endFight, mightBonus, usePoisonHit, wardBonus } from './pot
 
 const level = (state: GameState, id: TrainedAttributeId) => attributeLevel(state.attributes[id].xp);
 
+/** An amulet's bonus to max HP or max mana (0 without one). Only amulets carry these. */
+function amuletBonus(state: GameState, stat: 'hpBonus' | 'manaBonus'): number {
+  const key = state.equipment.amulet;
+  return (key ? gearStats(key)?.[stat] : null) ?? 0;
+}
+
 export function maxHp(state: GameState): number {
-  return HP_BASE + HP_PER_CON * level(state, 'con');
+  return Math.round((HP_BASE + HP_PER_CON * level(state, 'con')) * (1 + amuletBonus(state, 'hpBonus')));
 }
 
 export function maxMana(state: GameState): number {
-  return MANA_BASE + MANA_PER_INT * level(state, 'int');
-}
-
-/** Mana refilled per second, in and out of combat. */
-export function manaRegen(state: GameState): number {
-  return MANA_REGEN_BASE + MANA_REGEN_PER_WIS * level(state, 'wis');
+  return Math.round((MANA_BASE + MANA_PER_INT * level(state, 'int')) * (1 + amuletBonus(state, 'manaBonus')));
 }
 
 export interface HeroStats {
@@ -95,8 +96,22 @@ export interface HeroStats {
   weaponName: string;
   /** Weapon hits deal magic damage (wands, staves): magic resistance applies instead of armor. */
   magicWeapon: boolean;
+  // ---- Rings and enchantments (v0.16.0) ----
+  /** Topaz Ring: added to the hit chance of weapons and spells. */
+  accuracy: number;
+  /** Garnet Ring: chance for an extra main-hand attack after each weapon attack. */
+  extraAttack: number;
+  /** Quartz Ring: share of max HP refilled each second, in fights too. */
+  hpRegen: number;
+  /** Sapphire Ring: chance a spell costs no mana and has no cooldown. */
+  freeSpell: number;
+  /** Leeching: share of the weapon damage each hand deals that heals the hero. */
+  leech: number;
+  offhandLeech: number;
+  /** Protection: share taken off all damage, after armor and magic resistance. */
+  protection: number;
   maxMana: number;
-  /** Mana per second. */
+  /** Mana per second, in and out of combat. */
   manaRegen: number;
   /** Attack spell damage multiplier from Intelligence and a magic weapon (before spell mastery). */
   spellPower: number;
@@ -123,6 +138,12 @@ export function heroStats(state: GameState): HeroStats {
   let gearSpell = 0;
   let gearHeal = 0;
   let gearMana = 0;
+  let accuracy = 0;
+  let extraAttack = 0;
+  let hpRegen = 0;
+  let freeSpell = 0;
+  let gearCrit = 0;
+  let protection = 0;
   for (const slot of GEAR_SLOTS) {
     const key = slot === 'offhand' ? offhandKey : state.equipment[slot];
     const g = key ? gearStats(key) : null;
@@ -134,6 +155,12 @@ export function heroStats(state: GameState): HeroStats {
     gearSpell += g.spellPower ?? 0;
     gearHeal += g.healPower ?? 0;
     gearMana += g.manaRegen ?? 0;
+    accuracy += g.accuracy ?? 0;
+    extraAttack += g.extraAttack ?? 0;
+    hpRegen += g.hpRegen ?? 0;
+    freeSpell += g.freeSpell ?? 0;
+    gearCrit += g.crit ?? 0;
+    protection += g.protection ?? 0;
   }
 
   const magicResist = MAGIC_RESIST_PER_WIS * level(state, 'wis') + gearResist;
@@ -148,7 +175,7 @@ export function heroStats(state: GameState): HeroStats {
     damageReduction: armorReduction(armor),
     magicResist,
     magicReduction: magicReduction(magicResist),
-    critChance: Math.min(CRIT_CHANCE_CAP, CRIT_CHANCE_PER_LUCK * luck(state)),
+    critChance: Math.min(CRIT_CHANCE_CAP, CRIT_CHANCE_PER_LUCK * luck(state) + gearCrit),
     critMultiplier: CRIT_BASE_MULTIPLIER + CRIT_MULTIPLIER_PER_STR * level(state, 'str'),
     dex,
     dodge,
@@ -159,8 +186,15 @@ export function heroStats(state: GameState): HeroStats {
     trains: scaleAttrs,
     weaponName: weaponKey ? (itemView(weaponKey)?.name ?? 'Weapon') : 'Bare hands',
     magicWeapon: !!weapon?.magic,
+    accuracy,
+    extraAttack,
+    hpRegen,
+    freeSpell,
+    leech: weapon?.leech ?? 0,
+    offhandLeech: offhand?.leech ?? 0,
+    protection,
     maxMana: maxMana(state),
-    manaRegen: manaRegen(state) * (1 + gearMana),
+    manaRegen: (MANA_REGEN_BASE + MANA_REGEN_PER_WIS * level(state, 'wis')) * (1 + gearMana),
     spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)) * (1 + gearSpell) * might,
     healPower: (1 + HEAL_PER_WIS * level(state, 'wis')) * (1 + gearHeal),
   };
@@ -357,9 +391,17 @@ function trainDamageDealt(
 /** Small tolerance so floating-point leftovers never stall an action. */
 const EPSILON = 1e-6;
 
-/** Pays for a spell when its cast starts: mana, mastery (2 XP per mana spent) and the cast count. */
-function payForSpell(state: GameState, spell: SpellDef, summary: Summary): void {
-  state.hero.mana = Math.max(0, state.hero.mana - spell.mana);
+/**
+ * Starts casting a spell: pays its mana, trains its mastery (2 XP per mana it costs) and counts the cast.
+ * A Sapphire Ring sometimes makes a cast free: no mana, and no cooldown when it goes off. The spell still
+ * has to be ready and affordable to start with.
+ */
+function startCast(b: Battle, hero: HeroStats, spell: SpellDef): void {
+  const { state, c, summary } = b;
+  const free = hero.freeSpell > 0 && Math.random() < hero.freeSpell;
+  if (free) log(b, `Your ring pays for ${spell.name}: no mana, no cooldown.`);
+  else state.hero.mana = Math.max(0, state.hero.mana - spell.mana);
+  c.heroAction = { kind: 'spell', spellId: spell.id, durationMs: spell.castMs, progressMs: 0, ...(free ? { free } : {}) };
   addMasteryXp(state, spellMasteryKey(spell.id), spell.mana * SPELL_MASTERY_XP_PER_MANA, summary);
   summary.spellCasts[spell.id] = (summary.spellCasts[spell.id] ?? 0) + 1;
 }
@@ -414,11 +456,10 @@ function attackReady(b: Battle, hero: HeroStats, spell: SpellDef): boolean {
  * Between fights only the support spell can start; otherwise the bar stays idle.
  */
 function startNextAction(b: Battle, hero: HeroStats, enemyPresent: boolean): void {
-  const { state, c, summary } = b;
+  const { state, c } = b;
   const support = slottedSpell(state, 'support');
   if (support && supportReady(b, hero, support)) {
-    payForSpell(state, support, summary);
-    c.heroAction = { kind: 'spell', spellId: support.id, durationMs: support.castMs, progressMs: 0 };
+    startCast(b, hero, support);
     return;
   }
   if (!enemyPresent) {
@@ -427,8 +468,7 @@ function startNextAction(b: Battle, hero: HeroStats, enemyPresent: boolean): voi
   }
   const attack = slottedSpell(state, 'attack');
   if (attack && attackReady(b, hero, attack)) {
-    payForSpell(state, attack, summary);
-    c.heroAction = { kind: 'spell', spellId: attack.id, durationMs: attack.castMs, progressMs: 0 };
+    startCast(b, hero, attack);
     return;
   }
   c.heroAction = { kind: 'weapon', durationMs: hero.intervalMs, progressMs: 0 };
@@ -449,10 +489,11 @@ function supportWaitMs(b: Battle, hero: HeroStats): number {
   return Math.max(c.cooldowns[spell.id] ?? 0, manaWait, hotWait);
 }
 
-/** Time passes: mana refills, cooldowns run down and any heal-over-time ticks. */
+/** Time passes: mana refills (and HP, with a Quartz Ring), cooldowns run down and any heal-over-time ticks. */
 function passTime(b: Battle, hero: HeroStats, ms: number): void {
   const { state, c, summary } = b;
   state.hero.mana = Math.min(hero.maxMana, state.hero.mana + (hero.manaRegen * ms) / 1000);
+  if (hero.hpRegen > 0) state.hero.hp = Math.min(hero.maxHp, state.hero.hp + (hero.maxHp * hero.hpRegen * ms) / 1000);
   for (const id of Object.keys(c.cooldowns)) {
     const left = c.cooldowns[id] - ms;
     if (left <= EPSILON) delete c.cooldowns[id];
@@ -512,13 +553,13 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   if (act.kind === 'spell') {
     const spell = act.spellId ? SPELL_BY_ID[act.spellId] : undefined;
     if (!spell) return false;
-    c.cooldowns[spell.id] = spell.cooldownMs;
+    if (!act.free) c.cooldowns[spell.id] = spell.cooldownMs;
     if (spell.kind === 'support') {
       castHeal(b, hero, spell);
       return false;
     }
     if (!enemy) return false; // no enemy to hit (attack spells only start with one there)
-    if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
+    if (Math.random() >= heroHitChance(hero.dex, enemy.level, hero.accuracy)) {
       log(b, `${TheName(enemy)} dodges your ${spell.name}.`);
       pushFightFx(b.summary, { on: 'enemy', kind: 'miss', amount: 0 });
       return false;
@@ -538,22 +579,38 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   }
 
   if (!enemy) return false;
-  const defeated = weaponStrike(b, hero, enemy, { damage: hero.damage, magic: hero.magicWeapon, trains: hero.trains, offhand: false });
-  if (defeated || hero.offhandDamage <= 0) return defeated;
+  const main: Strike = { damage: hero.damage, magic: hero.magicWeapon, trains: hero.trains, hand: 'main', leech: hero.leech };
+  if (weaponStrike(b, hero, enemy, main)) return true;
   // An off-hand dagger strikes right after, with its own roll to hit (it trains Dexterity, as daggers do).
-  return weaponStrike(b, hero, enemy, { damage: hero.offhandDamage, magic: false, trains: ['dex'], offhand: true });
+  if (
+    hero.offhandDamage > 0 &&
+    weaponStrike(b, hero, enemy, { damage: hero.offhandDamage, magic: false, trains: ['dex'], hand: 'off', leech: hero.offhandLeech })
+  ) {
+    return true;
+  }
+  // A Garnet Ring sometimes adds one more main-hand attack at once (never a chain of them).
+  if (hero.extraAttack > 0 && Math.random() < hero.extraAttack) {
+    return weaponStrike(b, hero, enemy, { ...main, hand: 'extra' });
+  }
+  return false;
+}
+
+interface Strike {
+  damage: number;
+  magic: boolean;
+  trains: TrainedAttributeId[];
+  /** The main hand, an off-hand dagger, or a Garnet Ring's extra main-hand attack. */
+  hand: 'main' | 'off' | 'extra';
+  /** Share of the damage dealt that heals the hero (Leeching). */
+  leech: number;
 }
 
 /** One weapon strike, from either hand. Returns true if the enemy was defeated. */
-function weaponStrike(
-  b: Battle,
-  hero: HeroStats,
-  enemy: EnemyDef,
-  strike: { damage: number; magic: boolean; trains: TrainedAttributeId[]; offhand: boolean },
-): boolean {
+function weaponStrike(b: Battle, hero: HeroStats, enemy: EnemyDef, strike: Strike): boolean {
   const { state, c } = b;
-  if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
-    log(b, strike.offhand ? `Your off-hand dagger misses ${theName(enemy)}.` : `You miss ${theName(enemy)}.`);
+  if (Math.random() >= heroHitChance(hero.dex, enemy.level, hero.accuracy)) {
+    const miss = { main: 'You miss', off: 'Your off-hand dagger misses', extra: 'Your extra attack misses' }[strike.hand];
+    log(b, `${miss} ${theName(enemy)}.`);
     pushFightFx(b.summary, { on: 'enemy', kind: 'miss', amount: 0 });
     return false;
   }
@@ -562,11 +619,16 @@ function weaponStrike(
   let dmg = strike.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction);
   if (crit) dmg *= hero.critMultiplier;
   dmg = Math.max(0.5, round1(dmg));
-  log(b, strike.offhand ? `${crit ? 'Critical! ' : ''}Your off-hand dagger hits ${theName(enemy)} for ${dmg}.` : `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
+  // Leeching heals from the damage the enemy had left to take. It isn't a spell, so it doesn't train Wisdom.
+  const leeched = Math.min(strike.leech * Math.min(dmg, c.enemyHp), hero.maxHp - state.hero.hp);
+  if (leeched > 0) state.hero.hp += leeched;
+  const drained = leeched >= 0.05 ? ` (+${round1(leeched)} HP)` : '';
+  if (strike.hand === 'main') log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}${drained}.`);
+  else log(b, `${crit ? 'Critical! ' : ''}Your ${strike.hand === 'off' ? 'off-hand dagger' : 'extra attack'} hits ${theName(enemy)} for ${dmg}${drained}.`);
   pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
   // A coated weapon poisons the enemy: a new hit restarts the poison (it doesn't stack). Only the main
   // hand is coated, so an off-hand dagger doesn't use the coating up twice as fast.
-  const poison = strike.offhand ? null : usePoisonHit(state, b.summary, (line) => log(b, line));
+  const poison = strike.hand === 'off' ? null : usePoisonHit(state, b.summary, (line) => log(b, line));
   if (poison) c.poison = { perMs: poison.dps / 1000, msLeft: poison.durationMs };
   return hitEnemy(b, enemy, dmg, strike.trains, crit);
 }
@@ -587,7 +649,7 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
   // A Potion of Warding cuts the damage that gets through (Milestone 9).
   const dmg = Math.max(
     0.5,
-    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (blocked ? BLOCKED_DAMAGE_SHARE : 1)),
+    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (1 - hero.protection) * (blocked ? BLOCKED_DAMAGE_SHARE : 1)),
   );
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);

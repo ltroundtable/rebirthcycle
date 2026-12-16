@@ -3,6 +3,7 @@ import type { TrainedAttributeId } from './data/attributes';
 import { SHRINE_XP_BONUS } from './data/exploration';
 import type { SkillId } from './data/skills';
 import { ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL, masteryLevel } from './mastery';
+import { baseIdOf } from './quality';
 import { quickStudyMultiplier } from './upgrades';
 import type { GameState } from './state';
 import type { AttributeUp, Summary } from './summary';
@@ -16,7 +17,7 @@ export function addItem(state: GameState, itemId: string, qty: number, summary: 
 
 /** Records an item (any quality) in the Completion Log. */
 export function markSeen(state: GameState, itemKey: string): void {
-  const baseId = itemKey.split('@')[0];
+  const baseId = baseIdOf(itemKey);
   if (!state.itemsSeen.includes(baseId)) state.itemsSeen.push(baseId);
 }
 

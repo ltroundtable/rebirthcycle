@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.4 · 2026-12-16 · Milestones 1–11 are live (v0.15.0).
+**Status:** Draft v2.5 · 2026-12-16 · Milestones 1–12 are live (v0.16.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -122,8 +122,9 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 - **Woodcutting** gives logs, **Mining** gives ore, and **Fishing** gives raw fish.
 - **Foraging** (v0.13.0) gives **herbs** from forage patches. **1 in 4** finds also turns up the tier's **toxic plant**, the base of poisons, and (v0.14.0) **1 in 3** a **fibre** for Tailoring (both in brackets above). Trains WIS and some DEX. Seeds come later, with Farming.
 - **Hunting** (v0.14.0): small animals found while exploring. **Every hunt** gives the animal's **hide** (Leatherworking), its **fur** (Tailoring) and a **Meat Chunk** (Cooking). Trains DEX and some STR. Real cuts of meat come later, with Husbandry or bigger game.
+- **Extracting** (v0.16.0): draws essence from magic **nexuses** found while exploring: **Lesser** (tier 1), **Greater** (2) and **Pure Essence** (3), then Radiant and Primal in later areas. Essence is tiered, not themed. Same times and XP as the table above. Trains INT and some WIS.
 - **Spots are found by exploring** (v0.9.0): each tree, rock and fishing spot must be found while exploring before it can be gathered idly (see §8). Tiers 4–5 (level 60 and 80) wait for later areas.
-- **Collectibles:** these have no use yet.
+- **Collectibles:** gems and Pearls go into rings (Jewelcrafting, v0.16.0). The other treasure has no use yet.
   - **Mining:** about 1 in 100 actions finds a **gem**: Quartz, Garnet, Topaz, Sapphire, or the rare Starstone.
   - **Fishing:** about 1 in 100 actions hooks **treasure**: Pearl, Sea Glass, Sealed Bottle, Barnacled Ring, or the rare Old Compass.
   - These chances are flat, and attributes don't change them.
@@ -137,9 +138,10 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 | **Cooking** | Raw fish → cooked food that heals in combat and while exploring. Meat Chunks (v0.14.0) cook into Cooked Meat Chunks (level 1, heal 25) | CON / DEX |
 | **Leatherworking** | Hides → leather armor for DEX heroes (built in v0.14.0, see below) | DEX / CON |
 | **Tailoring** | Fur → robes for INT heroes, and fibre → vestments for WIS heroes (built in v0.14.0, see below) | INT / DEX |
-| **Enchanting** | Logs → wands and staves for INT heroes (built in v0.8.0), and logs + a herb → scepters and crooks for WIS heroes (v0.15.0). Gem enchantments on gear (e.g. +2 STR) come later. | INT / WIS |
+| **Enchanting** | Logs → wands and staves for INT heroes (built in v0.8.0), and logs + a herb → scepters and crooks for WIS heroes (v0.15.0). Essence → enchantments on gear (v0.16.0, see below) | INT / WIS |
 | **Alchemy** | Herbs, toxic plants, logs and ore → potions and weapon poisons (built in v0.13.0, see below) | INT / WIS |
 | **Woodworking** | Logs, fibre and hides → clubs, spears, bows and shields (built in v0.15.0, see below) | STR / DEX |
+| **Jewelcrafting** | Ore + a gem → rings, and ore + essence → amulets (built in v0.16.0, see below) | DEX / WIS |
 
 ### Leather and cloth armor (v0.14.0, Milestone 10)
 Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helmet, Chestplate and Boots), and you can mix them. Each piece needs its attribute at the tier's level (Iron/Otter/Reed tier: 20, and so on). All of them roll quality, which scales every stat.
@@ -172,6 +174,33 @@ Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helme
   - **Two-handed weapons** (bows, spears, staves and crooks) leave no room for it. Equipping one sends the off hand's item back to the Bank.
   - **Shield:** adds armor, and has a chance to **block**, which halves a physical hit. Magic can't be blocked.
   - **Off-hand dagger:** every weapon attack is followed by an extra strike at **half the dagger's damage**. It rolls to hit by itself, grows with and trains DEX, and doesn't use up the poison on the main weapon.
+
+### Rings, amulets and enchanted gear (v0.16.0, Milestone 12)
+**Rings and amulets** fill two new gear slots, one of each, with no attribute requirement. **Rings give an effect, never attributes** (decided 2026-12-16). They roll quality, which scales the effect.
+
+| Item | From | Level | Effect (tier 1 / 2 / 3) |
+|---|---|---|---|
+| **Amulet of Vigor** | 3 ore + 3 essence | +0 | +5 / 10 / 15% max HP |
+| **Quartz Ring** | 2 ore + 1 gem | +2 | Refills 0.2 / 0.3 / 0.4% of max HP a second, **in fights and while exploring too**. At camp it adds to the normal 1%. |
+| **Garnet Ring** | 2 ore + 1 gem | +4 | 5 / 10 / 15% chance of an extra main-hand attack after each weapon attack (never a chain) |
+| **Topaz Ring** | 2 ore + 1 gem | +6 | +5 / 8 / 12 points of hit chance, weapons and spells |
+| **Amulet of Clarity** | 3 ore + 3 essence | +8 | +10 / 20 / 30% max mana |
+| **Pearl Ring** | 2 ore + 1 Pearl | +10 | +15 / 30 / 45% mana refill |
+| **Sapphire Ring** | 2 ore + 1 gem | +12 | 5 / 10 / 15% chance a spell is free: no mana, no cooldown |
+| **Starstone Ring** | 2 ore + 1 gem | +15 | +5 / 10 / 15 points of crit chance (Luck itself is unchanged; the 50% cap stays) |
+
+**Enchant gear** is a tab on the Enchanting page. Pick something you wear or own, pay **20 essence**, and it's done at once, with Enchanting XP (100 / 250 / 600).
+
+| Enchantment | Goes on | Enchanting level | Effect (Lesser / Greater / Pure) |
+|---|---|---|---|
+| **Sharpness** | Weapons | 3 / 22 / 42 | +10 / 15 / 20% weapon damage |
+| **Protection** | Armor and shields | 6 / 25 / 45 | −2 / 3 / 4% damage taken per piece (traps too) |
+| **Insight** | Armor | 10 / 29 / 49 | +1 / 2 / 3 points of dodge per piece |
+| **Leeching** | Weapons | 14 / 33 / 53 | Heals 3 / 4 / 5% of the weapon damage dealt |
+
+- **One enchantment per item.** A new one replaces the old. Any tier of essence works on any tier of gear, and quality doesn't change an enchantment.
+- An enchanted item is its own stack in the Bank, marked with a small star.
+- This replaces the old **gem enchantments** idea (dropped 2026-12-16).
 
 ### Alchemy (v0.13.0, Milestone 9)
 Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 1, 6 and 11):
@@ -235,7 +264,7 @@ Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 
 - **Higher woods:** damage is multiplied like metals (×2 Birch, ×3.5 Oak, ×5.5 Ashwood, ×8 Ironbark).
 - **Magic weapons** scale with and train INT, need INT 1/20/40/60/80 to equip, and their hits deal **magic damage**.
 - **Quality:** like Smithing, Enchanting mastery raises quality odds, and quality boosts both damage and the spell bonus.
-- **Gem enchantments** wait for a later update (decided 2026-12-12).
+- **Enchanting gear** with essence came in v0.16.0 (see "Rings, amulets and enchanted gear").
 
 ### Item quality
 Smithed gear rolls a quality, and each step up raises the item's damage or armor:
@@ -299,7 +328,7 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 - **One action bar** (v0.8.1): the hero does one thing at a time: a weapon attack or a spell cast (see §7). The enemy attacks on its own timer.
 - **Starting weapon (v0.12.1):** every new life starts with a **Copper Dagger** in hand. Saves made before that keep whatever they had.
 - **Losing:** at 0 HP the hero **retreats to camp and loses nothing**, and rests there until you choose another action.
-- **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, food and support spells heal (see §7).
+- **HP recovery:** out of combat, HP refills by 1% of max HP per second. In combat, food and support spells heal (see §7), and so do a Quartz Ring and Leeching (v0.16.0).
 - **Offline:** fights run offline too. The summary shows kills, food eaten and drops.
 - **No Combat level:** fighting trains attributes directly, from what happens in the fight (see below).
 
@@ -458,7 +487,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
   - **10** in Greenmeadow Road (Pine, Copper, Shiner, Sunpetal, Meadow Hare and its three enemies).
   - **15** in Mirewood Marsh (Birch, Iron, Trout, Marshmint, Marsh Otter and its three enemies).
   - **20** in Cinder Caves (Oak, Cobalt, Pike, Emberleaf, Ember Fox and its three enemies).
-  - Each area has 5 gathering spots since v0.14.0 (Foraging joined in v0.13.0, Hunting in v0.14.0), so charting means 8 unlocks.
+  - Each area has 6 gathering spots since v0.16.0 (Foraging joined in v0.13.0, Hunting in v0.14.0, Extracting in v0.16.0), so charting means 9 unlocks.
 - A find counts the moment the encounter appears, win or lose.
 - Skill levels still apply: idle Birch needs 15 finds **and** Woodcutting 20. A spot you're too low for still counts as a find, but the hero can't work it.
 - **Bosses are only found while exploring.** They aren't on the Fight page.
@@ -468,12 +497,13 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ### Encounters
 | Encounter | Chance | What happens |
 |---|---|---|
-| Enemy | 36% (40% before v0.13.0, 38% in v0.13.0) | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
-| Gathering spot | 54% (35% before v0.13.0, 45% in v0.13.0; raised with each new spot so charting doesn't slow down) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
-| Treasure cache | 5% (12% before v0.13.0, 8% in v0.13.0) | Two handfuls (1–3 each) of the area's materials, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
-| Trap | 4% (12% before v0.13.0, 8% in v0.13.0) | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
+| Enemy | 33% (36% before v0.16.0) | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
+| Gathering spot | 60% (54% before v0.16.0; raised with each new spot so charting doesn't slow down much) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
+| Treasure cache | 3% (5% before v0.16.0) | Two handfuls (1–3 each) of the area's materials, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
+| Trap | 3% (4% before v0.16.0) | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
 | Wayside shrine | 1% | +25% skill and attribute XP for 10 minutes. A new shrine restarts the timer. |
 
+- **Six spots (v0.16.0):** charting takes about 10% more encounters than with five. Giving spots an even bigger share wouldn't help, since enemies then become the slow part. The weights get another look once all the skills and their spots are in (decided 2026-12-16).
 - **Your past life's grave** (v0.10.0): after a rebirth, about **1 in 1,000** encounters is your last life's grave, **once per life**, in any area. It holds **10% of each Bank stack** that life left behind (rounded down). Only the newest grave counts: being reborn again before finding it replaces it.
 - **Lucky Coins:** every encounter rolls **2×** the usual coin chance. The kill or gather itself doesn't roll again.
 - **Luck** improves treasure caches (above). It never changes Lucky Coin odds.
@@ -625,8 +655,9 @@ You approve each milestone's plan before it's built, and get a playable test bui
 9. ✅ **Foraging + Alchemy** (v0.13.0): the first two skills from §16. Forage spots in every area, herbs and toxic plants, potions of Might and Warding, weapon poisons, and Potion and Poison pickers for fights and exploring. Charting and boss times stayed the same (pace bot).
 10. ✅ **Hunting + Leatherworking + Tailoring** (v0.14.0): hunting grounds in every area (hide, fur and a Meat Chunk per hunt), fibre from Foraging, leather armor (DEX, dodge), fur cloth (INT, magic resist and spell damage) and fibre cloth (WIS, healing and mana), and Cooked Meat Chunks. Charting and boss times stayed about the same (pace bot).
 11. ✅ **Woodworking** (v0.15.0): clubs, spears, bows and shields; scepters and crooks for WIS heroes in Enchanting; and the off-hand slot for a shield or a dagger. Boss times stayed about the same (pace bot).
+12. ✅ **Extracting + Jewelcrafting + enchanting gear** (v0.16.0): a magic nexus in every area, three tiers of essence, rings and amulets in two new slots, and four gear enchantments. First Drake win in about 17 h with the new gear, 18 h without it (pace bot; 18 h before).
 
-**Later:** quests (with guaranteed Lucky Coins), more exploration areas (including towns and cities), more bosses, and the 13 new skills planned in **§16**.
+**Later:** quests (with guaranteed Lucky Coins), more exploration areas (including towns and cities), more bosses, and the rest of the new skills planned in **§16**.
 
 ---
 
@@ -638,9 +669,8 @@ These don't block early milestones and will be proposed when we reach them:
 - **Tools:** better axes and pickaxes for gathering, added in a later milestone.
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8) and tuned in Milestone 8 Part 3 (v0.12.1).
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
-- **Gem enchantments:** what gems can add to gear (Enchanting, later).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
-- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix (spots keep getting a bigger share as skills join), poison strength, the new armor numbers, off-hand daggers and bows. Mastery XP is on the to-do list too (TODO.md).
+- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments. Mastery XP is on the to-do list too (TODO.md).
 - **Astrology details:** which half (constellations or planets) goes with the hero and which with skills, and what they give. Classes are a possibility.
 - **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).
 - **Towns and cities:** a new kind of area the hero visits (shops, people to steal from).
@@ -650,7 +680,7 @@ These don't block early milestones and will be proposed when we reach them:
 ---
 
 ## 16. Planned skills (decided 2026-12-13)
-*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11).)*
+*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11), Extracting and Jewelcrafting (v0.16.0, Milestone 12).)*
 
 The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 
@@ -687,7 +717,7 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 
 ### What they'll bring with them (planned when we get there)
 - **Armor for every build:** metal from Smithing (needs Constitution), leather from Leatherworking and clothes from Tailoring, so Dexterity and Intelligence heroes get armor of their own.
-- **New gear:** rings and accessories (Jewelcrafting). Shields and bows came with Woodworking.
+- **New gear:** rings and amulets came with Jewelcrafting, shields and bows with Woodworking.
 - **New consumables:** potions, and weapon poisons (Alchemy).
 - **Background growing** for Farming and Husbandry, alongside the one-action-at-a-time rule.
 - **Camp buildings** from Construction, including the to-do item: slower HP regen.
@@ -699,10 +729,10 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
   - New pixel art.
 
 ### Suggested order (not decided)
-1. Foraging + Alchemy
-2. Hunting + Leatherworking + Tailoring
-3. Woodworking
-4. Extracting + Jewelcrafting
+1. ✅ Foraging + Alchemy
+2. ✅ Hunting + Leatherworking + Tailoring
+3. ✅ Woodworking
+4. ✅ Extracting + Jewelcrafting
 5. Construction: camp building
 6. Farming + Husbandry
 7. Towns and cities, gold, shops and Thieving

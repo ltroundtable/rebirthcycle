@@ -70,6 +70,7 @@ function area(
       { skill: 'fishing', nodeId: node('fishing') },
       { skill: 'foraging', nodeId: node('foraging') },
       { skill: 'hunting', nodeId: node('hunting') },
+      { skill: 'extracting', nodeId: node('extracting') },
     ],
     enemyIds: fight.enemyIds,
     bossId: fight.bossId,
@@ -102,7 +103,9 @@ export const WALK_MS = 5000;
 // little less, keeping each spot and enemy about as easy to find as before (charting takes about as long).
 // v0.14.0: five spots per area (Hunting joined): spots up again, so each is about as easy to find.
 // A balance pass comes once every planned skill has its first three tiers (decided 2026-12-13).
-export const ENCOUNTER_WEIGHTS = { enemy: 36, gather: 54, cache: 5, trap: 4, shrine: 1 } as const;
+// v0.16.0: six spots per area (Extracting joined). Charting takes about 10% longer than with five; a
+// bigger spot share wouldn't help, since enemies then become the slow part (decided 2026-12-16).
+export const ENCOUNTER_WEIGHTS = { enemy: 33, gather: 60, cache: 3, trap: 3, shrine: 1 } as const;
 export type EncounterKind = keyof typeof ENCOUNTER_WEIGHTS;
 
 /** Once the boss appears, this share of enemy encounters is the boss. */

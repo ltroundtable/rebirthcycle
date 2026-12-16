@@ -1,7 +1,7 @@
 // Resting at camp: HP and mana refill while the hero isn't fighting or exploring.
 // With Wanderlust's Auto-explore on, a hero who fell heads back out once HP is full.
 
-import { manaRegen, maxHp, maxMana } from './combat';
+import { heroStats, type HeroStats } from './combat';
 import { REGEN_PER_SECOND } from './data/combat';
 import { exploreArea } from './data/exploration';
 import { areaUnlocked, newTrip } from './explore';
@@ -9,12 +9,17 @@ import type { GameState } from './state';
 import type { Summary } from './summary';
 import { upgradeRank } from './upgrades';
 
+/** HP refilled per second of rest. A Quartz Ring adds to it (and works in fights too). */
+export function restHpPerSecond(hero: HeroStats): number {
+  return hero.maxHp * (REGEN_PER_SECOND + hero.hpRegen);
+}
+
 /** Refills HP and mana for `ms` of rest. */
 export function restFor(state: GameState, ms: number): void {
   const seconds = ms / 1000;
-  const fullHp = maxHp(state);
-  state.hero.hp = Math.min(fullHp, state.hero.hp + fullHp * REGEN_PER_SECOND * seconds);
-  state.hero.mana = Math.min(maxMana(state), state.hero.mana + manaRegen(state) * seconds);
+  const hero = heroStats(state);
+  state.hero.hp = Math.min(hero.maxHp, state.hero.hp + restHpPerSecond(hero) * seconds);
+  state.hero.mana = Math.min(hero.maxMana, state.hero.mana + hero.manaRegen * seconds);
 }
 
 /** Whether the Explore page's Auto-explore switch can be used (Wanderlust bought). */
@@ -46,9 +51,10 @@ export function restThenSetOut(state: GameState, ms: number, summary: Summary): 
     restFor(state, ms);
     return 0;
   }
-  const fullHp = maxHp(state);
+  const hero = heroStats(state);
+  const fullHp = hero.maxHp;
   const missing = Math.max(0, fullHp - state.hero.hp);
-  const needMs = (missing / (fullHp * REGEN_PER_SECOND)) * 1000;
+  const needMs = (missing / restHpPerSecond(hero)) * 1000;
   if (needMs > ms) {
     restFor(state, ms);
     return 0;

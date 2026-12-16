@@ -187,8 +187,9 @@ export const MAGIC_RESIST_CONSTANT = 40;
 /** The hero's magic resistance: this much per Wisdom level (50 at 100, so 56% less magic damage). */
 export const MAGIC_RESIST_PER_WIS = 0.5;
 
-export function heroHitChance(dex: number, enemyLevel: number): number {
-  return Math.max(0.3, Math.min(0.98, 0.8 + 0.004 * (dex - enemyLevel)));
+/** `accuracy` is a Topaz Ring's bonus (0.05 = 5 points). */
+export function heroHitChance(dex: number, enemyLevel: number, accuracy = 0): number {
+  return Math.max(0.3, Math.min(0.98, 0.8 + 0.004 * (dex - enemyLevel) + accuracy));
 }
 
 export function enemyHitChance(enemyLevel: number, dex: number): number {

@@ -21,7 +21,10 @@ import { CRAFTING, type Recipe } from '../src/game/data/crafting';
 import { ATTACK_SPELLS, SUPPORT_SPELLS } from '../src/game/data/spells';
 import { ITEMS } from '../src/game/data/items';
 import { itemView, gearStats } from '../src/game/itemInfo';
-import { parseItemKey } from '../src/game/quality';
+import { baseIdOf, parseItemKey } from '../src/game/quality';
+import { enchantLevel } from '../src/game/enchant';
+import { ENCHANT_BY_ID, ENCHANT_ESSENCE_COST } from '../src/game/data/enchantments';
+import { essenceId } from '../src/game/data/jewelry';
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from '../src/game/data/attributes';
 import { SKILL_IDS, type GatheringSkillId, type CraftingSkillId, type SkillId } from '../src/game/data/skills';
 import { AREAS } from '../src/game/data/combat';
@@ -38,6 +41,8 @@ const FOOD_TARGET = 80;
 // Test caps: the best gear tier (1 Copper/Pine ... 5) and fish tier (1 Shiner ... 5) the bot may use.
 const MAX_GEAR_TIER = Number(process.env.PACE_MAX_GEAR_TIER ?? 5);
 const MAX_FISH_TIER = Number(process.env.PACE_MAX_FISH_TIER ?? 5);
+// PACE_JEWELRY=0 makes the bot ignore rings, amulets and gear enchantments (v0.16.0).
+const USE_JEWELRY = (process.env.PACE_JEWELRY ?? '1') === '1';
 
 type Kind = 'explore' | 'gather' | 'craft' | 'rest';
 interface Step { kind: Kind; label: string; skill?: SkillId; start(): string | null; done(): boolean; end?(): void }
@@ -60,6 +65,7 @@ const ALL_GEAR_RECIPES: { skill: CraftingSkillId; recipe: Recipe }[] = [
   ...CRAFTING.smithing.recipes.map((recipe) => ({ skill: 'smithing' as const, recipe })),
   ...CRAFTING.enchanting.recipes.map((recipe) => ({ skill: 'enchanting' as const, recipe })),
   ...CRAFTING.woodworking.recipes.map((recipe) => ({ skill: 'woodworking' as const, recipe })),
+  ...(USE_JEWELRY ? CRAFTING.jewelcrafting.recipes.map((recipe) => ({ skill: 'jewelcrafting' as const, recipe })) : []),
 ];
 const GEAR_RECIPES = ALL_GEAR_RECIPES.filter(({ recipe }) => recipeTier(recipe) <= MAX_GEAR_TIER);
 const FOOD_RECIPES = CRAFTING.cooking.recipes.filter((r) => itemTier(r.inputs[0].itemId) <= MAX_FISH_TIER);
@@ -115,8 +121,30 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     const h = heroStats(s);
     s.equipment[slot] = prev;
     if (slot === 'weapon') return ((h.damage * 1000) / h.intervalMs) * (1 + (key ? (gearStats(key)?.spellBonus ?? 0) : 0));
+    // Rings by the weapon damage they add, amulets by max HP.
+    if (slot === 'ring') return (0.8 + h.accuracy) * (1 + h.extraAttack) * (1 + h.critChance * (h.critMultiplier - 1));
+    if (slot === 'amulet') return h.maxHp;
     return h.armor;
   };
+
+  /** Keeps Sharpness on the weapon and Protection on armor, at the best tier it can: enchants now, or gathers the essence. */
+  function enchantStep(): Step | null {
+    if (!USE_JEWELRY) return null;
+    if (lvl('enchanting') < 3) {
+      const wand = CRAFTING.enchanting.recipes[0];
+      return recipeDoable('enchanting', wand) && inv('pine_log') >= 10 ? craftStep('enchanting', wand, 5) : null;
+    }
+    for (const slot of ['weapon', 'body', 'helmet', 'boots'] as GearSlot[]) {
+      const key = s.equipment[slot];
+      const def = ENCHANT_BY_ID[slot === 'weapon' ? 'sharp' : 'protect'];
+      if (!key) continue;
+      const tier = [3, 2, 1].find((n) => lvl('enchanting') >= enchantLevel(def, n) && canGather(essenceId(n)));
+      if (!tier || (itemView(key)?.enchant?.tier ?? 0) >= tier) continue;
+      if (inv(essenceId(tier)) < ENCHANT_ESSENCE_COST) return gatherStep(essenceId(tier), ENCHANT_ESSENCE_COST);
+      if (game.enchantGear({ worn: slot }, def.id, tier) === null) ev(`enchant:${slot}:${tier}`, `${def.name} ${tier} on ${key}`);
+    }
+    return null;
+  }
 
   function equipBest(): void {
     for (const slot of GEAR_SLOTS) {
@@ -131,6 +159,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
       if (best && best !== s.equipment[slot]) game.equip(best);
     }
     const w = s.equipment.weapon ? parseItemKey(s.equipment.weapon).baseId : null;
+    for (const slot of ['ring', 'amulet'] as GearSlot[]) if (s.equipment[slot]) ev(`${slot}:${baseIdOf(s.equipment[slot]!)}`, `Wears ${itemView(s.equipment[slot]!)?.name}`);
     if (w) ev(`weapon:${w}`, `Equips ${ITEMS[w]?.name}`);
     const armorTiers = ['helmet', 'body', 'boots'].map((slot) => (s.equipment[slot as GearSlot] ? parseItemKey(s.equipment[slot as GearSlot]!).baseId.split('_')[0] : null));
     if (armorTiers.every((m) => m && m === armorTiers[0])) ev(`armor:${armorTiers[0]}`, `Full ${armorTiers[0]} armor`);
@@ -201,6 +230,8 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     equipBest();
     setSpellsAndFood();
     const steps: Step[] = [];
+    const enchant = enchantStep();
+    if (enchant) return [enchant];
 
     // 1. A gear upgrade we can make now.
     const ups = GEAR_RECIPES.filter(({ skill, recipe }) => recipeDoable(skill, recipe) && meets(recipe.outputId) && better(recipe));

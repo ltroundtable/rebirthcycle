@@ -26,9 +26,11 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v14: Foraging and Alchemy: potion and poison slots in `combatSettings`, the active potion and
  *      weapon coating in `buffs`, and a poison on the enemy in `CombatState`.
  * v15: Hunting, Leatherworking and Tailoring (new skills; older saves start them at 0).
+ * v17: Extracting and Jewelcrafting, the amulet and ring slots, enchantments in item keys
+ *      ("copper_sword@fine~sharp2"), and `heroAction.free` (a Sapphire Ring's free spell).
  * v16: Woodworking, the off-hand slot in `equipment`, and `enemyTimerMs` can start below 0 (bows).
  */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -41,6 +43,8 @@ export interface HeroAction {
   kind: 'weapon' | 'spell';
   /** The spell being cast (kind 'spell'). Its mana is paid when the cast starts. */
   spellId?: string;
+  /** A Sapphire Ring made this cast free: no mana was paid, and it starts no cooldown. */
+  free?: boolean;
   /** Set when the action starts: the weapon's attack time or the spell's cast time. */
   durationMs: number;
   progressMs: number;
@@ -87,7 +91,7 @@ export interface ExploreState {
   battle: CombatState;
 }
 
-export const GEAR_SLOTS: GearSlot[] = ['weapon', 'offhand', 'helmet', 'body', 'boots'];
+export const GEAR_SLOTS: GearSlot[] = ['weapon', 'offhand', 'helmet', 'body', 'boots', 'amulet', 'ring'];
 
 export interface ActiveAction {
   skill: SkillId;
@@ -196,7 +200,7 @@ export function newGame(now: number): GameState {
     mastery: {},
     inventory: {},
     // Every life starts with a Copper Dagger in hand (v0.12.1), so the first fights aren't bare-handed.
-    equipment: { weapon: STARTING_WEAPON, offhand: null, helmet: null, body: null, boots: null },
+    equipment: { weapon: STARTING_WEAPON, offhand: null, helmet: null, body: null, boots: null, amulet: null, ring: null },
     action: null,
     combat: null,
     explore: null,

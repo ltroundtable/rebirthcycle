@@ -3,6 +3,7 @@ import type { TrainedAttributeId } from './attributes';
 import type { GatheringSkillId } from './skills';
 import { FIBRE_CHANCE, FLORA, TOXIC_CHANCE } from './alchemy';
 import { ANIMALS, furId, hideId, MEAT_CHUNK_ID } from './hunting';
+import { ESSENCES, essenceId, nexusId } from './jewelry';
 
 /** One thing you can gather: a tree, a rock, a fishing spot. */
 export interface GatherNode {
@@ -84,7 +85,7 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
         { itemId: 'starstone', weight: 5 },
       ],
     },
-    rareHint: 'About 1 in 100 swings turns up a gem.',
+    rareHint: 'About 1 in 100 swings turns up a gem, for rings (Jewelcrafting).',
   },
   fishing: {
     skill: 'fishing',
@@ -107,7 +108,7 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
         { itemId: 'old_compass', weight: 5 },
       ],
     },
-    rareHint: 'About 1 in 100 casts hooks a piece of treasure.',
+    rareHint: 'About 1 in 100 casts hooks a piece of treasure. Pearls go into rings (Jewelcrafting).',
   },
   // Foraging (Milestone 9): flora off the ground and out of bushes, for Alchemy. Seeds come with Farming.
   foraging: {
@@ -148,6 +149,22 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
     trains: { main: 'dex', minor: 'str' },
     rareFinds: null,
     rareHint: 'Every hunt gives a hide (Leatherworking), a fur (Tailoring) and a Meat Chunk (Cooking).',
+  },
+  // Extracting (Milestone 12): draws essence from naturally occurring nexuses of magic.
+  extracting: {
+    skill: 'extracting',
+    noun: 'nexuses',
+    nodes: tiers(
+      ESSENCES.map((e) => ({
+        id: nexusId(e.tier),
+        name: `${e.word} Nexus`,
+        itemId: essenceId(e.tier),
+        sprite: `nexus_${e.word.toLowerCase()}` as SpriteId,
+      })),
+    ),
+    trains: { main: 'int', minor: 'wis' },
+    rareFinds: null,
+    rareHint: 'Essence enchants gear (on the Enchanting page) and goes into amulets (Jewelcrafting).',
   },
 };
 

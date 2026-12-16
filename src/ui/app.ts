@@ -12,7 +12,9 @@ import { areaCharted, isFound } from '../game/finds';
 import type { GameState } from '../game/state';
 import { ENEMIES } from '../game/data/combat';
 import { CRAFTING } from '../game/data/crafting';
+import { ENCHANT_TIERS_IN_GAME, ENCHANTMENTS, enchantName, ROMAN } from '../game/data/enchantments';
 import { GATHERING } from '../game/data/gathering';
+import { enchantLevel } from '../game/enchant';
 import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
 import { REBIRTH_BOSS_ID } from '../game/data/rebirth';
 import {
@@ -88,10 +90,21 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
     }));
   }
   if (isCraftingSkill(skill)) {
-    return CRAFTING[skill].recipes.map((r) => {
+    const recipes = CRAFTING[skill].recipes.map((r) => {
       const name = ITEMS[r.outputId]?.name ?? r.name;
       return { level: r.level, name, text: `Unlocked: ${name}` };
     });
+    if (skill !== 'enchanting') return recipes;
+    // Enchanting also unlocks enchantments for gear (v0.16.0).
+    return [
+      ...recipes,
+      ...ENCHANTMENTS.flatMap((e) =>
+        ROMAN.slice(0, ENCHANT_TIERS_IN_GAME).map((_, i) => {
+          const name = enchantName({ id: e.id, tier: i + 1 });
+          return { level: enchantLevel(e, i + 1), name, text: `Unlocked: ${name} (Enchant gear)` };
+        }),
+      ),
+    ];
   }
   // Exploration: new areas, the enemies that start turning up, and each area's boss (it also needs the area charted).
   return EXPLORE_AREAS.flatMap((a) => [

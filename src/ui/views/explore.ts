@@ -1,6 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 import { sprite } from '../../art/sprites';
-import { heroStats, maxHp } from '../../game/combat';
+import { heroStats } from '../../game/combat';
 import { ENEMIES, heroHitChance } from '../../game/data/combat';
 import {
   enemyAppearLevel,
@@ -29,8 +29,7 @@ import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier, masteryXpForLevel } from '../../game/mastery';
 import type { Summary } from '../../game/summary';
 import { levelForXp, levelProgress, MAX_LEVEL } from '../../game/xp';
-import { autoExploreWaiting, hasAutoExplore } from '../../game/camp';
-import { REGEN_PER_SECOND } from '../../game/data/combat';
+import { autoExploreWaiting, hasAutoExplore, restHpPerSecond } from '../../game/camp';
 import { bar, h, setText } from '../dom';
 import { fxLayer, playFightFx } from '../fx';
 import { pageIntro } from '../intro';
@@ -182,9 +181,10 @@ export function exploreView(ctx: AppContext): View {
     const s = game.state;
     const returnArea = s.autoExplore.returnTo ? exploreArea(s.autoExplore.returnTo) : undefined;
     renderCamp(autoExploreWaiting(s) && returnArea ? returnArea : (exploreArea(selectedAreaId) ?? EXPLORE_AREAS[0]));
-    const full = maxHp(s);
+    const hero = heroStats(s);
+    const full = hero.maxHp;
     const healing = s.hero.hp < full - 0.01 && !s.combat;
-    const fullIn = fmtDuration(((full - s.hero.hp) / (full * REGEN_PER_SECOND)) * 1000);
+    const fullIn = fmtDuration(((full - s.hero.hp) / restHpPerSecond(hero)) * 1000);
     const busy = s.action || s.combat ? game.activityLabel() : null;
     let text: string;
     if (autoExploreWaiting(s) && returnArea) text = `Resting at camp, then back to ${returnArea.name} (Auto-explore) · full HP in ${fullIn}`;
@@ -433,7 +433,7 @@ export function exploreView(ctx: AppContext): View {
       }
 
       if (enemy) {
-        setText(status, `Fighting ${enemy.name} · your hit chance ${pct(heroHitChance(hero.dex, enemy.level))}`);
+        setText(status, `Fighting ${enemy.name} · your hit chance ${pct(heroHitChance(hero.dex, enemy.level, hero.accuracy))}`);
         phaseBar.set(0);
       } else if (node && ex.spot) {
         setText(

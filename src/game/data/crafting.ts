@@ -3,6 +3,7 @@ import type { TrainedAttributeId } from './attributes';
 import { ALCHEMY_RECIPES } from './alchemy';
 import { LEATHERWORKING_RECIPES, MEAT_RECIPE, TAILORING_RECIPES } from './hunting';
 import { ENCHANTING_RECIPES, SMITHING_RECIPES } from './equipment';
+import { JEWELCRAFTING_RECIPES } from './jewelry';
 import { WOODWORKING_RECIPES } from './woodworking';
 import { TIER_STATS } from './gathering';
 import type { CraftingSkillId } from './skills';
@@ -83,6 +84,13 @@ export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
     skill: 'enchanting',
     recipes: ENCHANTING_RECIPES,
     trains: { main: 'int', minor: 'wis' },
+    masteryEffect: 'quality',
+    burns: false,
+  },
+  jewelcrafting: {
+    skill: 'jewelcrafting',
+    recipes: JEWELCRAFTING_RECIPES,
+    trains: { main: 'dex', minor: 'wis' },
     masteryEffect: 'quality',
     burns: false,
   },

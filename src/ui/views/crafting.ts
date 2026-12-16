@@ -6,11 +6,17 @@ import { brewEffectText } from './supplies';
 import { ITEMS } from '../../game/data/items';
 import type { CraftingSkillId } from '../../game/data/skills';
 import { MAX_MASTERY, masteryKey, masteryProgress } from '../../game/mastery';
-import { QUALITIES, QUALITY_INFO, qualityOdds } from '../../game/quality';
+import { baseIdOf, QUALITIES, QUALITY_INFO, qualityOdds } from '../../game/quality';
 import { bar, h, setText } from '../dom';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
+import { gearStats } from '../../game/itemInfo';
+import { armorExtras } from './bank';
+import { enchantGearPanel } from './enchantGear';
 import { skillHeader } from './skillHeader';
+
+/** The Enchanting page's extra tab (v0.16.0): enchanting gear instead of crafting. */
+const ENCHANT_TAB = 'Enchant gear';
 
 /** Remembers which metal tab was open per skill while the page is rebuilt. */
 const selectedGroup: Partial<Record<CraftingSkillId, string>> = {};
@@ -36,6 +42,8 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
 
   const tabs = h('div', { class: 'tier-tabs' });
   const grid = h('div', { class: 'card-grid' });
+  const gearPanel = skill === 'enchanting' ? enchantGearPanel(ctx) : null;
+  const enchanting = () => gearPanel !== null && selectedGroup[skill] === ENCHANT_TAB;
   let cards: { recipe: Recipe; update: (active: number | null) => void }[] = [];
 
   function renderTabs() {
@@ -58,6 +66,23 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
           first ? h('span', { class: 'tier-tab-level' }, `Lv ${first.level}`) : null,
         );
       }),
+      ...(gearPanel
+        ? [
+            h(
+              'button',
+              {
+                type: 'button',
+                class: `tier-tab${enchanting() ? ' active' : ''}`,
+                onClick: () => {
+                  selectedGroup[skill] = ENCHANT_TAB;
+                  renderTabs();
+                  renderCards();
+                },
+              },
+              ENCHANT_TAB,
+            ),
+          ]
+        : []),
     );
   }
 
@@ -124,7 +149,10 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
         setText(masteryText, `Mastery ${mastery.level} / ${MAX_MASTERY}`);
         if (def.masteryEffect === 'quality') {
           const odds = qualityOdds(mastery.level);
+          // Rings and amulets say what they do (at Common quality) before you spend a gem on one.
+          const stats = output.category === 'jewelry' ? gearStats(output.id) : null;
           effect.replaceChildren(
+            ...(stats ? armorExtras(stats).map((text) => h('span', { class: 'brew-effect jewel-effect' }, text)) : []),
             ...QUALITIES.map((q) => h('span', { class: `q-chip q-${q}`, title: QUALITY_INFO[q].name }, pct(odds[q]))),
           );
         } else if (def.masteryEffect === 'duration') {
@@ -152,6 +180,12 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
   }
 
   function renderCards() {
+    grid.hidden = enchanting();
+    hintEl.hidden = enchanting();
+    if (gearPanel) {
+      gearPanel.el.hidden = !enchanting();
+      if (enchanting()) gearPanel.render();
+    }
     const list = groups.length ? def.recipes.filter((r) => r.group === selectedGroup[skill]) : def.recipes;
     const made = list.map(makeCard);
     cards = made;
@@ -166,13 +200,15 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
       ? `Tap a recipe to start, and tap it again to stop. It uses materials from your Bank and stops when you run out. Each item rolls a quality: ${QUALITIES.map((q) => QUALITY_INFO[q].name).join(', ')}. A recipe's mastery raises the odds of better quality. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : `Tap a recipe to start, and tap it again to stop. It uses fish and meat from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
 
+  const hintEl = h('p', { class: 'hint' }, hint);
   const el = h(
     'section',
     { class: 'page' },
     h('button', { type: 'button', class: 'back-link phone-only', onClick: () => ctx.navigate('skills') }, '← All skills'),
     header.el,
-    h('p', { class: 'hint' }, hint),
+    hintEl,
     groups.length ? tabs : null,
+    gearPanel?.el ?? null,
     grid,
   );
 
@@ -187,5 +223,18 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
 
   renderTabs();
   renderCards();
-  return { el, update };
+  return {
+    el,
+    update,
+    onSummary(summary) {
+      if (!enchanting()) return;
+      // Only when essence, gear or the Enchanting level changed, so other work doesn't redraw it under your finger.
+      const matters = (key: string) => {
+        const def = ITEMS[baseIdOf(key)];
+        return !!def && (def.category === 'essence' || !!def.gear);
+      };
+      const changed = [...Object.keys(summary.items), ...Object.keys(summary.consumed)].some(matters);
+      if (changed || summary.levelUps.some((l) => l.skill === skill)) gearPanel?.render();
+    },
+  };
 }

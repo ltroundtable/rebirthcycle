@@ -3,6 +3,7 @@ import type { TrainedAttributeId } from './attributes';
 import { ALCHEMY_ITEMS, FLORA_ITEMS, type PoisonInfo, type PotionInfo } from './alchemy';
 import { GEAR_ITEMS, MAGIC_ITEMS } from './equipment';
 import { ARMOR_ITEMS, HUNTING_ITEMS } from './hunting';
+import { ESSENCE_ITEMS, JEWELRY_ITEMS } from './jewelry';
 import { WOODWORKING_ITEMS } from './woodworking';
 
 export type ItemCategory =
@@ -19,9 +20,11 @@ export type ItemCategory =
   | 'hides'
   | 'meat'
   | 'potions'
+  | 'essence'
+  | 'jewelry'
   | 'special';
 
-export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'body' | 'boots';
+export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'body' | 'boots' | 'amulet' | 'ring';
 
 export interface GearInfo {
   slot: GearSlot;
@@ -54,8 +57,22 @@ export interface GearInfo {
   spellPower?: number;
   /** Fibre cloth and Wisdom weapons: more healing from spells (0.025 = +2.5%). */
   healPower?: number;
-  /** Fibre cloth and crooks: faster mana refill (0.025 = +2.5%). */
+  /** Fibre cloth, crooks and Pearl Rings: faster mana refill (0.025 = +2.5%). */
   manaRegen?: number;
+  // ---- Rings and amulets (v0.16.0) ----
+  /** Garnet Ring: chance for an extra main-hand attack after each weapon attack. */
+  extraAttack?: number;
+  /** Topaz Ring: points added to the hero's hit chance, for weapons and spells. */
+  accuracy?: number;
+  /** Quartz Ring: share of max HP refilled each second, in fights and while exploring too. */
+  hpRegen?: number;
+  /** Sapphire Ring: chance a spell costs no mana and has no cooldown. */
+  freeSpell?: number;
+  /** Starstone Ring: points added to crit chance. */
+  crit?: number;
+  /** Amulets: more max HP and max mana (0.05 = +5%). */
+  hpBonus?: number;
+  manaBonus?: number;
 }
 
 /** Whether a piece of gear can go in a slot: its own, or (daggers) the off hand too. */
@@ -93,10 +110,12 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   hides: 'Hides and fur',
   meat: 'Meat',
   potions: 'Potions and poisons',
+  essence: 'Essence',
+  jewelry: 'Jewelry',
   special: 'Special',
 };
 
-export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'food', 'potions', 'logs', 'ores', 'fish', 'meat', 'flora', 'hides', 'gems', 'treasure', 'trophies'];
+export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'jewelry', 'food', 'potions', 'logs', 'ores', 'fish', 'meat', 'flora', 'hides', 'essence', 'gems', 'treasure', 'trophies'];
 
 const COOKED: ItemDef[] = [
   { id: 'cooked_shiner', name: 'Cooked Shiner', description: 'Crispy and small. A quick bite between fights.', sprite: 'cooked_shiner', category: 'food', food: { recipeId: 'shiner', heals: 20 } },
@@ -122,6 +141,8 @@ const ITEM_LIST: ItemDef[] = [
   ...ALCHEMY_ITEMS,
   ...FLORA_ITEMS,
   ...HUNTING_ITEMS,
+  ...ESSENCE_ITEMS,
+  ...JEWELRY_ITEMS,
   ...TROPHIES,
   // Special
   {

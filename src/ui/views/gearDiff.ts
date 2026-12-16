@@ -20,6 +20,8 @@ export function diffChips(before: HeroStats, after: HeroStats): HTMLElement[] {
     if (Math.abs(d) >= 0.0005) chip(`${sign(d)}${pctOf(Math.abs(d))} ${label}`, d > 0);
   };
 
+  amount(before.maxHp, after.maxHp, 'max HP');
+  amount(before.maxMana, after.maxMana, 'max mana');
   amount(before.damage, after.damage, 'damage');
   const speed = Math.round(after.intervalMs - before.intervalMs) / 1000;
   if (Math.abs(speed) >= 0.05) chip(`${r1(Math.abs(speed))}s ${speed < 0 ? 'faster' : 'slower'}`, speed < 0);
@@ -35,6 +37,14 @@ export function diffChips(before: HeroStats, after: HeroStats): HTMLElement[] {
   share(after.spellPower / before.spellPower - 1, 'spell damage');
   share(after.healPower / before.healPower - 1, 'healing');
   share(after.manaRegen / before.manaRegen - 1, 'mana refill');
+  // Rings and enchantments (v0.16.0).
+  share(after.accuracy - before.accuracy, 'hit chance');
+  share(after.critChance - before.critChance, 'crit chance');
+  share(after.extraAttack - before.extraAttack, 'extra attack');
+  share(after.freeSpell - before.freeSpell, 'free spell');
+  share(after.hpRegen - before.hpRegen, 'HP a second');
+  share(after.leech + after.offhandLeech - before.leech - before.offhandLeech, 'leeching');
+  share(after.protection - before.protection, 'protection');
   if (!chips.length) chips.push(h('span', { class: 'diff-chip' }, 'Same as now'));
   return chips;
 }

@@ -11,6 +11,7 @@ import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
+import { baseIdOf } from './quality';
 import { poisonInfo, potionInfo } from './potions';
 import { POISON_DURATION_MS } from './data/alchemy';
 import {
@@ -140,7 +141,7 @@ function sanitizeHeroAction(v: unknown): HeroAction | null {
   const progressMs = Math.min(durationMs, nonNegative(v.progressMs));
   if (v.kind === 'weapon') return { kind: 'weapon', durationMs, progressMs };
   if (v.kind === 'spell' && typeof v.spellId === 'string' && SPELL_BY_ID[v.spellId]) {
-    return { kind: 'spell', spellId: v.spellId, durationMs, progressMs };
+    return { kind: 'spell', spellId: v.spellId, durationMs, progressMs, ...(v.free === true ? { free: true } : {}) };
   }
   return null;
 }
@@ -335,7 +336,7 @@ function sanitize(raw: unknown, now: number): GameState {
   state.itemsSeen = seen.filter((id, i): id is string => typeof id === 'string' && !!ITEMS[id] && seen.indexOf(id) === i);
   // Older saves: whatever is in the Bank or worn has been obtained.
   for (const key of [...Object.keys(state.inventory), ...GEAR_SLOTS.map((slot) => state.equipment[slot])]) {
-    const baseId = key?.split('@')[0];
+    const baseId = key ? baseIdOf(key) : null;
     if (baseId && ITEMS[baseId] && !state.itemsSeen.includes(baseId)) state.itemsSeen.push(baseId);
   }
   const auto = isObject(raw.autoExplore) ? raw.autoExplore : {};

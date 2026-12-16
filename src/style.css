@@ -567,6 +567,9 @@ h3 {
 
 .inv-slot.selected {
   border-color: var(--accent);
+  /* An outline too: a Fine or better item keeps its quality border. */
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .inv-count {
@@ -631,6 +634,109 @@ h3 {
 .gear-slot.q-border-masterwork {
   border-color: var(--q-masterwork);
   box-shadow: 0 0 10px color-mix(in srgb, var(--q-masterwork) 35%, transparent);
+}
+
+/* Enchanted gear: a small mark in the corner, and its line in lilac. */
+.inv-slot.enchanted::after {
+  content: '✦';
+  position: absolute;
+  top: 1px;
+  left: 5px;
+  color: #d9b0ff;
+  font-size: 13px;
+  text-shadow: 0 0 3px #000;
+}
+
+.stat-line.enchant-line,
+.inv-detail .enchant-line {
+  color: #d9b0ff;
+}
+
+/* ---------- Enchant gear ---------- */
+
+.essence-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.essence-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.worn-tag {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  color: var(--accent-2);
+  font-size: 10px;
+  font-weight: 700;
+  text-shadow: 0 0 3px #000;
+}
+
+.enchant-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.enchant-card {
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.enchant-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.enchant-tier {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.enchant-tier .btn {
+  flex: none;
+  margin-top: 0;
+  align-self: center;
+}
+
+.enchant-tier .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.enchant-gear[hidden],
+.card-grid[hidden] {
+  display: none;
+}
+
+.enchant-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.enchant-cost {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.enchant-cost.short {
+  color: var(--danger);
 }
 
 /* ---------- Crafting ---------- */
@@ -2903,6 +3009,12 @@ textarea.code[hidden] {
 .brew-effect {
   font-size: 11px;
   color: var(--text);
+}
+
+/* A ring's or amulet's effect gets its own row above the quality odds. */
+.jewel-effect {
+  flex: 1 0 100%;
+  text-align: center;
 }
 
 /* Potion and poison pickers: long names shrink to fit instead of spilling out (phones). */

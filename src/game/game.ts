@@ -3,7 +3,7 @@ import { describeAction, type ActionInfo } from './actions';
 import { autoExploreWaiting, hasAutoExplore, restFor } from './camp';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
-import { newBattle, openingTimerMs, spellUnlocked } from './combat';
+import { maxHp, maxMana, newBattle, openingTimerMs, spellUnlocked } from './combat';
 import { ATTRIBUTES } from './data/attributes';
 import { ENEMIES } from './data/combat';
 import { areaForFind, enemyFindKey, exploreArea } from './data/exploration';
@@ -17,6 +17,8 @@ import { decodeSave, encodeSave, loadFromStorage, writeToStorage } from './save'
 import { performRebirth, rebirthError, type RebirthPlan } from './rebirth';
 import { newGame, TRIP_LOG_LINES, type ActiveAction, type GameState } from './state';
 import { emptySummary, type Summary } from './summary';
+import type { EnchantId } from './data/enchantments';
+import { applyEnchant, enchantProblem, type EnchantTarget } from './enchant';
 import { beginFight, poisonInfo, potionInfo } from './potions';
 import { offlineCapHours } from './upgrades';
 import { levelForXp } from './xp';
@@ -50,6 +52,9 @@ export class Game {
   /** Called once when the game becomes locked. */
   onLocked: (() => void) | null = null;
 
+  /** What instant actions did since the last tick, for that tick to report. */
+  private instant: Summary | null = null;
+
   constructor(state: GameState) {
     this.state = state;
   }
@@ -65,11 +70,13 @@ export class Game {
   tick(now: number): TickResult {
     const s = this.state;
     const elapsed = now - s.lastTick;
-    const summary = emptySummary();
     if (elapsed <= 0) {
       if (elapsed < 0) s.lastTick = now; // clock moved backwards; just resync
-      return { summary, offline: null };
+      return { summary: emptySummary(), offline: null };
     }
+    // Anything done in an instant since the last tick (enchanting gear) reports its XP and level-ups here.
+    const summary = this.instant ?? emptySummary();
+    this.instant = null;
     const label = this.activityLabel();
     const capHours = offlineCapHours(s);
     const capMs = capHours * 60 * 60 * 1000;
@@ -283,6 +290,27 @@ export class Game {
       toBank(this.state.equipment.offhand);
       this.state.equipment.offhand = null;
     }
+    this.capVitals();
+    this.save();
+    return null;
+  }
+
+  /** Taking off an amulet can leave more HP or mana than the hero can hold. */
+  private capVitals(): void {
+    const hero = this.state.hero;
+    hero.hp = Math.min(hero.hp, maxHp(this.state));
+    hero.mana = Math.min(hero.mana, maxMana(this.state));
+  }
+
+  /**
+   * Puts an enchantment on a piece of gear you're wearing or one from the Bank, replacing any it had.
+   * It happens at once. Returns what stopped it, or null.
+   */
+  enchantGear(target: EnchantTarget, id: EnchantId, tier: number): string | null {
+    const problem = enchantProblem(this.state, target, id, tier);
+    if (problem) return problem;
+    this.instant ??= emptySummary();
+    applyEnchant(this.state, target, id, tier, this.instant);
     this.save();
     return null;
   }
@@ -292,6 +320,7 @@ export class Game {
     if (!key) return;
     this.state.inventory[key] = (this.state.inventory[key] ?? 0) + 1;
     this.state.equipment[slot] = null;
+    this.capVitals();
     this.save();
   }
 
@@ -322,6 +351,7 @@ export class Game {
     if (this.locked) return;
     state.lastTick = now;
     this.state = state;
+    this.instant = null;
     this.save(now);
   }
 

@@ -18,6 +18,7 @@ import type { GameState } from '../../game/state';
 import { ITEMS } from '../../game/data/items';
 import { MAX_MASTERY, masteryProgress } from '../../game/mastery';
 import type { Summary } from '../../game/summary';
+import { heroExtras } from './bank';
 import { bar, h, setText } from '../dom';
 import { fxLayer, playFightFx } from '../fx';
 import { pageIntro } from '../intro';
@@ -257,7 +258,7 @@ export function fightView(ctx: AppContext): View {
         status,
         c.respawnMs
           ? `Next ${enemy.name} in ${fmtSeconds(Math.ceil(c.respawnMs / 100) * 100)}…`
-          : `Your hit chance: ${pct(heroHitChance(hero.dex, enemy.level))}`,
+          : `Your hit chance: ${pct(heroHitChance(hero.dex, enemy.level, hero.accuracy))}`,
       );
     } else {
       enemyHp.set(0);
@@ -278,7 +279,7 @@ export function fightView(ctx: AppContext): View {
     enemyHp.el.classList.toggle('poisoned', !!c?.poison);
     setText(
       statsLine,
-      `${hero.weaponName}: ${r1(hero.damage)} ${hero.magicWeapon ? 'magic ' : ''}damage every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? ` + ${r1(hero.offhandDamage)} off-hand` : ''} · Armor ${r1(hero.armor)} (−${pct(hero.damageReduction)} physical) · Magic resist ${r1(hero.magicResist)} (−${pct(hero.magicReduction)} magic)${hero.blockChance ? ` · Block ${pct(hero.blockChance)}` : ''}${hero.dodge ? ` · Dodge ${pct(hero.dodge)}` : ''} · Crit ${pct(hero.critChance)} (×${r1(hero.critMultiplier)})`,
+      `${hero.weaponName}: ${r1(hero.damage)} ${hero.magicWeapon ? 'magic ' : ''}damage every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? ` + ${r1(hero.offhandDamage)} off-hand` : ''} · Armor ${r1(hero.armor)} (−${pct(hero.damageReduction)} physical) · Magic resist ${r1(hero.magicResist)} (−${pct(hero.magicReduction)} magic)${hero.blockChance ? ` · Block ${pct(hero.blockChance)}` : ''}${hero.dodge ? ` · Dodge ${pct(hero.dodge)}` : ''} · Crit ${pct(hero.critChance)} (×${r1(hero.critMultiplier)})${heroExtras(hero).map((t) => ` · ${t.charAt(0).toUpperCase()}${t.slice(1)}`).join('')}`,
     );
     setText(spellLine, spellSummary(s, hero));
     for (const card of cards) card.update();
