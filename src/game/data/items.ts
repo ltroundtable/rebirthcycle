@@ -3,6 +3,7 @@ import type { TrainedAttributeId } from './attributes';
 import { ALCHEMY_ITEMS, FLORA_ITEMS, type PoisonInfo, type PotionInfo } from './alchemy';
 import { GEAR_ITEMS, MAGIC_ITEMS } from './equipment';
 import { ARMOR_ITEMS, HUNTING_ITEMS } from './hunting';
+import { WOODWORKING_ITEMS } from './woodworking';
 
 export type ItemCategory =
   | 'weapons'
@@ -20,7 +21,7 @@ export type ItemCategory =
   | 'potions'
   | 'special';
 
-export type GearSlot = 'weapon' | 'helmet' | 'body' | 'boots';
+export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'body' | 'boots';
 
 export interface GearInfo {
   slot: GearSlot;
@@ -37,16 +38,29 @@ export interface GearInfo {
   magic?: boolean;
   /** Magic weapons: extra attack spell damage, e.g. 0.2 = +20%. */
   spellBonus?: number;
+  /** Needs both hands, so nothing fits in the off hand: bows, spears, staves and crooks (v0.15.0). */
+  twoHanded?: boolean;
+  /** A weapon that can also go in the off hand, for an extra strike with each attack (daggers, v0.15.0). */
+  offhand?: boolean;
+  /** Bows: enemies have to close the distance, so their first attack comes later (v0.15.0). */
+  ranged?: boolean;
+  /** Shields: chance to halve a physical hit (0.1 = 10%). */
+  block?: number;
   /** Armor (v0.14.0). Leather: fewer enemy hits land (0.01 = 1 point off their hit chance). */
   dodge?: number;
   /** Armor: magic resistance, added to what Wisdom gives. */
   magicResist?: number;
   /** Fur cloth: more attack spell damage (0.02 = +2%). */
   spellPower?: number;
-  /** Fibre cloth: more healing from spells (0.025 = +2.5%). */
+  /** Fibre cloth and Wisdom weapons: more healing from spells (0.025 = +2.5%). */
   healPower?: number;
-  /** Fibre cloth: faster mana refill (0.025 = +2.5%). */
+  /** Fibre cloth and crooks: faster mana refill (0.025 = +2.5%). */
   manaRegen?: number;
+}
+
+/** Whether a piece of gear can go in a slot: its own, or (daggers) the off hand too. */
+export function fitsSlot(gear: GearInfo, slot: GearSlot): boolean {
+  return gear.slot === slot || (slot === 'offhand' && !!gear.offhand);
 }
 
 export interface ItemDef {
@@ -101,6 +115,7 @@ const TROPHIES: ItemDef[] = [
 
 const ITEM_LIST: ItemDef[] = [
   ...GEAR_ITEMS,
+  ...WOODWORKING_ITEMS,
   ...ARMOR_ITEMS,
   ...MAGIC_ITEMS,
   ...COOKED,

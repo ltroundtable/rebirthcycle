@@ -24,7 +24,7 @@ export interface AttributeUp {
 export interface FightFx {
   /** Who it happened to. */
   on: 'hero' | 'enemy';
-  kind: 'hit' | 'crit' | 'miss' | 'dodge' | 'heal';
+  kind: 'hit' | 'crit' | 'miss' | 'dodge' | 'block' | 'heal';
   amount: number;
 }
 

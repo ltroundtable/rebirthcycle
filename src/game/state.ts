@@ -26,8 +26,9 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v14: Foraging and Alchemy: potion and poison slots in `combatSettings`, the active potion and
  *      weapon coating in `buffs`, and a poison on the enemy in `CombatState`.
  * v15: Hunting, Leatherworking and Tailoring (new skills; older saves start them at 0).
+ * v16: Woodworking, the off-hand slot in `equipment`, and `enemyTimerMs` can start below 0 (bows).
  */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -86,7 +87,7 @@ export interface ExploreState {
   battle: CombatState;
 }
 
-export const GEAR_SLOTS: GearSlot[] = ['weapon', 'helmet', 'body', 'boots'];
+export const GEAR_SLOTS: GearSlot[] = ['weapon', 'offhand', 'helmet', 'body', 'boots'];
 
 export interface ActiveAction {
   skill: SkillId;
@@ -195,7 +196,7 @@ export function newGame(now: number): GameState {
     mastery: {},
     inventory: {},
     // Every life starts with a Copper Dagger in hand (v0.12.1), so the first fights aren't bare-handed.
-    equipment: { weapon: STARTING_WEAPON, helmet: null, body: null, boots: null },
+    equipment: { weapon: STARTING_WEAPON, offhand: null, helmet: null, body: null, boots: null },
     action: null,
     combat: null,
     explore: null,

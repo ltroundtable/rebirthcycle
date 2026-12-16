@@ -5,12 +5,12 @@ import { attributeLevel } from './attributes';
 import { ATTRIBUTES, TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
 import { AREAS } from './data/combat';
 import { EXPLORE_AREAS, type ExploreAreaDef } from './data/exploration';
-import { LUCKY_COIN_ID } from './data/items';
+import { LUCKY_COIN_ID, type GearSlot } from './data/items';
 import { ACTION_SKILL_IDS, SKILL_IDS } from './data/skills';
 import { areaChartProgress } from './finds';
 import { masteryLevel } from './mastery';
 import { addItem } from './rewards';
-import { GEAR_SLOTS, type GameState } from './state';
+import type { GameState } from './state';
 import type { Summary } from './summary';
 import { levelForXp } from './xp';
 
@@ -23,6 +23,9 @@ export interface AchievementDef {
   /** Progress toward the goal: done when have >= need. */
   progress(state: GameState): { have: number; need: number };
 }
+
+/** The off hand doesn't count, so heroes with two-handed weapons can earn Fully Equipped too. */
+const FULLY_EQUIPPED_SLOTS: GearSlot[] = ['weapon', 'helmet', 'body', 'boots'];
 
 const bestSkill = (s: GameState) => Math.max(...SKILL_IDS.map((id) => levelForXp(s.skills[id].xp)));
 const bestAttribute = (s: GameState) => Math.max(...TRAINED_ATTRIBUTE_IDS.map((id) => attributeLevel(s.attributes[id].xp)));
@@ -110,10 +113,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'fully_equipped',
     name: 'Fully Equipped',
-    goal: 'Wear something in all four gear slots',
+    goal: 'Have a weapon, and wear something on your head, body and feet',
     coins: 1,
     icon: 'icon_helmet',
-    progress: (s) => ({ have: GEAR_SLOTS.filter((slot) => s.equipment[slot]).length, need: GEAR_SLOTS.length }),
+    progress: (s) => ({ have: FULLY_EQUIPPED_SLOTS.filter((slot) => s.equipment[slot]).length, need: FULLY_EQUIPPED_SLOTS.length }),
   },
   {
     id: 'kills_100',

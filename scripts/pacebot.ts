@@ -59,6 +59,7 @@ const recipeTier = (r: Recipe) => Math.max(...r.inputs.map((i) => itemTier(i.ite
 const ALL_GEAR_RECIPES: { skill: CraftingSkillId; recipe: Recipe }[] = [
   ...CRAFTING.smithing.recipes.map((recipe) => ({ skill: 'smithing' as const, recipe })),
   ...CRAFTING.enchanting.recipes.map((recipe) => ({ skill: 'enchanting' as const, recipe })),
+  ...CRAFTING.woodworking.recipes.map((recipe) => ({ skill: 'woodworking' as const, recipe })),
 ];
 const GEAR_RECIPES = ALL_GEAR_RECIPES.filter(({ recipe }) => recipeTier(recipe) <= MAX_GEAR_TIER);
 const FOOD_RECIPES = CRAFTING.cooking.recipes.filter((r) => itemTier(r.inputs[0].itemId) <= MAX_FISH_TIER);

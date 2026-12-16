@@ -1,12 +1,12 @@
 import { ACHIEVEMENT_BY_ID } from './achievements';
 import { describeMasteryKey } from './actions';
 import { maxHp, maxMana } from './combat';
-import { ENEMIES } from './data/combat';
+import { BOW_OPENING_MS, ENEMIES } from './data/combat';
 import { enemyFindKey, exploreArea, isFindKey, SHRINE_MS, WALK_MS } from './data/exploration';
 import { findNode } from './data/gathering';
 import { isFound } from './finds';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
-import { ITEMS, LUCKY_COIN_ID } from './data/items';
+import { fitsSlot, ITEMS, LUCKY_COIN_ID } from './data/items';
 import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
@@ -170,7 +170,11 @@ function sanitizeBattle(v: Record<string, unknown>, version: number, exploring: 
     enemyHp: enemy ? Math.min(enemy.maxHp, nonNegative(v.enemyHp, enemy.maxHp)) : 0,
     // Saves before v9 had separate weapon and spell timers: the fight just starts a fresh action bar.
     heroAction: version >= 9 ? sanitizeHeroAction(v.heroAction) : null,
-    enemyTimerMs: enemy ? Math.min(enemy.attackMs, nonNegative(v.enemyTimerMs)) : 0,
+    // Below 0 while an enemy is still closing in on an archer (save v16).
+    enemyTimerMs:
+      enemy && typeof v.enemyTimerMs === 'number' && Number.isFinite(v.enemyTimerMs)
+        ? Math.max(-BOW_OPENING_MS, Math.min(enemy.attackMs, v.enemyTimerMs))
+        : 0,
     respawnMs: Math.min(MAX_ACTION_MS, nonNegative(v.respawnMs)),
     cooldowns: version >= 9 ? sanitizeCooldowns(v.cooldowns) : {},
     healOverTime: null,
@@ -270,7 +274,14 @@ function sanitize(raw: unknown, now: number): GameState {
   const equipment = isObject(raw.equipment) ? raw.equipment : {};
   for (const slot of GEAR_SLOTS) {
     const key = equipment[slot];
-    state.equipment[slot] = typeof key === 'string' && itemView(key)?.def.gear?.slot === slot ? key : null;
+    const gear = typeof key === 'string' ? itemView(key)?.def.gear : undefined;
+    state.equipment[slot] = typeof key === 'string' && gear && fitsSlot(gear, slot) ? key : null;
+  }
+  // Nothing fits in the off hand next to a two-handed weapon (save v16): it goes back to the Bank.
+  const { weapon, offhand } = state.equipment;
+  if (offhand && weapon && itemView(weapon)?.def.gear?.twoHanded) {
+    state.inventory[offhand] = (state.inventory[offhand] ?? 0) + 1;
+    state.equipment.offhand = null;
   }
 
   // ---- Exploring (added in save v10): finds and the shrine's bonus ----

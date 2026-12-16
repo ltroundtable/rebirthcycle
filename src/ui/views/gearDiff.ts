@@ -1,39 +1,40 @@
 import type { HeroStats } from '../../game/combat';
-import type { GearSlot } from '../../game/data/items';
 import { h } from '../dom';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const pctOf = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
 
-/** How an item would change the hero's combat stats, as short good/bad chips. */
-export function diffChips(before: HeroStats, after: HeroStats, slot: GearSlot): HTMLElement[] {
+/**
+ * How an item would change the hero's combat stats, as short good/bad chips. Every stat is compared
+ * whichever slot changes: a two-handed weapon also takes away what the off hand gave.
+ */
+export function diffChips(before: HeroStats, after: HeroStats): HTMLElement[] {
   const chips: HTMLElement[] = [];
   const chip = (text: string, good: boolean) => chips.push(h('span', { class: `diff-chip ${good ? 'up' : 'down'}` }, text));
-  if (slot === 'weapon') {
-    const dmg = r1(after.damage - before.damage);
-    if (dmg !== 0) chip(`${dmg > 0 ? '+' : '−'}${Math.abs(dmg)} damage`, dmg > 0);
-    const speed = Math.round(after.intervalMs - before.intervalMs) / 1000;
-    if (Math.abs(speed) >= 0.05) chip(`${r1(Math.abs(speed))}s ${speed < 0 ? 'faster' : 'slower'}`, speed < 0);
-    const spells = after.spellPower / before.spellPower - 1;
-    if (Math.abs(spells) >= 0.001) chip(`${spells > 0 ? '+' : '−'}${pctOf(Math.abs(spells))} spell damage`, spells > 0);
-    if (after.magicWeapon !== before.magicWeapon) {
-      chips.push(h('span', { class: 'diff-chip' }, after.magicWeapon ? 'Magic damage' : 'Physical damage'));
-    }
-  } else {
-    const armor = r1(after.armor - before.armor);
-    if (armor !== 0) chip(`${armor > 0 ? '+' : '−'}${Math.abs(armor)} armor`, armor > 0);
-    // Leather and cloth extras (v0.14.0).
-    const dodge = after.dodge - before.dodge;
-    if (Math.abs(dodge) >= 0.0005) chip(`${dodge > 0 ? '+' : '−'}${pctOf(Math.abs(dodge))} dodge`, dodge > 0);
-    const resist = r1(after.magicResist - before.magicResist);
-    if (resist !== 0) chip(`${resist > 0 ? '+' : '−'}${Math.abs(resist)} magic resist`, resist > 0);
-    const spells = after.spellPower / before.spellPower - 1;
-    if (Math.abs(spells) >= 0.001) chip(`${spells > 0 ? '+' : '−'}${pctOf(Math.abs(spells))} spell damage`, spells > 0);
-    const heals = after.healPower / before.healPower - 1;
-    if (Math.abs(heals) >= 0.001) chip(`${heals > 0 ? '+' : '−'}${pctOf(Math.abs(heals))} healing`, heals > 0);
-    const mana = after.manaRegen / before.manaRegen - 1;
-    if (Math.abs(mana) >= 0.001) chip(`${mana > 0 ? '+' : '−'}${pctOf(Math.abs(mana))} mana refill`, mana > 0);
+  const sign = (n: number) => (n > 0 ? '+' : '−');
+  const amount = (from: number, to: number, label: string) => {
+    const d = r1(to - from);
+    if (d !== 0) chip(`${sign(d)}${Math.abs(d)} ${label}`, d > 0);
+  };
+  const share = (d: number, label: string) => {
+    if (Math.abs(d) >= 0.0005) chip(`${sign(d)}${pctOf(Math.abs(d))} ${label}`, d > 0);
+  };
+
+  amount(before.damage, after.damage, 'damage');
+  const speed = Math.round(after.intervalMs - before.intervalMs) / 1000;
+  if (Math.abs(speed) >= 0.05) chip(`${r1(Math.abs(speed))}s ${speed < 0 ? 'faster' : 'slower'}`, speed < 0);
+  amount(before.offhandDamage, after.offhandDamage, 'off-hand damage');
+  if (after.ranged !== before.ranged) chip(after.ranged ? 'Ranged' : 'Not ranged', after.ranged);
+  if (after.magicWeapon !== before.magicWeapon) {
+    chips.push(h('span', { class: 'diff-chip' }, after.magicWeapon ? 'Magic damage' : 'Physical damage'));
   }
+  amount(before.armor, after.armor, 'armor');
+  share(after.blockChance - before.blockChance, 'block');
+  share(after.dodge - before.dodge, 'dodge');
+  amount(before.magicResist, after.magicResist, 'magic resist');
+  share(after.spellPower / before.spellPower - 1, 'spell damage');
+  share(after.healPower / before.healPower - 1, 'healing');
+  share(after.manaRegen / before.manaRegen - 1, 'mana refill');
   if (!chips.length) chips.push(h('span', { class: 'diff-chip' }, 'Same as now'));
   return chips;
 }

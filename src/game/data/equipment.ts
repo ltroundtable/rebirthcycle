@@ -4,7 +4,8 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import type { Recipe } from './crafting';
-import { TIER_STATS } from './gathering';
+import { FLORA } from './alchemy';
+import { TIER_POWER, TIER_STATS } from './tiers';
 import type { GearSlot, ItemDef } from './items';
 
 export const METALS = [
@@ -14,9 +15,6 @@ export const METALS = [
   { id: 'moonsilver', name: 'Moonsilver', oreId: 'moonsilver_ore', logId: 'ashwood_log' },
   { id: 'emberite', name: 'Emberite', oreId: 'emberite_ore', logId: 'ironbark_log' },
 ];
-
-/** Damage/armor multiplier per metal tier. */
-const TIER_POWER = [1, 2, 3.5, 5.5, 8];
 
 interface GearType {
   id: string;
@@ -34,11 +32,13 @@ interface GearType {
   scaleAttrs?: TrainedAttributeId[];
   /** Attribute that must reach the metal's tier level to equip it. */
   requires: TrainedAttributeId;
+  /** Can also be held in the off hand (daggers, v0.15.0). */
+  offhand?: boolean;
   blurb: string;
 }
 
 const GEAR_TYPES: GearType[] = [
-  { id: 'dagger', name: 'Dagger', slot: 'weapon', levelOffset: 0, ore: 1, logs: 1, damage: 3, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', blurb: 'Light and quick.' },
+  { id: 'dagger', name: 'Dagger', slot: 'weapon', levelOffset: 0, ore: 1, logs: 1, damage: 3, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', offhand: true, blurb: 'Light and quick.' },
   { id: 'helmet', name: 'Helmet', slot: 'helmet', levelOffset: 2, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Keeps your head attached.' },
   { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 5, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Metal-capped and sturdy.' },
   { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 8, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A well-balanced blade.' },
@@ -47,7 +47,7 @@ const GEAR_TYPES: GearType[] = [
   { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 14, ore: 4, logs: 0, armor: 5, requires: 'con', blurb: 'Heavy plate for the chest.' },
 ];
 
-// ---- Enchanting (Milestone 5): wands and staves, made from logs only ----
+// ---- Enchanting (Milestone 5): wands and staves from logs, and (v0.15.0) scepters and crooks from logs and herbs ----
 
 export const WOODS = [
   { id: 'pine', name: 'Pine', logId: 'pine_log' },
@@ -64,20 +64,31 @@ interface MagicWeaponType {
   logs: number;
   damage: number;
   speedMs: number;
-  /** Attack spell damage bonus per wood tier (×1 for Pine up to ×5 for Ironbark). */
-  spellBonusPerTier: number;
+  /** The attribute it grows with, needs and trains. */
+  attribute: 'int' | 'wis';
+  scales: string;
+  /** Intelligence weapons: attack spell damage bonus per wood tier (×1 for Pine up to ×5 for Ironbark). */
+  spellBonusPerTier?: number;
+  /** Wisdom weapons (v0.15.0): healing and mana refill bonuses per wood tier. */
+  healPerTier?: number;
+  manaPerTier?: number;
+  /** Wisdom weapons also use the tier's herb. */
+  herbs?: number;
+  twoHanded?: boolean;
   blurb: string;
 }
 
 const MAGIC_TYPES: MagicWeaponType[] = [
-  { id: 'wand', name: 'Wand', levelOffset: 0, logs: 2, damage: 3, speedMs: 1800, spellBonusPerTier: 0.1, blurb: 'A short, light focus for quick spellwork.' },
-  { id: 'staff', name: 'Staff', levelOffset: 10, logs: 4, damage: 5, speedMs: 2800, spellBonusPerTier: 0.2, blurb: 'A tall focus that gives spells real weight.' },
+  { id: 'wand', name: 'Wand', levelOffset: 0, logs: 2, damage: 3, speedMs: 1800, attribute: 'int', scales: 'Intelligence', spellBonusPerTier: 0.1, blurb: 'A short, light focus for quick spellwork.' },
+  { id: 'scepter', name: 'Scepter', levelOffset: 4, logs: 2, herbs: 1, damage: 4, speedMs: 2000, attribute: 'wis', scales: 'Wisdom', healPerTier: 0.1, blurb: 'Blessed wood that mends as well as it strikes.' },
+  { id: 'staff', name: 'Staff', levelOffset: 10, logs: 4, damage: 5, speedMs: 2800, attribute: 'int', scales: 'Intelligence', spellBonusPerTier: 0.2, twoHanded: true, blurb: 'A tall focus that gives spells real weight.' },
+  { id: 'crook', name: 'Crook', levelOffset: 14, logs: 4, herbs: 1, damage: 7, speedMs: 2800, attribute: 'wis', scales: 'Wisdom', healPerTier: 0.2, manaPerTier: 0.1, twoHanded: true, blurb: 'A shepherd\'s staff, for those who look after others.' },
 ];
 
 /** Weapon kinds and the attributes their damage grows with (and trains in combat). */
 export const WEAPON_TYPES = [
   ...GEAR_TYPES.filter((g) => g.slot === 'weapon').map((g) => ({ id: g.id, name: g.name, scaleAttrs: g.scaleAttrs ?? [] })),
-  ...MAGIC_TYPES.map((m) => ({ id: m.id, name: m.name, scaleAttrs: ['int'] as TrainedAttributeId[] })),
+  ...MAGIC_TYPES.map((m) => ({ id: m.id, name: m.name, scaleAttrs: [m.attribute] as TrainedAttributeId[] })),
 ];
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -107,6 +118,7 @@ METALS.forEach((metal, tier) => {
         armor: g.armor !== undefined ? round1(g.armor * power) : undefined,
         scales: g.scales,
         scaleAttrs: g.scaleAttrs,
+        offhand: g.offhand,
         // Copper (tier level 1) has no real requirement; Iron needs 20, Cobalt 40, and so on.
         requires: { attribute: g.requires, level: stats.level },
       },
@@ -148,11 +160,14 @@ WOODS.forEach((wood, tier) => {
         slot: 'weapon',
         damage: round1(m.damage * power),
         speedMs: m.speedMs,
-        scales: 'Intelligence',
-        scaleAttrs: ['int'],
-        requires: { attribute: 'int', level: stats.level },
+        scales: m.scales,
+        scaleAttrs: [m.attribute],
+        requires: { attribute: m.attribute, level: stats.level },
         magic: true,
-        spellBonus: round1(m.spellBonusPerTier * (tier + 1) * 100) / 100,
+        spellBonus: m.spellBonusPerTier ? round1(m.spellBonusPerTier * (tier + 1) * 100) / 100 : undefined,
+        healPower: m.healPerTier ? round1(m.healPerTier * (tier + 1) * 100) / 100 : undefined,
+        manaRegen: m.manaPerTier ? round1(m.manaPerTier * (tier + 1) * 100) / 100 : undefined,
+        twoHanded: m.twoHanded,
       },
     });
 
@@ -161,9 +176,9 @@ WOODS.forEach((wood, tier) => {
       name,
       level: stats.level + m.levelOffset,
       // Same pace as Smithing: a bit longer for more logs, about 3/4 of the XP gathering them gave.
-      durationMs: Math.round(stats.durationMs * (0.5 + 0.25 * m.logs)),
-      xp: Math.round(stats.xp * m.logs * 0.75),
-      inputs: [{ itemId: wood.logId, qty: m.logs }],
+      durationMs: Math.round(stats.durationMs * (0.5 + 0.25 * (m.logs + (m.herbs ?? 0)))),
+      xp: Math.round(stats.xp * (m.logs + (m.herbs ?? 0)) * 0.75),
+      inputs: [{ itemId: wood.logId, qty: m.logs }, ...(m.herbs ? [{ itemId: FLORA[tier].herb, qty: m.herbs }] : [])],
       outputId: id,
       sprite,
       group: wood.name,

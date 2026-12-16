@@ -69,6 +69,10 @@ export function playFightFx(list: FightFx[], hero: FxFighter, enemy: FxFighter):
         floatText(target.layer, 'Dodge', 'miss');
         lunge();
         break;
+      case 'block':
+        floatText(target.layer, `Block −${amount(fx.amount)}`, 'miss');
+        lunge();
+        break;
       case 'heal':
         floatText(target.layer, `+${amount(fx.amount)}`, 'heal');
         break;

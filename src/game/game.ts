@@ -3,12 +3,12 @@ import { describeAction, type ActionInfo } from './actions';
 import { autoExploreWaiting, hasAutoExplore, restFor } from './camp';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
-import { newBattle, spellUnlocked } from './combat';
+import { newBattle, openingTimerMs, spellUnlocked } from './combat';
 import { ATTRIBUTES } from './data/attributes';
 import { ENEMIES } from './data/combat';
 import { areaForFind, enemyFindKey, exploreArea } from './data/exploration';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
-import type { GearSlot } from './data/items';
+import { fitsSlot, type GearSlot } from './data/items';
 import { advance } from './engine';
 import { areaUnlocked, newTrip } from './explore';
 import { areaFindsNeeded, foundCount, isFound } from './finds';
@@ -122,6 +122,7 @@ export class Game {
     this.state.explore = null;
     this.state.autoExplore.returnTo = null;
     this.state.combat = newBattle(enemyId, enemy.maxHp, 0);
+    this.state.combat.enemyTimerMs = openingTimerMs(this.state);
     beginFight(this.state, emptySummary(), () => {});
     this.save();
     return null;
@@ -251,10 +252,20 @@ export class Game {
     this.save();
   }
 
-  /** Equips an item from the inventory, putting any item already in that slot back. Returns an error or null. */
-  equip(key: string): string | null {
+  /**
+   * Equips an item from the inventory, putting any item already in that slot back. It goes in its own
+   * slot unless another is given (daggers also fit the off hand). A two-handed weapon empties the off
+   * hand. Returns an error or null.
+   */
+  equip(key: string, slot?: GearSlot): string | null {
     const gear = itemView(key)?.def.gear;
     if (!gear) return "That can't be equipped.";
+    const target = slot ?? gear.slot;
+    if (!fitsSlot(gear, target)) return "That doesn't go there.";
+    const held = this.state.equipment.weapon ? itemView(this.state.equipment.weapon) : null;
+    if (target === 'offhand' && held?.def.gear?.twoHanded) {
+      return `Your ${held.name} needs both hands. Swap it for a one-handed weapon first.`;
+    }
     if ((this.state.inventory[key] ?? 0) < 1) return "You don't have that item.";
     if (!this.meetsRequirement(key) && gear.requires) {
       const attr = ATTRIBUTES.find((a) => a.id === gear.requires?.attribute)?.name ?? gear.requires.attribute;
@@ -263,9 +274,15 @@ export class Game {
     const inv = this.state.inventory;
     inv[key] -= 1;
     if (inv[key] <= 0) delete inv[key];
-    const previous = this.state.equipment[gear.slot];
-    if (previous) inv[previous] = (inv[previous] ?? 0) + 1;
-    this.state.equipment[gear.slot] = key;
+    const toBank = (worn: string | null) => {
+      if (worn) inv[worn] = (inv[worn] ?? 0) + 1;
+    };
+    toBank(this.state.equipment[target]);
+    this.state.equipment[target] = key;
+    if (target === 'weapon' && gear.twoHanded) {
+      toBank(this.state.equipment.offhand);
+      this.state.equipment.offhand = null;
+    }
     this.save();
     return null;
   }

@@ -21,7 +21,10 @@ import {
   HP_BASE,
   HP_PER_CON,
   magicReduction,
+  BLOCKED_DAMAGE_SHARE,
+  BOW_OPENING_MS,
   MAGIC_RESIST_PER_WIS,
+  OFFHAND_DAMAGE_SHARE,
   MANA_BASE,
   MANA_PER_INT,
   MANA_REGEN_BASE,
@@ -80,6 +83,13 @@ export interface HeroStats {
   dex: number;
   /** Leather armor: points taken off enemies' hit chance (0.04 = 4 points). */
   dodge: number;
+  /** Shields: chance to halve a physical hit. */
+  blockChance: number;
+  /** Damage of the extra strike an off-hand dagger adds to each weapon attack, or 0. */
+  offhandDamage: number;
+  offhandName: string;
+  /** Bows: the enemy's first attack comes later. */
+  ranged: boolean;
   /** Attributes the weapon's damage trains (XP split evenly between them). */
   trains: TrainedAttributeId[];
   weaponName: string;
@@ -102,7 +112,11 @@ export function heroStats(state: GameState): HeroStats {
   const scaleLevel = scaleAttrs.reduce((sum, id) => sum + level(state, id), 0) / scaleAttrs.length;
   const dex = level(state, 'dex');
 
-  // Armor, plus the extras leather and cloth add (v0.14.0).
+  // The off hand: a shield, or a dagger that adds a strike. A two-handed weapon leaves no room for it.
+  const offhandKey = gear?.twoHanded ? null : (state.equipment.offhand ?? null);
+  const offhand = offhandKey ? gearStats(offhandKey) : null;
+
+  // Armor, plus the extras leather, cloth, shields and Wisdom weapons add.
   let armor = 0;
   let dodge = 0;
   let gearResist = 0;
@@ -110,12 +124,11 @@ export function heroStats(state: GameState): HeroStats {
   let gearHeal = 0;
   let gearMana = 0;
   for (const slot of GEAR_SLOTS) {
-    const key = state.equipment[slot];
+    const key = slot === 'offhand' ? offhandKey : state.equipment[slot];
     const g = key ? gearStats(key) : null;
     if (!g) continue;
+    // (A wand's or staff's spell bonus is counted separately: it's `weapon.spellBonus`.)
     armor += g.armor ?? 0;
-    // A weapon's own spell bonus is counted separately (it's `weapon.spellBonus`).
-    if (slot === 'weapon') continue;
     dodge += g.dodge ?? 0;
     gearResist += g.magicResist ?? 0;
     gearSpell += g.spellPower ?? 0;
@@ -139,6 +152,10 @@ export function heroStats(state: GameState): HeroStats {
     critMultiplier: CRIT_BASE_MULTIPLIER + CRIT_MULTIPLIER_PER_STR * level(state, 'str'),
     dex,
     dodge,
+    blockChance: offhand?.block ?? 0,
+    offhandDamage: offhand?.damage ? offhand.damage * OFFHAND_DAMAGE_SHARE * (1 + DAMAGE_PER_ATTRIBUTE_LEVEL * dex) * might : 0,
+    offhandName: offhandKey ? (itemView(offhandKey)?.name ?? 'Dagger') : '',
+    ranged: !!gear?.ranged,
     trains: scaleAttrs,
     weaponName: weaponKey ? (itemView(weaponKey)?.name ?? 'Weapon') : 'Bare hands',
     magicWeapon: !!weapon?.magic,
@@ -147,6 +164,12 @@ export function heroStats(state: GameState): HeroStats {
     spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)) * (1 + gearSpell) * might,
     healPower: (1 + HEAL_PER_WIS * level(state, 'wis')) * (1 + gearHeal),
   };
+}
+
+/** Where an enemy's attack timer starts when a fight begins: a bow makes it close the distance first. */
+export function openingTimerMs(state: GameState): number {
+  const weapon = state.equipment.weapon;
+  return weapon && itemView(weapon)?.def.gear?.ranged ? -BOW_OPENING_MS : 0;
 }
 
 /** An enemy's (or a trap's) chance to hit after the hero's dodge from leather armor; never below 10%. */
@@ -515,22 +538,37 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   }
 
   if (!enemy) return false;
+  const defeated = weaponStrike(b, hero, enemy, { damage: hero.damage, magic: hero.magicWeapon, trains: hero.trains, offhand: false });
+  if (defeated || hero.offhandDamage <= 0) return defeated;
+  // An off-hand dagger strikes right after, with its own roll to hit (it trains Dexterity, as daggers do).
+  return weaponStrike(b, hero, enemy, { damage: hero.offhandDamage, magic: false, trains: ['dex'], offhand: true });
+}
+
+/** One weapon strike, from either hand. Returns true if the enemy was defeated. */
+function weaponStrike(
+  b: Battle,
+  hero: HeroStats,
+  enemy: EnemyDef,
+  strike: { damage: number; magic: boolean; trains: TrainedAttributeId[]; offhand: boolean },
+): boolean {
+  const { state, c } = b;
   if (Math.random() >= heroHitChance(hero.dex, enemy.level)) {
-    log(b, `You miss ${theName(enemy)}.`);
+    log(b, strike.offhand ? `Your off-hand dagger misses ${theName(enemy)}.` : `You miss ${theName(enemy)}.`);
     pushFightFx(b.summary, { on: 'enemy', kind: 'miss', amount: 0 });
     return false;
   }
   const crit = Math.random() < hero.critChance;
-  const reduction = hero.magicWeapon ? magicReduction(enemy.magicResist) : armorReduction(enemy.armor);
-  let dmg = hero.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction);
+  const reduction = strike.magic ? magicReduction(enemy.magicResist) : armorReduction(enemy.armor);
+  let dmg = strike.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction);
   if (crit) dmg *= hero.critMultiplier;
   dmg = Math.max(0.5, round1(dmg));
-  log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
+  log(b, strike.offhand ? `${crit ? 'Critical! ' : ''}Your off-hand dagger hits ${theName(enemy)} for ${dmg}.` : `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}.`);
   pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
-  // A coated weapon poisons the enemy: a new hit restarts the poison (it doesn't stack).
-  const poison = usePoisonHit(state, b.summary, (line) => log(b, line));
+  // A coated weapon poisons the enemy: a new hit restarts the poison (it doesn't stack). Only the main
+  // hand is coated, so an off-hand dagger doesn't use the coating up twice as fast.
+  const poison = strike.offhand ? null : usePoisonHit(state, b.summary, (line) => log(b, line));
   if (poison) c.poison = { perMs: poison.dps / 1000, msLeft: poison.durationMs };
-  return hitEnemy(b, enemy, dmg, hero.trains, crit);
+  return hitEnemy(b, enemy, dmg, strike.trains, crit);
 }
 
 /** The enemy attacks. Physical hits are reduced by armor, magic hits by magic resistance; both can be dodged. */
@@ -544,12 +582,18 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
     pushFightFx(summary, { on: 'hero', kind: 'dodge', amount: 0 });
     return;
   }
+  // A shield can block a physical hit, halving it (v0.15.0).
+  const blocked = !magic && hero.blockChance > 0 && Math.random() < hero.blockChance;
   // A Potion of Warding cuts the damage that gets through (Milestone 9).
-  const dmg = Math.max(0.5, round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state))));
+  const dmg = Math.max(
+    0.5,
+    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (blocked ? BLOCKED_DAMAGE_SHARE : 1)),
+  );
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
-  log(b, magic ? `${TheName(enemy)}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
-  pushFightFx(summary, { on: 'hero', kind: 'hit', amount: dmg });
+  if (blocked) log(b, `You block ${theName(enemy)}'s attack and take ${dmg}.`);
+  else log(b, magic ? `${TheName(enemy)}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
+  pushFightFx(summary, { on: 'hero', kind: blocked ? 'block' : 'hit', amount: dmg });
   if (state.hero.hp <= 0) {
     state.hero.hp = 0;
     b.c.poison = null;
@@ -664,7 +708,7 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
           const enemy = ENEMIES[c.enemyId];
           if (!enemy) return;
           c.enemyHp = enemy.maxHp;
-          c.enemyTimerMs = 0;
+          c.enemyTimerMs = openingTimerMs(state);
           beginFight(state, summary, (line) => pushLine(summary.combatLog, line));
         },
         killed() {

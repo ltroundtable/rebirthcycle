@@ -1738,6 +1738,169 @@ const SPOOL = [
   '................',
 ];
 
+// Woodworking and Wisdom weapons (v0.15.0): bows, clubs, spears, shields, scepters, crooks and a saw.
+
+const SHORTBOW = [
+  '................',
+  '........ooo.....',
+  '.......oWWso....',
+  '......oWwoso....',
+  '.....oWwo.so....',
+  '.....oWo..so....',
+  '....oWwo..so....',
+  '....oTTo..so....',
+  '....oTTo..so....',
+  '....oWwo..so....',
+  '.....oWo..so....',
+  '.....oWwo.so....',
+  '......oWwoso....',
+  '.......oWWso....',
+  '........ooo.....',
+  '................',
+];
+
+const LONGBOW = [
+  '.......ooo......',
+  '......oWWso.....',
+  '.....oWwoso.....',
+  '....oWwo.so.....',
+  '...oWwo..so.....',
+  '...oWo...so.....',
+  '..oWwo...so.....',
+  'omaTTaaaaaaffo..',
+  '..oTTo...so.....',
+  '..oWwo...so.....',
+  '...oWo...so.....',
+  '...oWwo..so.....',
+  '....oWwo.so.....',
+  '.....oWwoso.....',
+  '......oWWso.....',
+  '.......ooo......',
+];
+
+const CLUB = [
+  '................',
+  '.........oooo...',
+  '........oWWWWo..',
+  '.......oWWWWwwo.',
+  '.......oWWkWwwo.',
+  '.......oWWWWwwo.',
+  '......oWWWkwwo..',
+  '.....oWWWwwwo...',
+  '.....oWWwwoo....',
+  '....oWWwoo......',
+  '...oWWwo........',
+  '...oWwo.........',
+  '..oTTo..........',
+  '.oTTo...........',
+  '.ooo............',
+  '................',
+];
+
+const SPEAR = [
+  '............oooo',
+  '...........oMMmo',
+  '..........oMMmmo',
+  '..........oMmmo.',
+  '..........oTmo..',
+  '.........oTToo..',
+  '........oWwo....',
+  '.......oWwo.....',
+  '......oWwo......',
+  '.....oWwo.......',
+  '....oWwo........',
+  '...oWwo.........',
+  '..oWwo..........',
+  '.oWwo...........',
+  'oWwo............',
+  'ooo.............',
+];
+
+const WOOD_SHIELD = [
+  '................',
+  '....oooooooo....',
+  '..ooWWWWWWWWoo..',
+  '..oWWwWWWWwWWo..',
+  '.oWWWwWWWWwWWWo.',
+  '.oWWWwWWWWwWWWo.',
+  '.oWWWwoMMowWWWo.',
+  '.oWWWwoMmowWWWo.',
+  '.oWWWwoMmowWWWo.',
+  '.oWWWwWooWwWWWo.',
+  '.oWWWwWWWWwWWWo.',
+  '..oWWwWWWWwWWo..',
+  '..oWWwWWWWwWWo..',
+  '...oWwWWWWwWo...',
+  '....ooWWWWoo....',
+  '......oooo......',
+];
+
+const SCEPTER = [
+  '................',
+  '..........ooo...',
+  '.........oGGGo..',
+  '........oGgGGDo.',
+  '........oGGGDDo.',
+  '........oYGDDYo.',
+  '.......oYYoYYo..',
+  '.......oWYYoo...',
+  '......oWwoo.....',
+  '.....oWwo.......',
+  '....oWwo........',
+  '...oWwo.........',
+  '..oWwo..........',
+  '..ooo...........',
+  '................',
+  '................',
+];
+
+const CROOK = [
+  '.......ooooo....',
+  '......oWWWWWo...',
+  '.....oWWwwwWWo..',
+  '.....oWwooooWwo.',
+  '.....oWwo..oWwo.',
+  '.....oWwo..oWwo.',
+  '......oo..oWWwo.',
+  '.........oWWwo..',
+  '........oGWwo...',
+  '.......oWGwo....',
+  '......oWWwo.....',
+  '.....oWwwo......',
+  '....oWwo........',
+  '...oWwo.........',
+  '..oWwo..........',
+  '..ooo...........',
+];
+
+const SAW = [
+  '................',
+  '................',
+  '................',
+  '.........ooooooo',
+  'ooooooooooHHHHHo',
+  'oBBBBBBBBoHHoHHo',
+  'oBBBBBBBBoHHoHHo',
+  'oBBBBBBBBoHHoHHo',
+  '.oBBBBBBBoHHoHHo',
+  '..obbbbbboHHHHHo',
+  '..oboboboooooooo',
+  '...o.o.o........',
+  '................',
+  '................',
+  '................',
+  '................',
+];
+
+/** One sprite per wood for a carved shape: the wood's own colors plus the shape's extras. */
+function woodSet<T extends string>(prefix: T, rows: readonly string[], extra: Record<string, string>) {
+  const out = {} as Record<`${T}_${Wood}`, SpriteDef>;
+  for (const wood of Object.keys(WOOD_PALETTES) as Wood[]) {
+    out[`${prefix}_${wood}`] = make(rows, { W: WOOD_PALETTES[wood].W, w: WOOD_PALETTES[wood].w, ...extra });
+  }
+  return out;
+}
+
 const TROPHY = [
   '................',
   '...oooooooooo...',
@@ -1836,6 +1999,14 @@ export const SPRITES = {
   // Enchanted gear (one per wood)
   ...magicSet('wand', WAND),
   ...magicSet('staff', STAFF),
+  ...woodSet('shortbow', SHORTBOW, { T: '#6a4a2a', s: '#e8e4d4' }),
+  ...woodSet('longbow', LONGBOW, { T: '#6a4a2a', s: '#e8e4d4', a: '#d8c090', m: '#c8ced8', f: '#e5534b' }),
+  ...woodSet('club', CLUB, { T: '#6a4a2a', k: '#4a3222' }),
+  ...woodSet('spear', SPEAR, { T: '#c8503a', M: '#dfe5ee', m: '#8a93a3' }),
+  ...woodSet('shield', WOOD_SHIELD, { M: '#dfe5ee', m: '#8a93a3' }),
+  ...woodSet('scepter', SCEPTER, { g: '#f4ffe4', G: '#9be070', D: '#4a9a3a', Y: '#f2c14e' }),
+  ...woodSet('crook', CROOK, { G: '#9be070' }),
+  icon_woodworking: make(SAW, { B: '#dfe5ee', b: '#8a93a3', H: '#b07a48' }),
 
   // Spells
   spell_ember_dart: make(DART, { w: '#fff6d0', H: '#ffd166', M: '#ff8a2a', D: '#c8401a' }),

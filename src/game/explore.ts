@@ -4,7 +4,7 @@
 
 import { gatherDurationMs, gatherRewards, rollLuckyCoin, rollRareFind } from './actions';
 import { luck } from './attributes';
-import { autoEat, heroStats, landChance, newBattle, pushLine, runBattle, theName } from './combat';
+import { autoEat, heroStats, landChance, newBattle, openingTimerMs, pushLine, runBattle, theName } from './combat';
 import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN } from './data/combat';
 import {
   BOSS_SHARE,
@@ -168,7 +168,7 @@ function meetEnemy(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
   const c = ex.battle;
   c.enemyId = id;
   c.enemyHp = enemy.maxHp;
-  c.enemyTimerMs = 0;
+  c.enemyTimerMs = openingTimerMs(state);
   c.respawnMs = 0;
   c.poison = null;
   beginFight(state, summary, (line) => pushLine(summary.exploreFightLog, line));

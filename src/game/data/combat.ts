@@ -144,6 +144,12 @@ export const ENEMY_MASTERY_DAMAGE_PER_LEVEL = 0.001;
 /** Out of combat, HP refills by this share of max HP per second. */
 export const REGEN_PER_SECOND = 0.01;
 export const UNARMED = { damage: 1, speedMs: 2400 };
+/** An off-hand dagger adds a strike to every weapon attack, at this share of its damage (v0.15.0). */
+export const OFFHAND_DAMAGE_SHARE = 0.5;
+/** Bows: enemies have to close the distance, so their first attack comes this much later (v0.15.0). */
+export const BOW_OPENING_MS = 2000;
+/** A blocked hit (shields, physical attacks only) does this share of its damage (v0.15.0). */
+export const BLOCKED_DAMAGE_SHARE = 0.5;
 /** Each hit rolls between these multipliers. */
 export const DAMAGE_VARIANCE = [0.85, 1.15] as const;
 

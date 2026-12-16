@@ -1687,7 +1687,7 @@ textarea.code[hidden] {
   border-color: var(--accent);
 }
 
-/* The picker spans the gear grid: below all four slots, or (on phones) right under its slot. */
+/* The picker spans the gear grid: below all the slots, or (on phones) right under its slot. */
 .gear-grid > .gear-picker {
   grid-column: 1 / -1;
   order: 99;

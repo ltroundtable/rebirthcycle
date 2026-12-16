@@ -6,7 +6,7 @@ import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import { FLORA } from './alchemy';
 import type { Recipe } from './crafting';
-import { TIER_STATS } from './tiers';
+import { TIER_POWER, TIER_STATS } from './tiers';
 import type { GearInfo, GearSlot, ItemDef } from './items';
 
 /** One tier of hunting: the animal, and the hide and fur every hunt gives. */
@@ -25,9 +25,6 @@ export const furId = (tier: number) => `${ANIMALS[tier - 1].short.toLowerCase()}
 export const MEAT_CHUNK_ID = 'meat_chunk';
 export const COOKED_MEAT_CHUNK_ID = 'cooked_meat_chunk';
 export const MEAT_CHUNK_HEALS = 25;
-
-/** Armor multiplier per tier, the same as metal (Copper ×1 … Emberite ×8). */
-const TIER_POWER = [1, 2, 3.5, 5.5, 8];
 
 export const HUNTING_ITEMS: ItemDef[] = [
   ...ANIMALS.flatMap((a) => [

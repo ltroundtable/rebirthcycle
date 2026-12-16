@@ -5,13 +5,15 @@ import { attributeProgress, luck, MAX_ATTRIBUTE_LEVEL } from '../../game/attribu
 import { ATTRIBUTES, type TrainedAttributeId } from '../../game/data/attributes';
 import { CRAFTING } from '../../game/data/crafting';
 import { WEAPON_TYPES } from '../../game/data/equipment';
+import { WOODWORKING_WEAPON_TYPES } from '../../game/data/woodworking';
 import { GATHERING } from '../../game/data/gathering';
-import { LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
+import { fitsSlot, LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
 import { ACTION_SKILL_IDS, isGatheringSkill, SKILLS } from '../../game/data/skills';
 import { heroStats } from '../../game/combat';
 import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
 import { armorExtras, gearLines, ownedKeys } from './bank';
+import { equipWithToast, twoHandedWeaponName } from './equip';
 import { spellbookSection } from './spellbook';
 import { diffChips } from './gearDiff';
 import { rebirthSection } from './rebirth';
@@ -28,13 +30,14 @@ import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
 // v0.14.0: leather and cloth share these slots with metal, so the names are general (helmets, caps, hoods…).
-const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', helmet: 'Head', body: 'Body', boots: 'Feet' };
-const SLOT_CHOOSE: Record<GearSlot, string> = { weapon: 'a weapon', helmet: 'a helmet', body: 'a chestplate', boots: 'boots' };
+const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', offhand: 'Off hand', helmet: 'Head', body: 'Body', boots: 'Feet' };
+const SLOT_CHOOSE: Record<GearSlot, string> = { weapon: 'a weapon', offhand: 'a shield or dagger', helmet: 'headgear', body: 'body armor', boots: 'footwear' };
 const SLOT_EMPTY: Record<GearSlot, string> = {
-  weapon: 'No weapons in the Bank. Smith one, or make a wand or staff with Enchanting.',
-  helmet: 'No helmets in the Bank. Smith one first.',
-  body: 'No chestplates in the Bank. Smith one first.',
-  boots: 'No boots in the Bank. Smith some first.',
+  weapon: 'No weapons in the Bank. Smithing, Woodworking and Enchanting all make some.',
+  offhand: 'No shields or daggers in the Bank. Carve a shield with Woodworking, or smith a dagger.',
+  helmet: 'Nothing for your head in the Bank. Smithing, Leatherworking and Tailoring all make some.',
+  body: 'No body armor in the Bank. Smithing, Leatherworking and Tailoring all make some.',
+  boots: 'Nothing for your feet in the Bank. Smithing, Leatherworking and Tailoring all make some.',
 };
 
 /** The slot whose Bank items are listed under the slots (kept while the page is rebuilt). */
@@ -43,7 +46,7 @@ let pickingSlot: GearSlot | null = null;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const pctOf = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
 
-/** The four gear slots plus combat totals. Change opens a list of that slot's items in the Bank. */
+/** The gear slots plus combat totals. Change opens a list of that slot's items in the Bank. */
 function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => void } {
   const { game } = ctx;
   const el = h('div', { class: 'equipment' });
@@ -51,17 +54,26 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
   function picker(slot: GearSlot): HTMLElement {
     const s = game.state;
     const before = heroStats(s);
-    const options = ownedKeys(s.inventory).filter((v) => v.def.gear?.slot === slot);
+    const options = ownedKeys(s.inventory).filter((v) => v.def.gear && fitsSlot(v.def.gear, slot));
     const rows = options.map((v) => {
       const usable = game.meetsRequirement(v.key);
       const after = heroStats({ ...s, equipment: { ...s.equipment, [slot]: v.key } });
       const stats = gearStats(v.key);
       const gear = v.def.gear;
       const req = gear?.requires;
+      const extras = stats ? armorExtras(stats) : [];
       const statText =
         slot === 'weapon'
-          ? `Hits for ${r1(after.damage)}${after.magicWeapon ? ' magic' : ''} every ${fmtSeconds(Math.round(after.intervalMs))}${stats?.spellBonus ? ` · attack spells +${pctOf(stats.spellBonus)}` : ''}`
-          : [`Armor ${stats?.armor ?? 0}`, ...(stats ? armorExtras(stats) : [])].join(' · ');
+          ? [
+              `Hits for ${r1(after.damage)}${after.magicWeapon ? ' magic' : ''} every ${fmtSeconds(Math.round(after.intervalMs))}`,
+              ...(stats?.spellBonus ? [`attack spells +${pctOf(stats.spellBonus)}`] : []),
+              ...extras,
+              ...(gear?.ranged ? ['ranged'] : []),
+              ...(gear?.twoHanded ? ['two-handed'] : []),
+            ].join(' · ')
+          : stats?.damage
+            ? `Adds a ${r1(after.offhandDamage)} damage strike to every attack`
+            : [`Armor ${stats?.armor ?? 0}`, ...extras].join(' · ');
       return h(
         'button',
         {
@@ -69,14 +81,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
           class: `pick-row q-border-${v.quality}${usable ? '' : ' locked'}`,
           'aria-label': `Equip ${v.name}`,
           onClick: () => {
-            const previous = game.state.equipment[slot];
-            const previousName = previous ? itemView(previous)?.name : null;
-            const error = game.equip(v.key);
-            if (error) {
-              ctx.toast(error, 'warn');
-              return;
-            }
-            ctx.toast(`Equipped ${v.name}${previousName ? ` (${previousName} went back to the Bank)` : ''}.`, 'good');
+            if (!equipWithToast(ctx, v.key, slot)) return;
             pickingSlot = null;
             render();
           },
@@ -87,7 +92,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
           { class: 'pick-info' },
           h('div', { class: 'pick-name' }, h('span', { class: `q-text-${v.quality}` }, v.name), h('span', { class: 'pick-count' }, `×${fmt(s.inventory[v.key] ?? 0)}`)),
           h('div', { class: 'pick-stats' }, statText),
-          h('div', { class: 'diff-row' }, ...diffChips(before, after, slot)),
+          h('div', { class: 'diff-row' }, ...diffChips(before, after)),
           !usable && req
             ? h('div', { class: 'pick-req unmet' }, `Requires ${ATTRIBUTES.find((a) => a.id === req.attribute)?.name ?? req.attribute} ${req.level}`)
             : gear?.scales
@@ -108,6 +113,9 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
     const s = game.state;
     const eq = s.equipment;
     const hero = heroStats(s);
+    // A two-handed weapon holds the off hand, so there's nothing to choose there.
+    const bothHands = twoHandedWeaponName(ctx);
+    if (bothHands && pickingSlot === 'offhand') pickingSlot = null;
 
     const slots = GEAR_SLOTS.map((slot) => {
       const key = eq[slot];
@@ -132,8 +140,8 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
           'div',
           { class: `gear-slot empty${picking ? ' picking' : ''}` },
           label,
-          h('div', { class: 'gear-empty' }, 'Empty'),
-          h('div', { class: 'gear-actions' }, changeBtn),
+          h('div', { class: 'gear-empty' }, slot === 'offhand' && bothHands ? `Your ${bothHands} needs both hands` : 'Empty'),
+          slot === 'offhand' && bothHands ? null : h('div', { class: 'gear-actions' }, changeBtn),
         );
       }
       return h(
@@ -141,7 +149,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
         { class: `gear-slot q-border-${view.quality}${picking ? ' picking' : ''}` },
         label,
         h('div', { class: 'gear-item' }, sprite(view.sprite, 40), h('span', { class: `q-text-${view.quality}` }, view.name)),
-        ...gearLines(key, game),
+        ...gearLines(key, game, slot),
         h(
           'div',
           { class: 'gear-actions' },
@@ -167,7 +175,7 @@ function equipmentSection(ctx: AppContext): { el: HTMLElement; render: () => voi
       h(
         'p',
         { class: 'hint' },
-        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage)${hero.dodge ? ` · ${pctOf(hero.dodge)} dodge` : ''} · ${pctOf(hero.critChance)} crit chance.`,
+        `In combat: ${hero.maxHp} max HP · ${hero.maxMana} max mana (+${Math.round(hero.manaRegen * 100) / 100}/s) · ${hero.weaponName} hits for ${r1(hero.damage)} every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? `, plus ${r1(hero.offhandDamage)} from your off hand` : ''} · armor ${r1(hero.armor)} (${pctOf(hero.damageReduction)} less physical damage) · magic resist ${r1(hero.magicResist)} (${pctOf(hero.magicReduction)} less magic damage)${hero.blockChance ? ` · ${pctOf(hero.blockChance)} block` : ''}${hero.dodge ? ` · ${pctOf(hero.dodge)} dodge` : ''} · ${pctOf(hero.critChance)} crit chance.`,
       ),
       h('div', { class: 'gear-grid' }, ...slots, ...(pickingSlot ? [placedPicker(pickingSlot)] : [])),
     );
@@ -192,7 +200,7 @@ function orList(items: string[]): string {
 
 /** What trains an attribute in the Fight tab, or null if nothing does yet. */
 function combatTraining(id: TrainedAttributeId): string | null {
-  const weapons = WEAPON_TYPES.filter((w) => w.scaleAttrs.includes(id)).map((w) => w.name.toLowerCase());
+  const weapons = [...WEAPON_TYPES, ...WOODWORKING_WEAPON_TYPES].filter((w) => w.scaleAttrs.includes(id)).map((w) => w.name.toLowerCase());
   const dealt = weapons.length ? `damage you deal with a ${orList(weapons)}${id === 'str' ? ' (or bare hands)' : ''}` : null;
   const parts: string[] = [];
   if (id === 'con') parts.push('damage you take');

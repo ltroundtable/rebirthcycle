@@ -489,7 +489,7 @@ export function exploreView(ctx: AppContext): View {
         );
       } else if (enemy) {
         foeHp.set(c.enemyHp / enemy.maxHp);
-        setText(foeHpText, `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP${c.poison ? ' · poisoned' : ''}`);
+        setText(foeHpText, `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP${c.enemyTimerMs < 0 ? ' · closing in' : ''}${c.poison ? ' · poisoned' : ''}`);
         foeHp.el.classList.toggle('poisoned', !!c.poison);
         foeAtk.set(c.enemyTimerMs / enemy.attackMs);
       } else {

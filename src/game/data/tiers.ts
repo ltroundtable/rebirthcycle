@@ -7,3 +7,6 @@ export const TIER_STATS = [
   { level: 60, durationMs: 6000, xp: 140 },
   { level: 80, durationMs: 8000, xp: 280 },
 ];
+
+/** Damage and armor multiplier per gear tier (Copper, Pine and Hare ×1 up to Emberite, Ironbark and Bear ×8). */
+export const TIER_POWER = [1, 2, 3.5, 5.5, 8];

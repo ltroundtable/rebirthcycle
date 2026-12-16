@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.4 · 2026-12-13 · Milestones 1–10 are live (v0.14.0).
+**Status:** Draft v2.4 · 2026-12-16 · Milestones 1–11 are live (v0.15.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -89,11 +89,12 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 
 ### Weapon scaling
 Each weapon type gets more from certain attributes:
-- **Swords and axes:** STR
-- **Daggers:** DEX
-- **Rapiers:** STR + DEX
+- **Swords and clubs:** STR
+- **Daggers and shortbows:** DEX
+- **Rapiers, spears and longbows:** STR + DEX
 - **Maces:** STR + CON
 - **Staves and wands:** INT
+- **Scepters and crooks:** WIS
 
 ### Build examples
 - **Warrior:** STR + CON
@@ -136,6 +137,9 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 | **Cooking** | Raw fish → cooked food that heals in combat and while exploring. Meat Chunks (v0.14.0) cook into Cooked Meat Chunks (level 1, heal 25) | CON / DEX |
 | **Leatherworking** | Hides → leather armor for DEX heroes (built in v0.14.0, see below) | DEX / CON |
 | **Tailoring** | Fur → robes for INT heroes, and fibre → vestments for WIS heroes (built in v0.14.0, see below) | INT / DEX |
+| **Enchanting** | Logs → wands and staves for INT heroes (built in v0.8.0), and logs + a herb → scepters and crooks for WIS heroes (v0.15.0). Gem enchantments on gear (e.g. +2 STR) come later. | INT / WIS |
+| **Alchemy** | Herbs, toxic plants, logs and ore → potions and weapon poisons (built in v0.13.0, see below) | INT / WIS |
+| **Woodworking** | Logs, fibre and hides → clubs, spears, bows and shields (built in v0.15.0, see below) | STR / DEX |
 
 ### Leather and cloth armor (v0.14.0, Milestone 10)
 Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helmet, Chestplate and Boots), and you can mix them. Each piece needs its attribute at the tier's level (Iron/Otter/Reed tier: 20, and so on). All of them roll quality, which scales every stat.
@@ -149,8 +153,25 @@ Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helme
 
 - **Recipe levels:** leather and fur pieces at the tier's level, +5 and +10 (head, feet, body); fibre pieces at +2, +7 and +12.
 - **Where they show:** the Hero page, the Bank (with Compare rows and chips for each stat) and the Fight page's stat line.
-| **Enchanting** | Logs → wands and staves (built in v0.8.0). Gem enchantments on gear (e.g. +2 STR) come later. | INT / WIS |
-| **Alchemy** | Herbs, toxic plants, logs and ore → potions and weapon poisons (built in v0.13.0, see below) | INT / WIS |
+
+### Woodworking, Wisdom weapons and the off hand (v0.15.0, Milestone 11)
+| Item | Made by, from (tier 1) | Level | Needs | Hands | Tier 1 numbers |
+|---|---|---|---|---|---|
+| **Club** | Woodworking, 2 logs | +0 | STR | One | 4.5 damage every 2.4s |
+| **Shortbow** | Woodworking, 3 logs + 1 fibre | +3 | DEX | Two, ranged | 4.5 every 1.8s |
+| **Shield** | Woodworking, 4 logs + 1 hide | +6 | CON | Off hand | 3 armor, 10% block |
+| **Spear** | Woodworking, 3 logs | +10 | STR | Two | 7 every 2.6s |
+| **Longbow** | Woodworking, 5 logs + 2 fibre | +14 | DEX | Two, ranged | 9 every 3.2s |
+| **Scepter** | Enchanting, 2 logs + 1 herb | +4 | WIS | One | 4 magic every 2s, +10% healing |
+| **Crook** | Enchanting, 4 logs + 1 herb | +14 | WIS | Two | 7 magic every 2.8s, +20% healing, +10% mana refill |
+
+- **Tiers:** damage and armor grow like metal (×1 / 2 / 3.5 / 5.5 / 8). Healing and mana refill grow by the tier (a tier 3 Crook gives +60% and +30%). Block stays 10%. Quality scales all of them.
+- **Wands and staves** are still made straight from logs, with no extra step (decided 2026-12-16).
+- **Bows don't use up arrows** (decided 2026-12-16): there's no arrow item, and the arrows' damage is part of the bow. **Ranged:** every enemy has to close in, so its first attack comes **2 seconds later**.
+- **Off hand:** a new gear slot for a **shield** or a **dagger**.
+  - **Two-handed weapons** (bows, spears, staves and crooks) leave no room for it. Equipping one sends the off hand's item back to the Bank.
+  - **Shield:** adds armor, and has a chance to **block**, which halves a physical hit. Magic can't be blocked.
+  - **Off-hand dagger:** every weapon attack is followed by an extra strike at **half the dagger's damage**. It rolls to hit by itself, grows with and trains DEX, and doesn't use up the poison on the main weapon.
 
 ### Alchemy (v0.13.0, Milestone 9)
 Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 1, 6 and 11):
@@ -315,7 +336,7 @@ Attributes train from fight events, not from time spent:
 
 ### Gear requirements (decided 2026-12-12)
 - **Gear needs a level in its attribute:** Copper 1, Iron 20, Cobalt 40, Moonsilver 60, Emberite 80.
-- **Which attribute:** daggers and rapiers need DEX, swords and maces need STR, and armor needs CON.
+- **Which attribute:** daggers, rapiers and bows need DEX; swords, maces, clubs and spears need STR; wands and staves need INT; scepters and crooks need WIS; metal armor and shields need CON; leather needs DEX, fur cloth INT and fibre cloth WIS.
 - **Enforcement:** you can't equip gear until you meet its requirement.
 
 ### Enemy mastery (decided 2026-12-12)
@@ -536,7 +557,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Toughened / Hardened | Any attribute to 25 / 50 | 1 each |
 | Strong / Quick / Hardy / Smart / Wise (v0.11.1) | Strength / Dexterity / Constitution / Intelligence / Wisdom to 100, within one life (attributes reset on rebirth) | 1 each |
 | Masterwork | Craft your first Masterwork | 1 |
-| Fully Equipped | Wear something in all four slots | 1 |
+| Fully Equipped | Have a weapon, and wear something on your head, body and feet (the off hand doesn't count, so two-handed heroes can earn it) | 1 |
 | Monster Hunter / Monster Slayer | 100 / 1,000 kills | 1 each |
 | Bossbreaker | Beat all three bosses | 1 |
 | (Area) Charted | Unlock every spot and enemy in Greenmeadow Road, Mirewood Marsh, Cinder Caves | 1 each |
@@ -603,6 +624,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
    - ✅ Part 3, tuning (v0.12.1): fight attribute XP cut to 60%, a starting Copper Dagger, tougher Mirewood and Cinder enemies, and enemies that turn up gradually by Exploration level. Rebirth payoff deliberately left as it is. Before and after are in **PACE-REPORT.md**.
 9. ✅ **Foraging + Alchemy** (v0.13.0): the first two skills from §16. Forage spots in every area, herbs and toxic plants, potions of Might and Warding, weapon poisons, and Potion and Poison pickers for fights and exploring. Charting and boss times stayed the same (pace bot).
 10. ✅ **Hunting + Leatherworking + Tailoring** (v0.14.0): hunting grounds in every area (hide, fur and a Meat Chunk per hunt), fibre from Foraging, leather armor (DEX, dodge), fur cloth (INT, magic resist and spell damage) and fibre cloth (WIS, healing and mana), and Cooked Meat Chunks. Charting and boss times stayed about the same (pace bot).
+11. ✅ **Woodworking** (v0.15.0): clubs, spears, bows and shields; scepters and crooks for WIS heroes in Enchanting; and the off-hand slot for a shield or a dagger. Boss times stayed about the same (pace bot).
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas (including towns and cities), more bosses, and the 13 new skills planned in **§16**.
 
@@ -618,10 +640,9 @@ These don't block early milestones and will be proposed when we reach them:
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Gem enchantments:** what gems can add to gear (Enchanting, later).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
-- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix (spots keep getting a bigger share as skills join), poison strength and the new armor numbers.
+- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix (spots keep getting a bigger share as skills join), poison strength, the new armor numbers, off-hand daggers and bows. Mastery XP is on the to-do list too (TODO.md).
 - **Astrology details:** which half (constellations or planets) goes with the hero and which with skills, and what they give. Classes are a possibility.
-- **Ranged combat:** Woodworking's bows and arrows would add it.
-- **Shields:** Woodworking makes some, so the hero may need an off-hand slot.
+- **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).
 - **Towns and cities:** a new kind of area the hero visits (shops, people to steal from).
 - **World name and story.**
 - **Landmarks** in exploring (see §8).
@@ -629,7 +650,7 @@ These don't block early milestones and will be proposed when we reach them:
 ---
 
 ## 16. Planned skills (decided 2026-12-13)
-*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10).)*
+*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11).)*
 
 The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 
@@ -646,12 +667,12 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 | **Husbandry** | Growing | Raises livestock. Mostly passive. |
 | Smithing | Crafting (built) | Uses ore to make metal equipment and items. |
 | Cooking | Crafting (built) | Cooks food. |
-| Enchanting | Crafting (built; changes with Woodworking) | Makes magical items. |
+| Enchanting | Crafting (built) | Makes magical items. |
 | **Alchemy** | Crafting | Uses flora and other materials to make potions that help the hero, and poisons the hero coats their weapon with. |
 | **Jewelcrafting** | Crafting | Crafts rings and accessories. |
 | **Leatherworking** | Crafting | Uses pelts and hides to make leather armor. |
 | **Tailoring** | Crafting | Uses materials to make clothes. |
-| **Woodworking** | Crafting | Bows, arrows, wooden melee weapons, some shields, base staves and similar wooden things. |
+| **Woodworking** | Crafting | Bows, wooden melee weapons, some shields and similar wooden things. |
 | **Construction** | Camp | The all-encompassing skill that builds up the camp. It makes its own planks. |
 | **Astrology** | Study | Studies the constellations and planets. |
 
@@ -659,14 +680,14 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 - **Astrology** has two halves, **constellations** and **planets**. One is tied to the hero (combat stats, or maybe classes) and the other to skills. Which is which, and what they give, is still open (§15). Luck keeps its own rule (§9).
 - **Thieving** pulls from the areas: people in the areas, shops and higher-profile people in **towns and cities**, and even **bandit camps** and **enemy strongholds**.
 - **Towns and cities:** some new areas will be towns and cities the hero visits.
-- **Woodworking and Enchanting:** Woodworking makes the base staves and Enchanting makes them magical. (Today Enchanting makes wands and staves straight from logs; that changes when Woodworking arrives.)
+- **Woodworking and Enchanting:** wands and staves stay entirely in Enchanting, with no base to carve first (changed 2026-12-16).
 - **Planks** are made in Construction, not Woodworking.
 - **Farming and Husbandry** are mostly passive.
 - **Alchemy** makes the potions and poisons; Cooking stays food. **Brewing** is on the reassess-later list (§15).
 
 ### What they'll bring with them (planned when we get there)
 - **Armor for every build:** metal from Smithing (needs Constitution), leather from Leatherworking and clothes from Tailoring, so Dexterity and Intelligence heroes get armor of their own.
-- **New gear:** rings and accessories (Jewelcrafting), shields (Woodworking), and bows and arrows (Woodworking; ranged combat would be new).
+- **New gear:** rings and accessories (Jewelcrafting). Shields and bows came with Woodworking.
 - **New consumables:** potions, and weapon poisons (Alchemy).
 - **Background growing** for Farming and Husbandry, alongside the one-action-at-a-time rule.
 - **Camp buildings** from Construction, including the to-do item: slower HP regen.
@@ -680,7 +701,7 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 ### Suggested order (not decided)
 1. Foraging + Alchemy
 2. Hunting + Leatherworking + Tailoring
-3. Woodworking, with the Enchanting change
+3. Woodworking
 4. Extracting + Jewelcrafting
 5. Construction: camp building
 6. Farming + Husbandry

@@ -251,7 +251,7 @@ export function fightView(ctx: AppContext): View {
     enemyArt.classList.toggle('defeated', !!(c && enemy && c.respawnMs));
     if (c && enemy) {
       enemyHp.set(c.enemyHp / enemy.maxHp);
-      setText(enemyHpText, c.respawnMs ? 'Defeated!' : `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP${c.poison ? ' · poisoned' : ''}`);
+      setText(enemyHpText, c.respawnMs ? 'Defeated!' : `${r1(c.enemyHp)} / ${fmt(enemy.maxHp)} HP${c.enemyTimerMs < 0 ? ' · closing in' : ''}${c.poison ? ' · poisoned' : ''}`);
       enemyAtk.set(c.respawnMs ? 0 : c.enemyTimerMs / enemy.attackMs);
       setText(
         status,
@@ -278,7 +278,7 @@ export function fightView(ctx: AppContext): View {
     enemyHp.el.classList.toggle('poisoned', !!c?.poison);
     setText(
       statsLine,
-      `${hero.weaponName}: ${r1(hero.damage)} ${hero.magicWeapon ? 'magic ' : ''}damage every ${fmtSeconds(Math.round(hero.intervalMs))} · Armor ${r1(hero.armor)} (−${pct(hero.damageReduction)} physical) · Magic resist ${r1(hero.magicResist)} (−${pct(hero.magicReduction)} magic)${hero.dodge ? ` · Dodge ${pct(hero.dodge)}` : ''} · Crit ${pct(hero.critChance)} (×${r1(hero.critMultiplier)})`,
+      `${hero.weaponName}: ${r1(hero.damage)} ${hero.magicWeapon ? 'magic ' : ''}damage every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? ` + ${r1(hero.offhandDamage)} off-hand` : ''} · Armor ${r1(hero.armor)} (−${pct(hero.damageReduction)} physical) · Magic resist ${r1(hero.magicResist)} (−${pct(hero.magicReduction)} magic)${hero.blockChance ? ` · Block ${pct(hero.blockChance)}` : ''}${hero.dodge ? ` · Dodge ${pct(hero.dodge)}` : ''} · Crit ${pct(hero.critChance)} (×${r1(hero.critMultiplier)})`,
     );
     setText(spellLine, spellSummary(s, hero));
     for (const card of cards) card.update();

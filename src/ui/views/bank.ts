@@ -1,9 +1,11 @@
+import { BOW_OPENING_MS, OFFHAND_DAMAGE_SHARE } from '../../game/data/combat';
+import { equipWithToast, twoHandedWeaponName } from './equip';
 import { sprite } from '../../art/sprites';
 import { foodHeal, heroStats } from '../../game/combat';
 import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potions';
 import { brewEffectText } from './supplies';
 import { ATTRIBUTES } from '../../game/data/attributes';
-import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER } from '../../game/data/items';
+import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER, type GearSlot } from '../../game/data/items';
 import type { Game } from '../../game/game';
 import { foodHealBonus, gearStats, itemView, type ItemView, type GearStats } from '../../game/itemInfo';
 import { itemKey, QUALITIES } from '../../game/quality';
@@ -17,6 +19,7 @@ const pctText = (n: number) => `${Math.round(n * 1000) / 10}%`;
 /** Leather and cloth extras as short texts: "Dodge 1%", "Magic resist 2", "+2% spell damage"… */
 export function armorExtras(stats: GearStats): string[] {
   const out: string[] = [];
+  if (stats.block) out.push(`Block ${pctText(stats.block)}`);
   if (stats.dodge) out.push(`Dodge ${pctText(stats.dodge)}`);
   if (stats.magicResist) out.push(`Magic resist ${stats.magicResist}`);
   if (stats.spellPower) out.push(`+${pctText(stats.spellPower)} spell damage`);
@@ -25,19 +28,29 @@ export function armorExtras(stats: GearStats): string[] {
   return out;
 }
 
-/** Stat lines for a piece of gear (and its requirement, if a game is given), shared with the Hero screen. */
-export function gearLines(key: string, game?: Game): Child[] {
+/**
+ * Stat lines for a piece of gear (and its requirement, if a game is given), shared with the Hero screen.
+ * A dagger held in the off hand (`slot`) adds a strike instead of setting the attack.
+ */
+export function gearLines(key: string, game?: Game, slot?: GearSlot): Child[] {
   const view = itemView(key);
   const stats = gearStats(key);
   if (!view?.def.gear || !stats) return [];
   const lines: Child[] = [];
-  if (stats.damage !== null) lines.push(h('p', { class: 'stat-line' }, `Damage ${stats.damage}`));
-  if (stats.speedMs !== null) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
+  const gear = view.def.gear;
+  const inOffhand = slot === 'offhand' && stats.damage !== null;
+  if (inOffhand) lines.push(h('p', { class: 'stat-line' }, `Adds a ${Math.round(stats.damage! * OFFHAND_DAMAGE_SHARE * 10) / 10} damage strike to every attack`));
+  else if (stats.damage !== null) lines.push(h('p', { class: 'stat-line' }, `Damage ${stats.damage}`));
+  if (stats.speedMs !== null && !inOffhand) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
   if (stats.armor !== null) lines.push(h('p', { class: 'stat-line' }, `Armor ${stats.armor}`));
   // Leather and cloth extras (v0.14.0).
   for (const text of armorExtras(stats)) lines.push(h('p', { class: 'stat-line' }, text));
   if (stats.spellBonus) lines.push(h('p', { class: 'stat-line' }, `Attack spells +${Math.round(stats.spellBonus * 1000) / 10}% damage`));
   if (stats.magic) lines.push(h('p', { class: 'stat-line muted' }, 'Magic damage: enemy magic resistance applies instead of armor'));
+  if (gear.ranged) lines.push(h('p', { class: 'stat-line' }, `Ranged: enemies' first attack comes ${fmtSeconds(BOW_OPENING_MS)} later`));
+  if (gear.twoHanded) lines.push(h('p', { class: 'stat-line muted' }, 'Two-handed: nothing fits in the off hand'));
+  if (stats.block) lines.push(h('p', { class: 'stat-line muted' }, 'A blocked physical hit does half damage'));
+  if (gear.offhand && !inOffhand) lines.push(h('p', { class: 'stat-line muted' }, 'Fits the off hand too, for an extra strike at half damage'));
   if (view.def.gear.scales) {
     const both = (view.def.gear.scaleAttrs?.length ?? 1) > 1;
     lines.push(h('p', { class: 'stat-line muted' }, `Damage grows with ${view.def.gear.scales}, and its hits train ${both ? 'both' : 'it'}`));
@@ -84,11 +97,14 @@ function comparePanel(game: Game, key: string): HTMLElement {
     const y = b ? pick(b) : null;
     if (x || y) rows.push([label, x ? fmtN(x) : dash, y ? fmtN(y) : dash]);
   };
+  extraRow('Block', (g) => g.block, pctText);
   extraRow('Dodge', (g) => g.dodge, pctText);
   extraRow('Magic resist', (g) => g.magicResist, String);
   extraRow('Spell damage', (g) => g.spellPower, (n) => `+${pctText(n)}`);
   extraRow('Healing', (g) => g.healPower, (n) => `+${pctText(n)}`);
   extraRow('Mana refill', (g) => g.manaRegen, (n) => `+${pctText(n)}`);
+  const hands = (k: string | null) => (k ? (itemView(k)?.def.gear?.twoHanded ? 'Two' : 'One') : dash);
+  if (slot === 'weapon' && (hands(worn) === 'Two' || hands(key) === 'Two')) rows.push(['Hands', hands(worn), hands(key)]);
   if (req(worn) !== dash || req(key) !== dash) rows.push(['Requires', req(worn), req(key)]);
   const before = heroStats(s);
   const after = heroStats({ ...s, equipment: { ...s.equipment, [slot]: key } });
@@ -105,7 +121,8 @@ function comparePanel(game: Game, key: string): HTMLElement {
       ),
       h('tbody', null, ...rows.map(([label, x, y]) => h('tr', null, h('th', null, label), h('td', null, x), h('td', { class: x !== y ? 'changed' : '' }, y)))),
     ),
-    h('div', { class: 'compare-chips' }, h('span', { class: 'muted' }, 'Your hero: '), ...diffChips(before, after, slot)),
+    h('div', { class: 'compare-chips' }, h('span', { class: 'muted' }, 'Your hero: '), ...diffChips(before, after)),
+    slot === 'offhand' && twoHandedWeaponName({ game }) ? h('p', { class: 'stat-line unmet' }, `Your ${twoHandedWeaponName({ game })} needs both hands, so you can't hold this with it.`) : null,
     game.meetsRequirement(key) ? null : h('p', { class: 'stat-line unmet' }, 'Your hero doesn\u2019t meet this item\u2019s requirement yet.'),
   );
 }
@@ -176,9 +193,6 @@ export function bankView(ctx: AppContext): View {
     const extra: Child[] = [];
     if (v.def.gear) {
       extra.push(...gearLines(v.key, game));
-      const slot = v.def.gear.slot;
-      const current = game.state.equipment[slot];
-      const currentName = current ? itemView(current)?.name : null;
       extra.push(
         h(
           'div',
@@ -189,14 +203,27 @@ export function bankView(ctx: AppContext): View {
               type: 'button',
               class: 'btn primary',
               onClick: () => {
-                const error = game.equip(v.key);
-                if (error) ctx.toast(error, 'warn');
-                else ctx.toast(`Equipped ${v.name}${currentName ? ` (${currentName} went back to the Bank)` : ''}.`, 'good');
+                equipWithToast(ctx, v.key);
                 render();
               },
             },
             'Equip',
           ),
+          // Daggers fit either hand (v0.15.0).
+          v.def.gear.offhand
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'btn',
+                  onClick: () => {
+                    equipWithToast(ctx, v.key, 'offhand');
+                    render();
+                  },
+                },
+                'Equip in off hand',
+              )
+            : null,
           h(
             'button',
             {
