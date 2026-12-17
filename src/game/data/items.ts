@@ -6,6 +6,7 @@ import { GEAR_ITEMS, MAGIC_ITEMS } from './equipment';
 import { ARMOR_ITEMS, HUNTING_ITEMS } from './hunting';
 import { GROWING_ITEMS } from './growing';
 import { ESSENCE_ITEMS, JEWELRY_ITEMS } from './jewelry';
+import { THIEVING_ITEMS, THIEVING_SPECIALS } from './thieving';
 import { WOODWORKING_ITEMS } from './woodworking';
 
 export type ItemCategory =
@@ -22,6 +23,7 @@ export type ItemCategory =
   | 'crops'
   | 'hides'
   | 'meat'
+  | 'goods'
   | 'potions'
   | 'essence'
   | 'jewelry'
@@ -77,6 +79,8 @@ export interface GearInfo {
   /** Amulets: more max HP and max mana (0.05 = +5%). */
   hpBonus?: number;
   manaBonus?: number;
+  /** The thief's outfit (v0.20.0): taken off the chance of being caught stealing (0.05 = 5 points). */
+  stealth?: number;
 }
 
 /** Whether a piece of gear can go in a slot: its own, or (daggers) the off hand too. */
@@ -114,6 +118,7 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   crops: 'Seeds and vegetables',
   hides: 'Hides and fur',
   meat: 'Meat',
+  goods: 'Farm goods',
   potions: 'Potions and poisons',
   essence: 'Essence',
   jewelry: 'Jewelry',
@@ -121,7 +126,7 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   special: 'Special',
 };
 
-export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'jewelry', 'food', 'potions', 'logs', 'ores', 'building', 'fish', 'meat', 'flora', 'crops', 'hides', 'essence', 'gems', 'treasure', 'trophies'];
+export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'jewelry', 'food', 'potions', 'logs', 'ores', 'building', 'fish', 'meat', 'goods', 'flora', 'crops', 'hides', 'essence', 'gems', 'treasure', 'trophies'];
 
 const COOKED: ItemDef[] = [
   { id: 'cooked_shiner', name: 'Cooked Shiner', description: 'Crispy and small. A quick bite between fights.', sprite: 'cooked_shiner', category: 'food', food: { recipeId: 'shiner', heals: 20 } },
@@ -142,6 +147,7 @@ const ITEM_LIST: ItemDef[] = [
   ...GEAR_ITEMS,
   ...WOODWORKING_ITEMS,
   ...ARMOR_ITEMS,
+  ...THIEVING_ITEMS,
   ...MAGIC_ITEMS,
   ...COOKED,
   ...GROWING_ITEMS,
@@ -161,6 +167,7 @@ const ITEM_LIST: ItemDef[] = [
     sprite: 'lucky_coin',
     category: 'special',
   },
+  ...THIEVING_SPECIALS,
 
   // Logs
   { id: 'pine_log', name: 'Pine Log', description: 'Light, sappy wood. Burns fast and smells like the deep forest.', sprite: 'log_pine', category: 'logs' },

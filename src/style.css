@@ -3192,3 +3192,104 @@ textarea.code[hidden] {
   max-width: 100%;
   text-overflow: ellipsis;
 }
+
+/* ---- Towns, gold and Thieving (v0.20.0) ---- */
+.town-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.town-head .page-title {
+  margin: 0;
+}
+
+.gold-chip {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.street-scene {
+  height: 124px;
+  margin-bottom: 12px;
+  container-type: inline-size;
+}
+
+.street-scene .camp-row {
+  --cell: min(72px, calc((100cqw - 24px) / var(--camp-things, 6)));
+  right: 12px;
+  justify-content: space-evenly;
+}
+
+.street-scene.far .camp-row {
+  filter: brightness(0.35) saturate(0.4);
+}
+
+.street-scene .street-hero[hidden] {
+  display: none;
+}
+
+/* Marks carry different numbers of finds, so their mastery bars line up along the bottom. */
+.card.mark-card .card-mastery {
+  margin-top: auto;
+}
+
+.town-closed {
+  color: var(--warn);
+  font-size: 14px;
+}
+
+.card.shop-card {
+  cursor: default;
+}
+
+.card.shop-card:hover {
+  border-color: var(--border);
+}
+
+.shop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.shop-owned {
+  padding: 8px 0;
+  color: var(--good);
+}
+
+.btn.small.shop-buy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn.small.shop-buy[hidden],
+.shop-owned[hidden] {
+  display: none;
+}
+
+.shop-buy.short {
+  opacity: 0.5;
+}
+
+.town-links {
+  margin-top: 16px;
+}
+
+.inv-detail .sell-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--accent-2);
+}
+
+.sell-actions .btn {
+  font-variant-numeric: tabular-nums;
+}

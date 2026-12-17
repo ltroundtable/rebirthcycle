@@ -19,6 +19,8 @@ import { findNode, GATHERING, LUCKY_COIN_CHANCE, type GatherNode, type RareFindT
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID } from './data/spells';
 import { buildProblem, campBonus } from './buildings';
+import { GOLD_ID, type MarkInfo } from './data/thieving';
+import { TOWN_BY_ID } from './data/towns';
 import { areaFindsNeeded, foundCount, isFound } from './finds';
 import {
   ACTION_SKILL_IDS,
@@ -32,7 +34,9 @@ import { MASTERY_XP_PER_SECOND, LUCK_MASTERY_BONUS_PER_COIN, masteryKey, mastery
 import { itemKey, rollQuality } from './quality';
 import { addAttributeXp, addItem, addMasteryXp, addXp, removeItem } from './rewards';
 import type { ActiveAction, GameState } from './state';
+import { caughtChance, rollFind } from './steal';
 import type { Summary } from './summary';
+import { toolMultiplier, townClosedText, townOpen } from './town';
 import { quickHandsMultiplier } from './upgrades';
 import { levelForXp } from './xp';
 
@@ -140,24 +144,94 @@ export function gatherRewards(
   return doubled;
 }
 
-/** Why a gathering spot can't be worked idly yet (not found enough, or level too low), or null. */
-export function gatherBlockedReason(state: GameState, skillId: GatheringSkillId, node: GatherNode): string | null {
-  const key = gatherFindKey(skillId, node.id);
-  if (!isFound(state, key)) {
-    const area = areaForFind(key);
-    return area
-      ? `Find ${node.name} while exploring ${area.name} to gather it here (${foundCount(state, key)}/${areaFindsNeeded(state, area)}).`
-      : `${node.name} is found in a later area.`;
+/** What the hero came away with from a mark: the gold and finds, or nothing if they were caught. */
+export interface StealResult {
+  caught: boolean;
+  gold: number;
+  finds: { key: string; qty: number }[];
+}
+
+/** A mark's gold for one steal. */
+export function rollGold(mark: MarkInfo): number {
+  const [min, max] = mark.gold;
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+/**
+ * One attempt to rob a mark. A caught hero gets nothing at all (whoever called this makes them lie low for a
+ * while). A rich mark, met while exploring, gives 3× the gold and XP. The Storehouse doesn't help here.
+ */
+export function stealRewards(
+  st: GameState,
+  node: GatherNode,
+  mark: MarkInfo,
+  summary: Summary,
+  options: { multiplier?: number; rollCoin?: boolean } = {},
+): StealResult {
+  const m = options.multiplier ?? 1;
+  if (Math.random() < caughtChance(st, node)) {
+    summary.caught++;
+    if (options.rollCoin !== false) rollLuckyCoin(st, summary);
+    return { caught: true, gold: 0, finds: [] };
   }
+  const gold = rollGold(mark) * m;
+  addItem(st, GOLD_ID, gold, summary);
+  const finds: StealResult['finds'] = [];
+  for (const find of mark.finds) {
+    const got = rollFind(st, find);
+    if (!got) continue;
+    addItem(st, got.key, got.qty, summary);
+    finds.push(got);
+    if (find.chance < 1 / 15) summary.rareFinds.push(got.key);
+  }
+  st.stats.steals++;
+  summary.steals++;
+  addXp(st, 'thieving', node.xp * m, summary);
+  finishAction(st, summary, masteryKey('thieving', node.id), node.durationMs / 1000, node.xp, GATHERING.thieving.trains, {
+    attributeMultiplier: m,
+    rollCoin: options.rollCoin,
+  });
+  return { caught: false, gold, finds };
+}
+
+/**
+ * What still has to happen before a gathering spot can be worked idly, whatever the skill level: a short
+ * line for its card and a sentence for a message. Null once it's unlocked.
+ */
+export function spotLock(state: GameState, skillId: GatheringSkillId, node: GatherNode): { short: string; long: string } | null {
+  const town = node.mark?.townId ? TOWN_BY_ID[node.mark.townId] : undefined;
+  if (town) return townOpen(state, town) ? null : { short: `In ${town.name} (Exploration ${town.unlockLevel})`, long: townClosedText(town) };
+  const boss = node.mark?.bossId ? ENEMIES[node.mark.bossId] : undefined;
+  if (boss) {
+    const name = boss.name.startsWith('The ') ? boss.name : `the ${boss.name}`;
+    return state.bossesBeaten.includes(boss.id) ? null : { short: `Beat ${name} first`, long: `Beat ${name} in this life to get into ${node.mark!.the}.` };
+  }
+  const key = gatherFindKey(skillId, node.id);
+  if (isFound(state, key)) return null;
+  const area = areaForFind(key);
+  if (!area) return { short: 'Found in a later area', long: `${node.name} is found in a later area.` };
+  const count = [foundCount(state, key), areaFindsNeeded(state, area)];
+  return {
+    short: `Found ${count.join(' / ')} exploring ${area.name}`,
+    long: node.mark
+      ? `Meet ${node.mark.the} while exploring ${area.name} to rob them here (${count.join('/')}).`
+      : `Find ${node.name} while exploring ${area.name} to gather it here (${count.join('/')}).`,
+  };
+}
+
+/** Why a gathering spot can't be worked idly yet (not unlocked, or level too low), or null. */
+export function gatherBlockedReason(state: GameState, skillId: GatheringSkillId, node: GatherNode): string | null {
+  const lock = spotLock(state, skillId, node);
+  if (lock) return lock.long;
   const level = levelForXp(state.skills[skillId].xp);
   if (level < node.level) return `You need ${SKILLS[skillId].name} level ${node.level} for ${node.name}.`;
   return null;
 }
 
-/** One gathering action's time, after that spot's mastery speed-up and Quick Hands. */
+/** One gathering action's time, after that spot's mastery speed-up, the skill's tool and Quick Hands. */
 export function gatherDurationMs(state: GameState, skillId: GatheringSkillId, node: GatherNode): number {
   const mastery = masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey(skillId, node.id)] ?? 0));
-  return node.durationMs * mastery * quickHandsMultiplier(state);
+  return node.durationMs * mastery * toolMultiplier(state, skillId) * quickHandsMultiplier(state);
 }
 
 function describeGathering(state: GameState, skillId: GatheringSkillId, target: string): ActionInfo | null {
@@ -165,15 +239,21 @@ function describeGathering(state: GameState, skillId: GatheringSkillId, target: 
   if (!node) return null;
   const skill = SKILLS[skillId];
   const key = masteryKey(skillId, node.id);
+  const mark = node.mark;
 
   return {
     durationMs: gatherDurationMs(state, skillId, node),
-    label: `${skill.verb} ${node.name}`,
+    label: `${skill.verb} ${mark ? mark.the : node.name}`,
     sprite: node.sprite,
     masteryKey: key,
     blockedReason: gatherBlockedReason(state, skillId, node),
     complete(st, summary) {
-      gatherRewards(st, skillId, node, summary);
+      if (!mark) {
+        gatherRewards(st, skillId, node, summary);
+        return;
+      }
+      // A caught hero lies low for as long as the try took: the next one starts that far behind.
+      if (stealRewards(st, node, mark, summary).caught && st.action) st.action.progressMs = -gatherDurationMs(st, skillId, node);
     },
   };
 }

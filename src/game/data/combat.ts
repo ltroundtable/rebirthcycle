@@ -45,6 +45,7 @@ export interface AreaDef {
   bossId: string;
 }
 
+// Gold (v0.20.0) comes from enemies who'd carry it. Animals have none, and the Cinder Drake's is in its hoard (Thieving).
 const drop = (itemId: string, chance: number, min = 1, max = min): DropDef => ({ itemId, chance, min, max });
 
 const ENEMY_LIST: EnemyDef[] = [
@@ -62,12 +63,12 @@ const ENEMY_LIST: EnemyDef[] = [
   {
     id: 'road_bandit', name: 'Road Bandit', areaId: 'greenmeadow', level: 10, masteryPerKill: 125, maxHp: 80, damage: 8, attackMs: 2400, armor: 4, magicResist: 2, attackType: 'physical',
     sprite: 'enemy_road_bandit', boss: false, description: 'Waits behind the hedges for easy marks.',
-    drops: [drop('copper_ore', 0.5, 2, 4), drop('pine_log', 0.4, 1, 3), drop('gem', 0.03)],
+    drops: [drop('gold', 1, 5, 15), drop('copper_ore', 0.5, 2, 4), drop('pine_log', 0.4, 1, 3), drop('gem', 0.03)],
   },
   {
     id: 'bandit_captain', name: 'Bandit Captain', areaId: 'greenmeadow', level: 15, masteryPerKill: 500, maxHp: 250, damage: 10, attackMs: 2400, armor: 8, magicResist: 6, attackType: 'physical',
     sprite: 'enemy_bandit_captain', boss: true, description: 'Runs the road. Wants a word about your toll.',
-    drops: [drop('captains_badge', 1), drop('copper_ore', 1, 5, 10), drop('gem', 0.1)],
+    drops: [drop('captains_badge', 1), drop('gold', 1, 80, 120), drop('copper_ore', 1, 5, 10), drop('gem', 0.1)],
   },
 
   // Mirewood Marsh (Iron gear). v0.12.1: enemies hit 30% harder and the Mire King much harder, so Iron gear and Trout matter.
@@ -84,12 +85,12 @@ const ENEMY_LIST: EnemyDef[] = [
   {
     id: 'fen_witch', name: 'Fen Witch', areaId: 'mirewood', level: 34, masteryPerKill: 325, maxHp: 320, damage: 31, attackMs: 2200, armor: 8, magicResist: 25, attackType: 'magic',
     sprite: 'enemy_fen_witch', boss: false, description: 'Brews things in the mist that should stay in the mist.',
-    drops: [drop('iron_ore', 0.5, 2, 4), drop('birch_log', 0.4, 2, 4), drop('gem', 0.04)],
+    drops: [drop('gold', 1, 15, 45), drop('iron_ore', 0.5, 2, 4), drop('birch_log', 0.4, 2, 4), drop('gem', 0.04)],
   },
   {
     id: 'mire_king', name: 'The Mire King', areaId: 'mirewood', level: 40, masteryPerKill: 1250, maxHp: 1170, damage: 56, attackMs: 2600, armor: 20, magicResist: 18, attackType: 'physical',
     sprite: 'enemy_mire_king', boss: true, description: 'Ancient, enormous, and wearing a crown it definitely stole.',
-    drops: [drop('mire_crown', 1), drop('iron_ore', 1, 8, 15), drop('gem', 0.15)],
+    drops: [drop('mire_crown', 1), drop('gold', 1, 300, 500), drop('iron_ore', 1, 8, 15), drop('gem', 0.15)],
   },
 
   // Cinder Caves (Cobalt gear). v0.12.1: enemies hit 30% harder and the Drake much harder, so Cobalt gear and Pike matter.
@@ -106,7 +107,7 @@ const ENEMY_LIST: EnemyDef[] = [
   {
     id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder', level: 56, masteryPerKill: 450, maxHp: 650, damage: 59, attackMs: 2000, armor: 15, magicResist: 35, attackType: 'magic',
     sprite: 'enemy_ember_imp', boss: false, description: 'Giggles. Sets things on fire. Giggles more.',
-    drops: [drop('cobalt_ore', 0.4, 2, 4), drop('oak_log', 0.4, 2, 4), drop('raw_pike', 0.3, 1, 3), drop('gem', 0.05)],
+    drops: [drop('gold', 1, 40, 120), drop('cobalt_ore', 0.4, 2, 4), drop('oak_log', 0.4, 2, 4), drop('raw_pike', 0.3, 1, 3), drop('gem', 0.05)],
   },
   {
     id: 'cinder_drake', name: 'Cinder Drake', areaId: 'cinder', level: 65, masteryPerKill: 2500, maxHp: 3120, damage: 96, attackMs: 2800, armor: 40, magicResist: 30, attackType: 'physical',

@@ -11,9 +11,13 @@ import { foodHealBonus, gearStats, itemView, type ItemView, type GearStats } fro
 import { QUALITIES } from '../../game/quality';
 import { ENCHANT_BY_ID, ENCHANTMENTS, enchantName, enchantValue } from '../../game/data/enchantments';
 import { h, type Child } from '../dom';
-import { fmt, fmtSeconds } from '../format';
+import { fmt, fmtDuration, fmtSeconds } from '../format';
+import { confirmModal } from '../modal';
 import type { AppContext, View } from '../types';
 import { diffChips } from './gearDiff';
+import { CANDLE_ID, SCALES_ID } from '../../game/data/thieving';
+import { FIRST_TOWN } from '../../game/data/towns';
+import { canSell, saleNeedsCare, saleTotal, sellValue } from '../../game/town';
 
 const pctText = (n: number) => `${Math.round(n * 10_000) / 100}%`;
 
@@ -53,6 +57,7 @@ export function armorExtras(stats: GearStats): string[] {
   if (stats.hpRegen) out.push(`+${pctText(stats.hpRegen * 5)} HP regen every 5s`);
   if (stats.leech) out.push(`Heals ${pctText(stats.leech)} of damage dealt`);
   if (stats.protection) out.push(`−${pctText(stats.protection)} damage taken`);
+  if (stats.stealth) out.push(`−${pctText(stats.stealth)} chance of being caught stealing`);
   return out;
 }
 
@@ -147,6 +152,7 @@ function comparePanel(game: Game, key: string): HTMLElement {
   extraRow('HP every 5s', (g) => (g.hpRegen ? g.hpRegen * 5 : g.hpRegen), plus);
   extraRow('Leeching', (g) => g.leech, pctText);
   extraRow('Damage taken', (g) => g.protection, (n) => `−${pctText(n)}`);
+  extraRow('Caught stealing', (g) => g.stealth, (n) => `−${pctText(n)}`);
   const hands = (k: string | null) => (k ? (itemView(k)?.def.gear?.twoHanded ? 'Two' : 'One') : dash);
   if (slot === 'weapon' && (hands(worn) === 'Two' || hands(key) === 'Two')) rows.push(['Hands', hands(worn), hands(key)]);
   if (req(worn) !== dash || req(key) !== dash) rows.push(['Requires', req(worn), req(key)]);
@@ -195,10 +201,65 @@ export function ownedKeys(inventory: Record<string, number>): ItemView[] {
 export function bankView(ctx: AppContext): View {
   const { game } = ctx;
   let selected: string | null = null;
+  /** Where the selected item sits, so selling all of it moves on to the next one. */
+  let selectedIndex = 0;
   /** The Compare panel stays open while you click through gear. */
   let comparing = false;
   const detail = h('div', { class: 'bank-detail-slot' });
   const sections = h('div', { class: 'bank-sections' });
+
+  /** What an item sells for, with buttons once the first town is open. */
+  function sellRow(v: ItemView): Child[] {
+    const each = sellValue(v.key);
+    if (each <= 0) return [];
+    const s = game.state;
+    if (!canSell(s)) return [h('p', { class: 'stat-line muted' }, `Sells for ${fmt(each)} gold once you reach ${FIRST_TOWN.name} (Exploration ${FIRST_TOWN.unlockLevel}).`)];
+    const held = s.inventory[v.key] ?? 0;
+    const sell = (qty: number) => {
+      const go = () => {
+        const result = game.sell(v.key, qty);
+        if ('problem' in result) ctx.toast(result.problem, 'warn');
+        else ctx.toast(`Sold ${qty > 1 ? `${fmt(qty)} ` : ''}${v.name} for ${fmt(result.gold)} gold.`, 'good', { key: 'sold', icon: sprite('gold', 24) });
+        render();
+      };
+      if (saleNeedsCare(v.key)) confirmModal(`Sell ${qty > 1 ? `${fmt(qty)} ` : 'your '}${v.name}?`, `You get ${fmt(saleTotal(s, v.key, qty))} gold. You can't buy it back.`, 'Sell', go);
+      else go();
+    };
+    const amounts = [...[1, 10, 100].filter((n) => n < held), held];
+    const scales = (s.inventory[SCALES_ID] ?? 0) > 0 ? ' (+10% from your Weighted Scales)' : '';
+    return [
+      h('p', { class: 'stat-line sell-line' }, sprite('gold', 16), `Sells for ${fmt(each)} gold${held > 1 ? ' each' : ''}${scales}`),
+      h(
+        'div',
+        { class: 'btn-row detail-actions sell-actions' },
+        ...amounts.map((n) => h('button', { type: 'button', class: 'btn small', onClick: () => sell(n) }, `Sell ${n === held && held > 1 ? 'all' : fmt(n)} · ${fmt(saleTotal(s, v.key, n))}`)),
+      ),
+    ];
+  }
+
+  function candleRow(): Child[] {
+    const left = game.state.buffs.shrineMs;
+    return [
+      left > 0 ? h('p', { class: 'stat-line' }, `You're blessed for another ${fmtDuration(left)}. Lighting this adds an hour.`) : null,
+      h(
+        'div',
+        { class: 'btn-row detail-actions' },
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn primary',
+            onClick: () => {
+              const error = game.lightCandle();
+              ctx.toast(error ?? `You light the candle: +25% skill and attribute XP for ${fmtDuration(game.state.buffs.shrineMs)}.`, error ? 'warn' : 'good');
+              render();
+            },
+          },
+          'Light it',
+        ),
+      ),
+    ];
+  }
 
   function render() {
     const inv = game.state.inventory;
@@ -209,7 +270,9 @@ export function bankView(ctx: AppContext): View {
       sections.append(h('p', { class: 'empty' }, 'Your bank is empty. Go gather something!'));
       return;
     }
-    if (!selected || !owned.some((v) => v.key === selected)) selected = owned[0].key;
+    const at = owned.findIndex((v) => v.key === selected);
+    selectedIndex = at >= 0 ? at : Math.min(selectedIndex, owned.length - 1);
+    selected = owned[selectedIndex].key;
 
     for (const category of CATEGORY_ORDER) {
       const items = owned.filter((v) => v.def.category === category);
@@ -308,6 +371,9 @@ export function bankView(ctx: AppContext): View {
         ),
       );
     }
+
+    if (v.key === CANDLE_ID) extra.push(...candleRow());
+    extra.push(...sellRow(v));
 
     detail.append(
       h(

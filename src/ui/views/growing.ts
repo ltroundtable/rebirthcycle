@@ -293,7 +293,7 @@ function husbandryView(ctx: AppContext): View {
       if (select.value !== (pen.animalId ?? '')) select.value = pen.animalId ?? '';
       const duration = animal ? animalMs(game.state, animal) : 1;
       setText(herdLine, animal ? `${pen.herd} ${animal.plural}${pen.herd >= HERD_FULL ? ' · full herd' : ''}` : '');
-      setText(trade, animal ? `${pen.herd}× ${ITEMS[animal.feedId].name} → ${pen.herd}× ${ITEMS[animal.cutId].name}` : '');
+      setText(trade, animal ? `${pen.herd}× ${ITEMS[animal.feedId].name} → ${pen.herd}× ${ITEMS[animal.cutId].name} and ${ITEMS[animal.goodsId].name}` : '');
       setText(
         status,
         !animal
@@ -313,6 +313,7 @@ function husbandryView(ctx: AppContext): View {
     infoCard(ctx, 'husbandry', a, `${fmt(a.xpEach)} XP each`, [
       { itemId: a.feedId, text: `Eats 1× ${ITEMS[a.feedId].name}` },
       { itemId: a.cutId, text: `Gives 1× ${ITEMS[a.cutId].name}` },
+      { itemId: a.goodsId, text: `Gives 1× ${ITEMS[a.goodsId].name}` },
     ]),
   );
 
@@ -320,7 +321,7 @@ function husbandryView(ctx: AppContext): View {
     ctx,
     'husbandry',
     'pasture',
-    `Pick an animal for each pen. They eat vegetables from your Bank and give cuts of meat, by themselves while your hero does anything else (up to ${offlineCapHours(game.state)} hours while the game is closed). A herd starts at ${HERD_START} and grows by 1 each time it's fed, up to ${HERD_FULL}. Hungry animals just wait. A vegetable and a cut of meat cook into a meal.`,
+    `Pick an animal for each pen. They eat vegetables from your Bank and give cuts of meat and something to sell in town, by themselves while your hero does anything else (up to ${offlineCapHours(game.state)} hours while the game is closed). A herd starts at ${HERD_START} and grows by 1 each time it's fed, up to ${HERD_FULL}. Hungry animals just wait. A vegetable and a cut of meat cook into a meal.`,
     [feed.el, h('div', { class: 'card-grid grow-grid' }, ...pens.map((p) => p.el))],
     { title: 'Animals', cards },
   );

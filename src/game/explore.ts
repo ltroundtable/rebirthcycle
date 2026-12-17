@@ -2,7 +2,7 @@
 // up: an enemy, a gathering spot or an event. Finding spots and enemies enough times unlocks them
 // for idle play. Fights use the same action bar as the Fight page (see runBattle in combat.ts).
 
-import { gatherDurationMs, gatherRewards, rollLuckyCoin, rollRareFind } from './actions';
+import { gatherDurationMs, gatherRewards, rollGold, rollLuckyCoin, rollRareFind, stealRewards } from './actions';
 import { luck } from './attributes';
 import { campBonus } from './buildings';
 import { autoEat, heroStats, landChance, newBattle, openingTimerMs, pushLine, runBattle, theName } from './combat';
@@ -48,13 +48,14 @@ import { levelForXp } from './xp';
 export const JOURNAL_LINES = TRIP_LOG_LINES;
 
 /** How each gathering skill's spots read in the journal. */
-export const SPOT_WORDS: Record<GatheringSkillId, { noun: string; past: string; verb: string }> = {
+export const SPOT_WORDS: Record<GatheringSkillId, { noun: string; past: string; verb: string; it?: string }> = {
   woodcutting: { noun: 'tree', past: 'Chopped', verb: 'chop' },
   mining: { noun: 'vein', past: 'Mined', verb: 'mine' },
   fishing: { noun: 'fishing spot', past: 'Fished', verb: 'fish' },
   foraging: { noun: 'patch', past: 'Foraged', verb: 'forage' },
   hunting: { noun: '', past: 'Hunted', verb: 'hunt' },
   extracting: { noun: '', past: 'Tapped', verb: 'tap' },
+  thieving: { noun: '', past: 'Robbed', verb: 'rob', it: 'them' },
 };
 
 /** "Pine tree", "Sunpetal patch", "Meadow Hare" (Hunting has no noun after the name). */
@@ -192,12 +193,13 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
     state,
     summary,
     gatherFindKey(spot.skill, node.id),
-    `${node.name} unlocked: you can now ${words.verb} it on the ${skill.name} page.`,
+    `${node.name} unlocked: you can now ${words.verb} ${words.it ?? 'it'} on the ${skill.name} page.`,
   );
   if (levelForXp(state.skills[spot.skill].xp) < node.level) {
+    const name = spotName(spot.skill, node.name);
     journal(
       summary,
-      `You find ${rich ? `a rich ${node.name}` : aOrAn(node.name)} ${words.noun}, but you need ${skill.name} ${node.level} to ${words.verb} it (${gainFindXp(state, findXp(area), summary)}).`,
+      `You ${node.mark ? 'meet' : 'find'} ${rich ? `a rich ${name}` : aOrAn(name)}, but you need ${skill.name} ${node.level} to ${words.verb} ${words.it ?? 'it'} (${gainFindXp(state, findXp(area), summary)}).`,
     );
     startWalk(state, ex, area);
     return;
@@ -209,14 +211,28 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
   ex.battle.respawnMs = time;
 }
 
-function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
+/** Works the spot. Returns how much longer the hero has to wait before moving on: a caught thief lies low for a bit. */
+function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): number {
   const spot = ex.spot;
   const node = spot ? findNode(spot.skill, spot.nodeId) : undefined;
-  if (!spot || !node) return;
+  if (!spot || !node) return 0;
   const qty = spot.rich ? RICH_MULTIPLIER : 1;
   const key = masteryKey(spot.skill, node.id);
   const xpBefore = state.skills[spot.skill].xp;
   const masteryBefore = state.mastery[key] ?? 0;
+  if (node.mark) {
+    const name = spot.rich ? `a rich ${node.name}` : aOrAn(node.name);
+    const loot = stealRewards(state, node, node.mark, summary, { multiplier: qty, rollCoin: false });
+    if (loot.caught) {
+      journal(summary, `You try to rob ${name} and get caught. You slip away with nothing and lie low for a moment (${gainFindXp(state, findXp(area) * qty, summary)}).`);
+      return gatherDurationMs(state, spot.skill, node);
+    }
+    const things = [`+${loot.gold} Gold`, ...loot.finds.map((f) => `+${f.qty} ${itemView(f.key)?.name ?? f.key}`)].join(', ');
+    const xp = round1(state.skills.thieving.xp - xpBefore);
+    const mastery = round1((state.mastery[key] ?? 0) - masteryBefore);
+    journal(summary, `Robbed ${name}: ${things}, +${xp} Thieving XP, +${mastery} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`);
+    return 0;
+  }
   const bonuses = node.bonuses ?? [];
   const bonusBefore = bonuses.map((b) => state.inventory[b.itemId] ?? 0);
   const doubled = gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
@@ -233,6 +249,7 @@ function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, su
     `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${spotName(spot.skill, node.name)}` : aOrAn(spotName(spot.skill, node.name))}: ` +
       `+${doubled ? qty * 2 : qty} ${item?.name ?? node.itemId}${bonusText}${doubled ? ' (doubled by your Storehouse)' : ''}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`,
   );
+  return 0;
 }
 
 /** Adds Exploration XP for something found, and returns what was gained for the journal: "+3.3 Exploration XP". */
@@ -246,10 +263,11 @@ function openCache(state: GameState, area: ExploreAreaDef, summary: Summary): vo
   const got = new Map<string, number>();
   for (let i = 0; i < CACHE_ROLLS; i++) {
     const spot = pick(area.spots);
-    const material = findNode(spot.skill, spot.nodeId)?.itemId;
-    if (!material) continue;
-    const qty = CACHE_QTY[0] + Math.floor(Math.random() * (CACHE_QTY[1] - CACHE_QTY[0] + 1));
-    got.set(material, (got.get(material) ?? 0) + qty);
+    const node = findNode(spot.skill, spot.nodeId);
+    if (!node) continue;
+    // A handful of gold is as much as robbing someone here gives.
+    const qty = node.mark ? rollGold(node.mark) : CACHE_QTY[0] + Math.floor(Math.random() * (CACHE_QTY[1] - CACHE_QTY[0] + 1));
+    got.set(node.itemId, (got.get(node.itemId) ?? 0) + qty);
   }
   for (const [id, qty] of got) addItem(state, id, qty, summary);
   const parts = [...got].map(([id, qty]) => `${qty} ${ITEMS[id]?.name ?? id}`);
@@ -290,7 +308,8 @@ function springTrap(state: GameState, area: ExploreAreaDef, summary: Summary): v
 
 function visitShrine(state: GameState, area: ExploreAreaDef, summary: Summary): void {
   const xp = gainFindXp(state, findXp(area), summary);
-  state.buffs.shrineMs = SHRINE_MS;
+  // (A Pilgrim's Candle may have left more time than a shrine gives.)
+  state.buffs.shrineMs = Math.max(state.buffs.shrineMs, SHRINE_MS);
   summary.shrines++;
   journal(
     summary,
@@ -372,8 +391,10 @@ export function advanceExplore(state: GameState, ms: number, summary: Summary): 
       hooks: {
         timerDone() {
           if (ex.phase === 'gather') {
-            finishSpot(state, ex, area, summary);
+            const lieLowMs = finishSpot(state, ex, area, summary);
             startWalk(state, ex, area);
+            ex.phaseMs += lieLowMs;
+            ex.battle.respawnMs += lieLowMs;
           } else {
             encounter(state, ex, area, summary);
           }

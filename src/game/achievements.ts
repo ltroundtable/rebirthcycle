@@ -8,7 +8,8 @@ import { BUILDING_IDS } from './data/construction';
 import { EXPLORE_AREAS, type ExploreAreaDef } from './data/exploration';
 import { ANIMALS_RAISED, HERD_FULL } from './data/growing';
 import { LUCKY_COIN_ID, type GearSlot } from './data/items';
-import { ACTION_SKILL_IDS, GROWING_SKILL_IDS, SKILL_IDS } from './data/skills';
+import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, GROWING_SKILL_IDS, SKILL_IDS } from './data/skills';
+import { TOOL_TIERS } from './data/towns';
 import { buildingsStanding } from './buildings';
 import { areaChartProgress } from './finds';
 import { fullHerds } from './growing';
@@ -148,6 +149,22 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     coins: 1,
     icon: 'animal_goat',
     progress: (s) => ({ have: fullHerds(s), need: ANIMALS_RAISED.length }),
+  },
+  {
+    id: 'steals_500',
+    name: 'Light Fingers',
+    goal: 'Steal successfully 500 times',
+    coins: 1,
+    icon: 'icon_thieving',
+    progress: (s) => ({ have: s.stats.steals, need: 500 }),
+  },
+  {
+    id: 'all_tools',
+    name: 'Tools of the Trade',
+    goal: 'Have a Cobalt tool for every gathering skill at once',
+    coins: 1,
+    icon: 'tool_pickaxe_cobalt',
+    progress: (s) => ({ have: GATHERING_SKILL_IDS.filter((id) => s.tools[id] >= TOOL_TIERS).length, need: GATHERING_SKILL_IDS.length }),
   },
   {
     id: 'kills_100',

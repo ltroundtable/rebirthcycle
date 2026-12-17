@@ -45,6 +45,7 @@ export function diffChips(before: HeroStats, after: HeroStats): HTMLElement[] {
   share((after.hpRegen - before.hpRegen) * 5, 'HP every 5s');
   share(after.leech + after.offhandLeech - before.leech - before.offhandLeech, 'leeching');
   share(after.protection - before.protection, 'protection');
+  share(after.stealth - before.stealth, 'stealth');
   if (!chips.length) chips.push(h('span', { class: 'diff-chip' }, 'Same as now'));
   return chips;
 }

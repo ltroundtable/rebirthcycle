@@ -1,9 +1,10 @@
 import { sprite } from '../../art/sprites';
 import type { Game } from '../../game/game';
+import { SHRINE_XP_BONUS } from '../../game/data/exploration';
 import { SKILLS, type SkillId } from '../../game/data/skills';
 import { levelProgress, MAX_LEVEL } from '../../game/xp';
 import { bar, h, setText } from '../dom';
-import { fmt } from '../format';
+import { fmt, fmtDuration } from '../format';
 
 /** The banner at the top of a skill page: icon, level and XP bar. */
 export function skillHeader(game: Game, skill: SkillId) {
@@ -27,14 +28,15 @@ export function skillHeader(game: Game, skill: SkillId) {
   );
 
   function update() {
+    // A shrine's or candle's bonus while it lasts. (The Explore page has its own line for it.)
+    const left = game.state.buffs.shrineMs;
+    const blessing = left > 0 && skill !== 'exploration' ? ` · blessed: +${Math.round(SHRINE_XP_BONUS * 100)}% XP for ${fmtDuration(left)}` : '';
     const xp = game.state.skills[skill].xp;
     const p = levelProgress(xp);
     setText(levelText, `Level ${p.level} / ${MAX_LEVEL}`);
     setText(
       xpText,
-      p.level >= MAX_LEVEL
-        ? `${fmt(xp)} XP · Max level`
-        : `${fmt(p.into)} / ${fmt(p.needed)} XP to level ${p.level + 1}`,
+      (p.level >= MAX_LEVEL ? `${fmt(xp)} XP · Max level` : `${fmt(p.into)} / ${fmt(p.needed)} XP to level ${p.level + 1}`) + blessing,
     );
     xpBar.set(p.fraction);
   }

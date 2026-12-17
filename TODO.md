@@ -9,4 +9,5 @@ Ideas waiting to be planned. Each one still gets a plan that's approved before i
 - [x] **Slower HP regen with camp building.** When the camp-building update comes, make HP regen slower. *(Done in v0.18.0: HP regen is always on at 0.25% every 5 seconds, and the Shelter speeds it up at camp.)*
 - [x] **Adjust mastery XP.** Retune how fast mastery levels up. *(Done in v0.17.0: about the same up to level 40, then far longer, for many lives. Attributes and Exploration XP were retuned with it.)*
 - [ ] **Special arrows.** Arrows counted by quantity that deal magic damage. (Normal bow shots don't use arrows.)
+- [ ] **Street encounters in towns.** Explore a town's streets and run into people and events, on top of visiting it to shop and steal. (Comes some time after towns, Milestone 15.)
 - [x] **Hero at camp on the Explore page.** When the hero isn't exploring, show them sitting at a camp on the Explore page. *(Done in v0.11.0.)*

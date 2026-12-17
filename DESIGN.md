@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.8 · 2026-12-16 · Milestones 1–14 and the XP update are live (v0.19.0).
+**Status:** Draft v2.9 · 2026-12-16 · Milestones 1–15 and the XP update are live (v0.20.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -79,6 +79,7 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 | Woodcutting | STR | CON |
 | Mining | STR | CON |
 | Fishing | DEX | WIS |
+| Thieving | DEX | INT |
 | Smithing | STR | INT |
 | Cooking | CON | DEX |
 | Enchanting | INT | WIS |
@@ -128,8 +129,10 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 - **Foraging** (v0.13.0) gives **herbs** from forage patches. **1 in 4** finds also turns up the tier's **toxic plant**, the base of poisons, and (v0.14.0) **1 in 3** a **fibre** for Tailoring (both in brackets above). Since v0.19.0, **1 in 4** also gives a **seed** for Farming. Trains WIS and some DEX.
 - **Hunting** (v0.14.0): small animals found while exploring. **Every hunt** gives the animal's **hide** (Leatherworking), its **fur** (Tailoring) and a **Meat Chunk** (Cooking). Trains DEX and some STR. Cuts of meat come from Husbandry (v0.19.0).
 - **Extracting** (v0.16.0): draws essence from magic **nexuses** found while exploring: **Lesser** (tier 1), **Greater** (2) and **Pure Essence** (3), then Radiant and Primal in later areas. Essence is tiered, not themed. Same times and XP as the table above. Trains INT and some WIS.
+- **Thieving** (v0.20.0): gold, and things people carry. It has its own section below.
+- **Tools** (v0.20.0) from the shops in towns make a whole skill 5 / 10 / 15% faster (see Towns below).
 - **Spots are found by exploring** (v0.9.0): each tree, rock and fishing spot must be found while exploring before it can be gathered idly (see §8). Tiers 4–5 (level 60 and 80) wait for later areas.
-- **Collectibles:** gems and Pearls go into rings (Jewelcrafting, v0.16.0). The other treasure has no use yet.
+- **Collectibles:** gems and Pearls go into rings (Jewelcrafting, v0.16.0). The other treasure sells for good gold (v0.20.0).
   - **Mining:** about 1 in 100 actions finds a **gem**: Quartz, Garnet, Topaz, Sapphire, or the rare Starstone.
   - **Fishing:** about 1 in 100 actions hooks **treasure**: Pearl, Sea Glass, Sealed Bottle, Barnacled Ring, or the rare Old Compass.
   - These chances are flat, and attributes don't change them.
@@ -268,7 +271,71 @@ Both run **in the background** while the hero does anything else, offline too (u
 - **The camp helps:** the Storehouse can double harvests and meat, and the Cookfire and Workbench work on meals. Quick Hands doesn't speed up growing.
 - Each harvest or fed herd rolls for a Lucky Coin once, like any action.
 - **Rebirth** clears the plots and pens with the rest of the camp.
-- **Eggs, milk and wool** wait until towns or brewing give them a use. Tiers 4 and up come with their areas.
+- **Eggs, milk and wool** (v0.20.0): every animal also gives one Hen Egg, Goat Milk or Ox Wool each time it's fed. For now they only sell in towns (5 / 12 / 30 gold). Brewing may use them later.
+- Tiers 4 and up come with their areas.
+
+### Towns, gold and tools (v0.20.0, Milestone 15)
+*(Decided 2026-12-16. All numbers are first guesses.)*
+
+**Towns** are places the hero visits from the **Towns** page. They aren't explored; street encounters come later (TODO.md). Shopping happens at once and never interrupts the hero.
+
+| Town | Opens at Exploration | Near | Shop sells |
+|---|---|---|---|
+| **Willowford**, a village | 5 (about 0.3 h) | Greenmeadow Road | Copper tools, Meadow Seeds 10, Quartz 100, Garnet 200 |
+| **Stiltmarket**, a market town | 25 (about 4.3 h) | Mirewood Marsh | Iron tools, Marsh Seeds 25, Topaz 500, Pearl 500 |
+| **Cindergate**, a city | 45 (about 10.5 h) | Cinder Caves | Cobalt tools, Ember Seeds 60, Sapphire 2,000, Starstone 5,000 |
+
+**Gold** is an item in the Bank. It stays behind at rebirth (the grave keeps a tenth), can't be the heirloom, and never buys Lucky Coins.
+- **Selling** from the Bank opens with Willowford. Superior, Masterwork and enchanted gear and one-of-a-kind things ask first.
+
+| What | Sells for |
+|---|---|
+| Logs, ore, fish, flora, fibre, essence, seeds, vegetables, cuts of meat | 2 / 5 / 12 by tier |
+| Hides and fur | 1 / 3 / 6 |
+| Stone, Meat Chunks, Burnt Food | 1 |
+| Anything crafted | 1.25× its materials. Fine ×1.5, Superior ×2, Masterwork ×3. An enchantment adds what its essence is worth |
+| Gems | A fifth of the shop price |
+| Sea Glass / Sealed Bottle / Barnacled Ring / Old Compass | 30 / 75 / 150 / 400 |
+| Captain's Badge / Mire Crown / Drake Scale | 60 / 250 / 900 |
+
+- **Enemies who'd carry money** drop it: Road Bandit 5–15, Bandit Captain 80–120, Fen Witch 15–45, The Mire King 300–500, Ember Imp 40–120. Animals don't, and the Cinder Drake keeps its gold in its hoard.
+
+**Tools:** one for each gathering skill (Axe, Pickaxe, Fishing Rod, Sickle, Snare, Siphon, Lockpicks). **Copper 500 gold, 5% faster · Iron 2,500, 10% · Cobalt 12,000, 15%.** A tool works as soon as it's bought, with no slot to fill, at spots found while exploring too. A better one replaces it. Tools are lost at rebirth.
+
+### Thieving (v0.20.0, Milestone 15)
+*(Decided 2026-12-16. All numbers are first guesses.)*
+
+| | Greenmeadow (3s, 12.5 XP) | Mirewood (4s, 31.25 XP) | Cinder (5s, 75 XP) |
+|---|---|---|---|
+| **Person in the area** | Traveller (1): 4–12 gold | Marsh Pilgrim (20): 10–30 | Ash Prospector (40): 24–72 |
+| **Town shop** | Market Stall (5): 5–15 | Apothecary (25): 13–38 | Jeweller (45): 30–90 |
+| **Important person** | Reeve (10): 7–21 | Moneylender (30): 18–53 | Guildmaster (50): 42–126 |
+| **Boss's hideout** | Bandit Camp (15): 10–30 | Sunken Court (35): 25–75 | Drake's Hoard (55): 60–180 |
+
+- **Unlocking:** area people are found while exploring like any spot, town marks open with their town, and a hideout opens once its boss is beaten **in this life**.
+- **Getting caught:** 40% at the mark's level, 2 points less per level above it, gone 20 levels later (like burning food). A caught hero gets nothing and lies low for as long as the try took. No damage and no fine.
+- **Every mark has finds of its own** on top of the gold (chance per successful steal):
+
+| Mark | Finds |
+|---|---|
+| Traveller | Turnip Stew, 1 in 10 |
+| Market Stall | 3 Turnips or 2 Meadow Seeds, 1 in 6 |
+| Reeve | 2 Pine Planks or 2 Bricks, 1 in 8 |
+| Bandit Camp | An Iron Dagger, Sword, Rapier or Mace, 1 in 100 · **Bandit's Mask**, 1 in 250 |
+| Marsh Pilgrim | Pearl, 1 in 100 · **Pilgrim's Candle**, 1 in 500 |
+| Apothecary | Potion of Might, Potion of Warding or Bogshade Poison, 1 in 10 |
+| Moneylender | A pawned Iron ring, any gem, 1 in 50 · **Weighted Scales**, 1 in 400 |
+| Sunken Court | Sea Glass, Sealed Bottle, Barnacled Ring or Old Compass, 1 in 20 · **Mirewalker Boots**, 1 in 250 |
+| Ash Prospector | Quartz, Garnet or Topaz, 1 in 40 |
+| Jeweller | Sapphire or Starstone, 1 in 100 |
+| Guildmaster | Cobalt gear, Superior (3 in 4) or Masterwork, 1 in 100 |
+| Drake's Hoard | Cobalt gear with a tier III enchantment, 1 in 100 · **Ashen Cloak**, 1 in 250 |
+
+- **The thief's outfit** (Mask, Boots, Cloak): the same stats as that tier's leather cap, boots and jerkin, needs the same DEX, and each takes **5 points** off the chance of being caught.
+- **Weighted Scales:** everything sold fetches 10% more while they're in the Bank.
+- **Pilgrim's Candle:** a shrine's bonus for an hour. Lighting more adds an hour each, up to a day.
+- The outfit and the Scales turn up **once per life**, and not while the hero already has one.
+- **Mastery** makes a mark 0.25% faster per level. The Storehouse doesn't help with stealing.
 
 ### Alchemy (v0.13.0, Milestone 9)
 Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 1, 6 and 11):
@@ -286,7 +353,7 @@ Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 
 **Crafting rules:**
 - Crafting uses materials from the Bank and stops with a message when you run out, offline too.
 - **Recipe mastery does not make crafting faster.** It improves the result instead (see below).
-- **Tools** (better axes and pickaxes) come **later**.
+- **Tools** are bought in towns, not made (decided 2026-12-16).
 
 **Smithing:**
 - **One step:** ore and logs go straight into an item, with no smelting.
@@ -481,7 +548,7 @@ When the chosen food runs out, the hero is out of food. With **Packed Lunch** fr
 - **Every enemy:** materials from its tier (ore, logs, raw fish) and a small chance at a gem.
 - **Every kill:** counts as an action for the Lucky Coin roll.
 - **Bosses:** a trophy (Captain's Badge, Mire Crown, Drake Scale) every kill, plus a **guaranteed Lucky Coin the first time ever** you beat each one.
-- **Gold:** none yet. It waits until there's a shop to spend it in (decided 2026-12-12).
+- **Gold** (v0.20.0): from bandits, Fen Witches, The Mire King and Ember Imps (see Towns, gold and tools in §5).
 - **Combat-only materials** for the best gear come later.
 
 ---
@@ -577,7 +644,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
   - **10** in Greenmeadow Road (Pine, Copper, Shiner, Sunpetal, Meadow Hare and its three enemies).
   - **15** in Mirewood Marsh (Birch, Iron, Trout, Marshmint, Marsh Otter and its three enemies).
   - **20** in Cinder Caves (Oak, Cobalt, Pike, Emberleaf, Ember Fox and its three enemies).
-  - Each area has 6 gathering spots since v0.16.0 (Foraging joined in v0.13.0, Hunting in v0.14.0, Extracting in v0.16.0), so charting means 9 unlocks.
+  - Each area has 7 gathering spots since v0.20.0 (Foraging joined in v0.13.0, Hunting in v0.14.0, Extracting in v0.16.0, someone to rob in v0.20.0), so charting means 10 unlocks.
 - A find counts the moment the encounter appears, win or lose.
 - Skill levels still apply: idle Birch needs 15 finds **and** Woodcutting 20. A spot you're too low for still counts as a find, but the hero can't work it.
 - **Bosses are only found while exploring.** They aren't on the Fight page.
@@ -587,20 +654,22 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ### Encounters
 | Encounter | Chance | What happens |
 |---|---|---|
-| Enemy | 33% (36% before v0.16.0) | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
-| Gathering spot | 60% (54% before v0.16.0; raised with each new spot so charting doesn't slow down much) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** (more with a Lookout) is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
-| Treasure cache | 3% (5% before v0.16.0) | Two handfuls (1–3 each) of the area's materials, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
-| Trap | 3% (4% before v0.16.0) | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
-| Wayside shrine | 1% | +25% skill and attribute XP for 10 minutes. A new shrine restarts the timer. |
+| Enemy | 31% (33% before v0.20.0) | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
+| Gathering spot | 64% (60% before v0.20.0; raised with each new spot so charting doesn't slow down much) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** (more with a Lookout) is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
+| Treasure cache | 2% (3% before v0.20.0) | Two handfuls (1–3 each) of the area's materials or some gold, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
+| Trap | 2% (3% before v0.20.0) | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
+| Wayside shrine | 1% | +25% skill and attribute XP for 10 minutes. A new shrine restarts the timer, unless a Pilgrim's Candle has more left. |
 
 - **Six spots (v0.16.0):** charting takes about 10% more encounters than with five. Giving spots an even bigger share wouldn't help, since enemies then become the slow part. The weights get another look once all the skills and their spots are in (decided 2026-12-16).
+- **Seven spots (v0.20.0):** someone to rob joined. A hero who gets caught out there lies low before walking on. Charting takes about as long as before.
 - **Your past life's grave** (v0.10.0): after a rebirth, about **1 in 1,000** encounters is your last life's grave, **once per life**, in any area. It holds **10% of each Bank stack** that life left behind (rounded down). Only the newest grave counts: being reborn again before finding it replaces it.
 - **Lucky Coins:** every encounter rolls **2×** the usual coin chance. The kill or gather itself doesn't roll again.
 - **Luck** improves treasure caches (above). It never changes Lucky Coin odds.
 
 ### Ideas for later (not built)
 - **Landmarks** that raise an area's discovery (cut from Milestone 6, decided 2026-12-12).
-- **Wandering trader:** waits for gold and a shop.
+- **Wandering trader:** possible now that there's gold and a shop.
+- **Street encounters in towns** (decided 2026-12-16: later).
 - More exploration areas, with their own bosses.
 
 ---
@@ -637,7 +706,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 |---|---|
 | Skill levels, Exploration too | Lucky Coins you don't spend (and the Luck they give) |
 | Attribute levels (STR, DEX, CON, INT, WIS) | Everything bought in the rebirth shop |
-| The Bank and worn gear (except coins and the heirloom) | Achievements |
+| The Bank, gold, tools (v0.20.0) and worn gear (except coins and the heirloom) | Achievements |
 | The camp's buildings (v0.18.0), crops and herds (v0.19.0) | |
 | Finds (spots and enemies lock again) | **Mastery**: every action's, enemy's, spell's, area's and attribute's, and Luck mastery |
 | The current action, the shrine blessing, the food slot | Lifetime stats, boss first-win coins already claimed, settings |
@@ -657,7 +726,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | **Packed Lunch** (v0.19.0) | When the chosen food runs out, switch to the food that heals the most | 1 | 3 |
 
 - **Everything:** 69 coins.
-- **Later:** better starting tools (once tools exist), and new skills and areas that unlock after several rebirths.
+- **Later:** better starting tools, and new skills and areas that unlock after several rebirths.
 
 ### Your past life's grave
 - When you're reborn, the game keeps a grave holding **10% of each Bank stack you left behind**, rounded down. Exploring can turn it up in the next life (see §8).
@@ -669,7 +738,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 - One-time goals that pay **Lucky Coins once per save**, kept through rebirth. Goals already met when the update loads are paid then.
 - Shown on the **Achievements** page (Journal section, v0.11.0; it was a Hero tab before) with progress (e.g. "Woodcutting 18 / 25"). Each one pops up when earned; several at once show in one window.
-- **27 achievements, 28 coins:**
+- **29 achievements, 30 coins:**
 
 | Achievement | Goal | Coins |
 |---|---|---|
@@ -683,6 +752,8 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Home Sweet Home (v0.18.0) | Have all seven camp buildings standing at once (five before v0.19.0) | 1 |
 | Green Thumb (v0.19.0) | Harvest 500 crops, over any number of lives | 1 |
 | Good Shepherd (v0.19.0) | Have full herds of hens, goats and oxen at once | 1 |
+| Light Fingers (v0.20.0) | Steal successfully 500 times, over any number of lives | 1 |
+| Tools of the Trade (v0.20.0) | Have a Cobalt tool for every gathering skill at once | 1 |
 | Monster Hunter / Monster Slayer | 100 / 1,000 kills | 1 each |
 | Bossbreaker | Beat all three bosses | 1 |
 | (Area) Charted | Unlock every spot and enemy in Greenmeadow Road, Mirewood Marsh, Cinder Caves | 1 each |
@@ -695,7 +766,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 *(Built in v0.11.0, in the Journal section.)*
 
 - Everything in the game so far, with a tracker: an overall completion % and a counter per section. Things you haven't done yet are dimmed.
-- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Gathering spots (gathered once) · Recipes (crafted once) · Camp (each building level built once, in any life) · Crops and animals (harvested or raised once) · Spells (cast once) · Items (obtained once) · Achievements. 394 things in all today.
+- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Towns (reached once) · Gathering spots (gathered or robbed once) · Tools (bought once, or a better one) · Recipes (crafted once) · Camp (each building level built once, in any life) · Crops and animals (harvested or raised once) · Spells (cast once) · Items (obtained once) · Achievements. 441 things in all today.
 - **Lifetime:** kept through rebirth. Items are tracked from v0.11.0 on; older saves count what's in the Bank and worn.
 - Things that only come from areas not in the game yet (the tier 4–5 woods, ores, fish and their gear) are left out until those areas exist.
 
@@ -716,12 +787,12 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 - **Web game:** TypeScript + Vite. Menus are HTML/CSS, which keeps text crisp on a phone, and pixel sprites provide the art.
 - **Layout:** built for phones first.
-  - **Phones:** the bottom bar is **Skills · Fight · Explore · Bank · Hero · Journal** (Explore added in v0.9.0, Journal in v0.11.0). The Skills page lists every skill. Journal opens the last Journal page used, with tabs for Achievements, Completion Log and Settings.
-  - **Computers:** a sidebar lists every skill directly, each with a thin XP bar under its name (v0.11.0). Sections: Gathering · Crafting · Adventure · Character (Bank, Hero) · **Journal** (Achievements, Completion Log, Settings).
+  - **Phones:** the bottom bar is **Skills · Fight · Explore · Towns · Bank · Hero · Journal** (Explore added in v0.9.0, Journal in v0.11.0, Towns in v0.20.0). The Skills page lists every skill. Journal opens the last Journal page used, with tabs for Achievements, Completion Log and Settings.
+  - **Computers:** a sidebar lists every skill directly, each with a thin XP bar under its name (v0.11.0). Sections: Gathering · Crafting · Camp · Adventure (Fight, Explore, Towns) · Character (Bank, Hero) · **Journal** (Achievements, Completion Log, Settings).
   - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button. Fight and Explore get the dot while fighting or exploring.
   - **Resting:** after a fall, the top strip shows "Resting at camp" with the hero's HP until you pick something to do.
   - **Hero page tabs:** Equipment · Spellbook · Attributes · Rebirth (Rebirth appears once the Cinder Drake falls). After a rebirth the page title shows the life number.
-- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons, Lucky Coins and achievements always show. **Lucky Coin window** switch (v0.11.0): on, each coin opens a window; off, a gold corner notification instead. The window has the same switch as a checkbox. The first Cinder Drake win always opens the window, because it carries the rebirth news. A Gold switch comes with gold and the shop.
+- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons, Lucky Coins and achievements always show. **Lucky Coin window** switch (v0.11.0): on, each coin opens a window; off, a gold corner notification instead. The window has the same switch as a checkbox. The first Cinder Drake win always opens the window, because it carries the rebirth news. A **Gold** switch (v0.20.0) covers gold from enemies and stealing.
 - **Pop-ups update in place (v0.7.2):** a pop-up for the same thing (the same item, skill, attribute, mastery or message) updates while it is still showing instead of stacking, restarts its timer and gives a small bump. Item pop-ups add up while showing ("+3 Pine Log") and start over once they disappear. At most 4 show at once.
 - **Pop-up timer (v0.7.2):** a "Pop-ups last" slider in Settings, 1–10 seconds in half-second steps (default 3.5), for every pop-up including warnings. Saved per device.
 - **Page intros (v0.12.0):** long page explanations (Fight, Explore, Spellbook, Attributes) show one short line, with the rest folded under **How it works**. Open or closed is remembered per page, per device.
@@ -754,8 +825,9 @@ You approve each milestone's plan before it's built, and get a playable test bui
 13. ✅ **XP update** (v0.17.0): attributes now take longer than skills, and mastery longer than both. Attribute XP follows skill XP, and everything found while exploring gives Exploration XP. Older saves keep every level. First Cinder Drake win in about 18 h (17 h before), and about 8% sooner in the second life (pace bot, 84 lives).
 14. ✅ **Construction** (v0.18.0, Milestone 13): Stone from every mining swing, planks and bricks, five camp buildings with three levels each, and HP regen as an always-on stat with the Shelter speeding it up at camp. First Cinder Drake win in about 18 h when building as you go and 21 h when never building; about 16 h in the second life (pace bot, 100 and 60 lives).
 15. ✅ **Farming + Husbandry** (v0.19.0, Milestone 14): crops and herds that grow in the background, seeds from Foraging, three meals, the Garden and Pasture, and Packed Lunch in the rebirth shop. First Cinder Drake win in about 17.6 h (about 18 h without farming), and 15.6 h in the second life (pace bot, 200 lives each).
+16. ✅ **Towns, gold, shops + Thieving** (v0.20.0, Milestone 15): three towns, gold and selling, seven tools in three tiers, twelve marks with loot of their own, and goods from the animals. First Cinder Drake win in about 17.8 h, the same as before, whether the hero only sells and shops or also steals about a tenth of the time. Second life 15.3 h without stealing and 16 h with it (15.4 h before). Selling alone buys every Copper and Iron tool; the Cobalt ones take stealing (pace bot, 200 lives each).
 
-**Later:** quests (with guaranteed Lucky Coins), more exploration areas (including towns and cities), more bosses, and the rest of the new skills planned in **§16**.
+**Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses, and the rest of the new skills planned in **§16**.
 
 ---
 
@@ -764,23 +836,21 @@ You approve each milestone's plan before it's built, and get a playable test bui
 These don't block early milestones and will be proposed when we reach them:
 
 - ~~Gear requirements~~: decided (see §6).
-- **Tools:** better axes and pickaxes for gathering, added in a later milestone.
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8) and tuned in Milestone 8 Part 3 (v0.12.1) and the XP update (v0.17.0).
 - **Room for about 10 tiers:** today's five tiers, 20 levels apart, already fill levels 1–100. Suggested: keep 1, 20 and 40, and place later tiers closer together, since the high levels hold most of the XP. Decide this with the fourth area.
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
-- **Eggs, milk and wool** from Husbandry: once towns or brewing give them a use (decided 2026-12-16).
-- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments, what the camp buildings give, and how much farming gives. The Quartz Ring needs a look: it heals 4 to 8 times as much as the always-on HP regen.
+- **Street encounters in towns:** exploring a town's streets (decided 2026-12-16: later, see TODO.md).
+- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments, what the camp buildings give, how much farming gives, and gold: prices, and how much stealing pays (a night of it can buy every tool). The Quartz Ring needs a look: it heals 4 to 8 times as much as the always-on HP regen.
 - **Astrology details:** which half (constellations or planets) goes with the hero and which with skills, and what they give. Classes are a possibility.
 - **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).
-- **Towns and cities:** a new kind of area the hero visits (shops, people to steal from).
 - **World name and story.**
 - **Landmarks** in exploring (see §8).
 
 ---
 
 ## 16. Planned skills (decided 2026-12-13)
-*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11), Extracting and Jewelcrafting (v0.16.0, Milestone 12), Construction (v0.18.0, Milestone 13), Farming and Husbandry (v0.19.0, Milestone 14).)*
+*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11), Extracting and Jewelcrafting (v0.16.0, Milestone 12), Construction (v0.18.0, Milestone 13), Farming and Husbandry (v0.19.0, Milestone 14), Thieving and towns (v0.20.0, Milestone 15).)*
 
 The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 
@@ -792,7 +862,7 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 | **Foraging** | Gathering | Forages items off the ground and out of bushes: mainly flora for Alchemy and seeds for Farming. |
 | **Hunting** | Gathering | Hunts animals and harvests their materials. |
 | **Extracting** | Gathering | Harvests some of the magic from naturally occurring magic nexuses, for Enchanting. |
-| **Thieving** | Gathering | Steals from people, places and things (see below). |
+| **Thieving** | Gathering (built) | Steals from people, places and things (see below). |
 | **Farming** | Growing (built) | Grows food, plants and trees. Mostly passive. |
 | **Husbandry** | Growing (built) | Raises livestock. Mostly passive. |
 | Smithing | Crafting (built) | Uses ore to make metal equipment and items. |
@@ -808,8 +878,8 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 
 ### Decided so far
 - **Astrology** has two halves, **constellations** and **planets**. One is tied to the hero (combat stats, or maybe classes) and the other to skills. Which is which, and what they give, is still open (§15). Luck keeps its own rule (§9).
-- **Thieving** pulls from the areas: people in the areas, shops and higher-profile people in **towns and cities**, and even **bandit camps** and **enemy strongholds**.
-- **Towns and cities:** some new areas will be towns and cities the hero visits.
+- **Thieving** pulls from the areas: people in the areas, shops and higher-profile people in **towns and cities**, and even **bandit camps** and **enemy strongholds** (built in v0.20.0, see §5).
+- **Towns and cities** are places the hero visits, one per area so far (built in v0.20.0).
 - **Woodworking and Enchanting:** wands and staves stay entirely in Enchanting, with no base to carve first (changed 2026-12-16).
 - **Planks** are made in Construction, not Woodworking, and so are **bricks**, from Mining's stone.
 - **The camp** starts over with each life.
@@ -821,7 +891,6 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 - **New gear:** rings and amulets came with Jewelcrafting, shields and bows with Woodworking.
 - **New consumables:** potions, and weapon poisons (Alchemy).
 - **Background growing** for Farming and Husbandry, alongside the one-action-at-a-time rule.
-- **Gold,** for Thieving and the shops in towns.
 - **For every new skill:**
   - Materials and products for 5 tiers.
   - The attributes it trains.
@@ -835,7 +904,7 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 4. ✅ Extracting + Jewelcrafting
 5. ✅ Construction: camp building
 6. ✅ Farming + Husbandry
-7. Towns and cities, gold, shops and Thieving
+7. ✅ Towns and cities, gold, shops and Thieving
 8. Astrology
 
 New skills start with tiers 1–3 in today's three areas. Tiers 4–5 come with the Moonsilver and Emberite areas.

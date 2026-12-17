@@ -54,6 +54,7 @@ import { GEAR_SLOTS, type CombatState, type GameState } from './state';
 import { upgradeRank } from './upgrades';
 import { pushFightFx, type Summary } from './summary';
 import { beginFight, endFight, mightBonus, usePoisonHit, wardBonus } from './potions';
+import { heroStealth } from './steal';
 
 const level = (state: GameState, id: TrainedAttributeId) => attributeLevel(state.attributes[id].xp);
 
@@ -115,6 +116,8 @@ export interface HeroStats {
   offhandLeech: number;
   /** Protection: share taken off all damage, after armor and magic resistance. */
   protection: number;
+  /** The thief's outfit: taken off the chance of being caught stealing. */
+  stealth: number;
   maxMana: number;
   /** Mana per second, in and out of combat. */
   manaRegen: number;
@@ -199,6 +202,7 @@ export function heroStats(state: GameState): HeroStats {
     leech: weapon?.leech ?? 0,
     offhandLeech: offhand?.leech ?? 0,
     protection,
+    stealth: heroStealth(state),
     maxMana: maxMana(state),
     manaRegen: (MANA_REGEN_BASE + MANA_REGEN_PER_WIS * level(state, 'wis')) * (1 + gearMana),
     spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)) * (1 + gearSpell) * might,
@@ -383,6 +387,11 @@ function onKill(b: Battle, enemy: EnemyDef): void {
 
   // On the Fight page every kill is an action, so it can drop a Lucky Coin like any other.
   if (b.hooks.killRollsCoin) rollLuckyCoin(state, summary);
+  // Beating a boss opens its hideout to thieves for the rest of this life.
+  if (enemy.boss && !state.bossesBeaten.includes(enemy.id)) {
+    state.bossesBeaten.push(enemy.id);
+    summary.hideouts.push(enemy.id);
+  }
   // Bosses pay one guaranteed Lucky Coin the first time ever.
   if (enemy.boss && !state.stats.bossCoinsClaimed.includes(enemy.id)) {
     state.stats.bossCoinsClaimed.push(enemy.id);

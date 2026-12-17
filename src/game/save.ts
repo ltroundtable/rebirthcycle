@@ -2,7 +2,7 @@ import { ACHIEVEMENT_BY_ID } from './achievements';
 import { describeMasteryKey } from './actions';
 import { maxHp, maxMana } from './combat';
 import { BOW_OPENING_MS, ENEMIES } from './data/combat';
-import { enemyFindKey, exploreArea, isFindKey, SHRINE_MS, WALK_MS } from './data/exploration';
+import { enemyFindKey, exploreArea, isFindKey, WALK_MS } from './data/exploration';
 import { findNode } from './data/gathering';
 import { isFound } from './finds';
 import { attributeXpForLevel, MAX_ATTRIBUTE_LEVEL } from './attributes';
@@ -11,6 +11,8 @@ import { BUILDING_IDS, BUILDING_LEVELS } from './data/construction';
 import { CROP_BY_ID, HERD_FULL, HERD_START, RAISED_BY_ID } from './data/growing';
 import { fitsSlot, ITEMS, LUCKY_COIN_ID } from './data/items';
 import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
+import { MAX_BLESSING_MS } from './data/thieving';
+import { TOOL_TIERS, TOWN_BY_ID } from './data/towns';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
@@ -300,7 +302,7 @@ function sanitize(raw: unknown, now: number): GameState {
     if (n > 0 && isFindKey(key)) state.found[key] = n;
   }
   const buffs = isObject(raw.buffs) ? raw.buffs : {};
-  state.buffs.shrineMs = Math.min(SHRINE_MS, nonNegative(buffs.shrineMs));
+  state.buffs.shrineMs = Math.min(MAX_BLESSING_MS, nonNegative(buffs.shrineMs));
   // The active potion and weapon coating (save v14): a real potion or poison, with a sensible count left.
   const potion = buffs.potion;
   if (isObject(potion) && typeof potion.itemId === 'string' && potionInfo(potion.itemId)) {
@@ -406,16 +408,36 @@ function sanitize(raw: unknown, now: number): GameState {
   });
   state.stats.harvests = Math.floor(nonNegative(stats.harvests));
 
+  // ---- Towns, tools and Thieving (added in save v21); older saves start with no tools ----
+  const tools = isObject(raw.tools) ? raw.tools : {};
+  const toolsOwned = isObject(stats.toolsOwned) ? stats.toolsOwned : {};
+  for (const id of GATHERING_SKILL_IDS) {
+    const tier = (v: unknown) => Math.min(TOOL_TIERS, Math.floor(nonNegative(v)));
+    state.tools[id] = tier(tools[id]);
+    state.stats.toolsOwned[id] = Math.max(state.tools[id], tier(toolsOwned[id]));
+  }
+  const ids = (v: unknown, known: (id: string) => boolean) => (Array.isArray(v) ? [...new Set(v.filter((id): id is string => typeof id === 'string' && known(id)))] : []);
+  state.bossesBeaten = ids(raw.bossesBeaten, (id) => !!ENEMIES[id]?.boss);
+  // Older saves only have lifetime kills, but every boss leaves a trophy, and those are lost at rebirth.
+  if (version < 21) {
+    for (const boss of Object.values(ENEMIES)) {
+      if (boss.boss && boss.drops.some((d) => d.chance >= 1 && ITEMS[d.itemId]?.category === 'trophies' && state.inventory[d.itemId])) state.bossesBeaten.push(boss.id);
+    }
+  }
+  state.uniquesFound = ids(raw.uniquesFound, (id) => !!ITEMS[id]);
+  state.stats.steals = Math.floor(nonNegative(stats.steals));
+  state.stats.townsReached = ids(stats.townsReached, (id) => !!TOWN_BY_ID[id]);
+
   // ---- Combat (added in save v7) ----
   const kills = isObject(stats.kills) ? stats.kills : {};
   for (const [id, value] of Object.entries(kills)) {
     const n = Math.floor(nonNegative(value));
     if (n > 0 && ENEMIES[id]) state.stats.kills[id] = n;
   }
-  // Added in save v11. Older saves: a Masterwork in the Bank or worn means one was crafted.
+  // Added in save v11. Older saves: a Masterwork in the Bank or worn means one was crafted. (Later ones may be stolen.)
   state.stats.masterworks = Math.floor(nonNegative(stats.masterworks));
   const owned = [...Object.keys(state.inventory), ...GEAR_SLOTS.map((slot) => state.equipment[slot])];
-  if (!state.stats.masterworks && owned.some((key) => key && itemView(key)?.quality === 'masterwork')) {
+  if (version < 11 && !state.stats.masterworks && owned.some((key) => key && itemView(key)?.quality === 'masterwork')) {
     state.stats.masterworks = 1;
   }
 

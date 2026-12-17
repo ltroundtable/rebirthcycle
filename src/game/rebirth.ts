@@ -7,6 +7,7 @@ import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { LUCKY_COIN_ID } from './data/items';
 import { GRAVE_SHARE, UPGRADE_BY_ID, UPGRADES, type UpgradeId } from './data/rebirth';
 import { SPELL_BY_ID } from './data/spells';
+import { GOLD_ID } from './data/thieving';
 import { itemView } from './itemInfo';
 import { GEAR_SLOTS, newGame, type GameState } from './state';
 import { bornStrongLevel, rebirthUnlocked, upgradeRank } from './upgrades';
@@ -35,10 +36,10 @@ export function planCost(state: GameState, buys: RebirthPlan['buys']): number {
   return UPGRADES.reduce((sum, u) => sum + ranksCost(state, u.id, buys[u.id] ?? 0), 0);
 }
 
-/** Items that could be kept as the heirloom: every Bank stack and worn item except Lucky Coins. */
+/** Items that could be kept as the heirloom: every Bank stack and worn item except Lucky Coins and gold. */
 export function heirloomChoices(state: GameState): { key: string; worn: boolean }[] {
   const bank = Object.keys(state.inventory)
-    .filter((key) => key !== LUCKY_COIN_ID && (state.inventory[key] ?? 0) > 0 && itemView(key))
+    .filter((key) => key !== LUCKY_COIN_ID && key !== GOLD_ID && (state.inventory[key] ?? 0) > 0 && itemView(key))
     .map((key) => ({ key, worn: false }));
   const worn = GEAR_SLOTS.map((slot) => state.equipment[slot])
     .filter((key): key is string => !!key && !!itemView(key))
@@ -78,7 +79,7 @@ export function graveGoods(state: GameState, heirloom: string | null): Record<st
 
 /**
  * Builds the next life. Lost: skill levels (Exploration too), the five trained attributes, the Bank,
- * worn gear, finds, the camp's buildings, crops and herds. Kept: Lucky Coins not spent, all mastery, achievements, shop upgrades,
+ * gold, tools, worn gear, finds, the camp's buildings, crops and herds. Kept: Lucky Coins not spent, all mastery, achievements, shop upgrades,
  * lifetime stats and settings. Call rebirthError first.
  */
 export function performRebirth(state: GameState, plan: RebirthPlan, now: number): GameState {
@@ -91,6 +92,8 @@ export function performRebirth(state: GameState, plan: RebirthPlan, now: number)
     kills: { ...state.stats.kills },
     bossCoinsClaimed: [...state.stats.bossCoinsClaimed],
     campBuilt: { ...state.stats.campBuilt },
+    toolsOwned: { ...state.stats.toolsOwned },
+    townsReached: [...state.stats.townsReached],
   };
   next.achievements = [...state.achievements];
   next.itemsSeen = [...state.itemsSeen];

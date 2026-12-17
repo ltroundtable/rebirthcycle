@@ -32,6 +32,9 @@ import { penCount, plotCount } from '../src/game/growing';
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from '../src/game/data/attributes';
 import { SKILL_IDS, type GatheringSkillId, type CraftingSkillId, type SkillId } from '../src/game/data/skills';
 import { AREAS } from '../src/game/data/combat';
+import { caughtChance } from '../src/game/steal';
+import { goldHeld, saleNeedsCare, sellValue, townOpen } from '../src/game/town';
+import { TOOL_PRICES, TOWNS, toolName } from '../src/game/data/towns';
 import { performRebirth, rebirthError } from '../src/game/rebirth';
 import type { UpgradeId } from '../src/game/data/rebirth';
 import type { GearSlot } from '../src/game/data/items';
@@ -52,6 +55,10 @@ const USE_JEWELRY = (process.env.PACE_JEWELRY ?? '1') === '1';
 const USE_CAMP = (process.env.PACE_CAMP ?? '1') === '1';
 // PACE_FARM=0 makes it skip the Garden, the Pasture and everything that comes from them (v0.19.0).
 const USE_FARM = USE_CAMP && (process.env.PACE_FARM ?? '1') === '1';
+// Towns (v0.20.0). PACE_TOWN=0 skips selling and shopping. PACE_STEAL=N steals for one training block every N
+// cycles while there's a tool left to buy (0, the default, never steals).
+const USE_TOWN = (process.env.PACE_TOWN ?? '1') === '1';
+const STEAL_EVERY = Number(process.env.PACE_STEAL ?? 0);
 const CAMP_PLAN = BUILDINGS.filter((b) => USE_FARM || (b.id !== 'garden' && b.id !== 'pasture'));
 
 type Kind = 'explore' | 'gather' | 'craft' | 'rest';
@@ -59,6 +66,7 @@ interface Step { kind: Kind; label: string; skill?: SkillId; start(): string | n
 
 const gatherSource: Record<string, { skill: GatheringSkillId; node: GatherNode }> = {};
 for (const skill of Object.keys(GATHERING) as GatheringSkillId[]) for (const node of GATHERING[skill].nodes) {
+  if (node.mark) continue; // stealing has its own step
   gatherSource[node.itemId] = { skill, node };
   // Bonus items (fur, meat, toxic plants, fibre) come from the same spot.
   for (const b of node.bonuses ?? []) gatherSource[b.itemId] ??= { skill, node };
@@ -189,6 +197,57 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     game.setEatBelow(0.5);
   }
 
+  // ---- Towns ----
+  const trade: Record<string, number> = { sold: 0, stolen: 0, tools: 0, gems: 0 };
+  const TOOL_ORDER: GatheringSkillId[] = ['thieving', 'mining', 'fishing', 'woodcutting', 'foraging', 'extracting', 'hunting'];
+  /** Sells spare gear, treasure and big piles, then buys the gem for a ring it wants and the best tools it can. */
+  function townStep(): Step | null {
+    if (!USE_TOWN || !townOpen(s, TOWNS[0])) return null;
+    const wanted = new Set(GEAR_RECIPES.filter(({ recipe }) => better(recipe)).flatMap(({ recipe }) => recipe.inputs.map((i) => i.itemId)));
+    for (const key of Object.keys(s.inventory)) {
+      const def = ITEMS[baseIdOf(key)];
+      if (!def || def.category === 'special' || def.food || def.potion || def.poison || sellValue(key) <= 0) continue;
+      // Gear: anything it won't wear later. Gems and treasure: one to spare if a ring needs it.
+      if (def.gear && (saleNeedsCare(key) || !meets(key) || scoreIn(def.gear.slot, key) > scoreIn(def.gear.slot, s.equipment[def.gear.slot]))) continue;
+      const keep = def.gear || def.category === 'trophies' || def.category === 'goods' ? 0 : def.category === 'gems' || def.category === 'treasure' ? (wanted.has(def.id) ? 2 : 0) : 150;
+      const n = inv(key) - keep;
+      if (n <= 0) continue;
+      const r = game.sell(key, n);
+      if ('gold' in r) trade.sold += r.gold;
+    }
+    // The gem for the best ring it could wear, if a shop has it and there's plenty of gold.
+    const ring = GEAR_RECIPES.filter(({ skill, recipe }) => ITEMS[recipe.outputId].gear!.slot === 'ring' && lvl(skill) >= recipe.level && meets(recipe.outputId) && better(recipe)).sort((a, b) => scoreIn('ring', b.recipe.outputId) - scoreIn('ring', a.recipe.outputId))[0];
+    for (const i of ring?.recipe.inputs ?? []) {
+      const town = TOWNS.find((x) => townOpen(s, x) && x.goods.some((g) => g.itemId === i.itemId));
+      const price = town?.goods.find((g) => g.itemId === i.itemId)?.price ?? Infinity;
+      if (inv(i.itemId) < i.qty && goldHeld(s) >= price * 1.5 && game.buyGoods(town!.id, i.itemId, 1) === null) { trade.gems += price; ev(`gem:${i.itemId}:${ring.recipe.id}`, `Buys a ${ITEMS[i.itemId].name} for ${ring.recipe.name}`); }
+    }
+    let next: { skill: GatheringSkillId; tier: number } | null = null;
+    for (;;) {
+      next = null;
+      for (const town of [...TOWNS].reverse()) {
+        const skill = townOpen(s, town) ? TOOL_ORDER.find((k) => s.tools[k] < town.tier && (k !== 'thieving' || STEAL_EVERY > 0)) : undefined;
+        if (skill) { next = { skill, tier: town.tier }; break; }
+      }
+      if (!next || game.buyTool(next.skill, next.tier) !== null) break;
+      trade.tools += TOOL_PRICES[next.tier - 1];
+      ev(`tool:${next.skill}${next.tier}`, `Buys the ${toolName(next.skill, next.tier)} (Thieving ${lvl('thieving')})`);
+      if (TOOL_ORDER.every((k) => s.tools[k] >= next!.tier || (k === 'thieving' && !STEAL_EVERY))) ev(`alltools${next.tier}`, `All tier ${next.tier} tools`);
+    }
+    if (!STEAL_EVERY || !next || stealCycle === cycle || cycle % STEAL_EVERY) return null;
+    stealCycle = cycle;
+    const perHour = (n: GatherNode) => { const c = caughtChance(s, n); return ((1 - c) * (n.mark!.gold[0] + n.mark!.gold[1])) / (1 + c) / n.durationMs; };
+    const best = GATHERING.thieving.nodes.filter((n) => gatherBlockedReason(s, 'thieving', n) === null).sort((a, b) => perHour(b) - perHour(a))[0];
+    if (!best) return null;
+    let until = 0, before = 0;
+    return {
+      kind: 'gather', skill: 'thieving', label: `rob ${best.id}`,
+      start: () => { until = t + TRAIN_MS; before = goldHeld(s); return game.startAction('thieving', best.id); },
+      done: () => t >= until || !s.action,
+      end: () => { trade.stolen += goldHeld(s) - before; game.stopAction(); },
+    };
+  }
+
   // ---- Steps ----
   const gatherStep = (itemId: string, qty: number): Step => {
     const src = gatherSource[itemId];
@@ -286,6 +345,8 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     equipBest();
     setSpellsAndFood();
     const steps: Step[] = [];
+    const town = townStep();
+    if (town) return [town];
     const enchant = enchantStep();
     if (enchant) return [enchant];
 
@@ -425,6 +486,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   function record(): void {
     const ex = explorationLevel(s);
     for (const L of [10, 20, 30, 40, 50, 60]) if (ex >= L) ev(`exp${L}`, `Exploration ${L}`);
+    for (const town of TOWNS) if (townOpen(s, town)) ev(`town:${town.id}`, `Reaches ${town.name}`);
     for (const a of EXPLORE_AREAS) {
       if (areaCharted(s, a)) ev(`chart:${a.id}`, `${a.name} charted`);
     }
@@ -439,6 +501,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   let queue: Step[] = [];
   let cycle = 0;
   let campCycle = -1;
+  let stealCycle = -1;
   let cur: Step | null = null;
   let stuck = 0;
   while (t < MAX_HOURS * 3_600_000 && !(STOP_AT_DRAKE && beat('cinder_drake'))) {
@@ -468,6 +531,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   const achievementCoins = s.achievements.length; // every achievement reached in life 1 pays 1
   const fallsByArea: Record<string, number> = {};
   for (const f of falls) fallsByArea[f.area] = (fallsByArea[f.area] ?? 0) + 1;
+  events.push({ h: t / 3_600_000, text: `gold: sold ${trade.sold}, stolen ${trade.stolen}, on tools ${trade.tools}, on gems ${trade.gems}, left ${goldHeld(s)}; tools ${Object.values(s.tools).join('')}; found ${s.uniquesFound.join(', ') || 'nothing unique'}` });
   events.push({ h: t / 3_600_000, text: 'falls by area ' + JSON.stringify(fallsByArea) + ' · by enemy ' + JSON.stringify(fallsBy) });
   return {
     state: s,

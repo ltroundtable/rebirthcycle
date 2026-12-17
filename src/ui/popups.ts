@@ -9,6 +9,8 @@ export interface PopupSettings {
   items: boolean;
   /** Add "(245 in bank)" to item pop-ups. Only matters while `items` is on. */
   bankTotals: boolean;
+  /** Gold from enemies and stealing (v0.20.0). */
+  gold: boolean;
   /** Lucky Coins open a window (on) or show a corner notification (off). */
   coinWindow: boolean;
   /** How long every pop-up stays on screen, warnings included. */
@@ -26,6 +28,7 @@ export const POPUP_OPTIONS: { id: PopupOption; name: string; example: string }[]
   { id: 'masteryLevels', name: 'Mastery levels', example: 'Action, enemy and attribute mastery' },
   { id: 'items', name: 'Items', example: 'Every item you get, like "+1 Pine Log"' },
   { id: 'bankTotals', name: 'Bank totals on items', example: 'Adds how many you now have, like "(245 in bank)"' },
+  { id: 'gold', name: 'Gold', example: 'Gold from enemies and stealing, like "+12 Gold"' },
   { id: 'coinWindow', name: 'Lucky Coin window', example: 'On: a window for each Lucky Coin. Off: a gold notification in the corner instead' },
 ];
 
@@ -37,11 +40,12 @@ const DEFAULTS: PopupSettings = {
   masteryLevels: true,
   items: true,
   bankTotals: true,
+  gold: true,
   coinWindow: true,
   seconds: POPUP_SECONDS.default,
 };
 
-const SWITCHES: PopupOption[] = ['skillLevels', 'attributeLevels', 'masteryLevels', 'items', 'bankTotals', 'coinWindow'];
+const SWITCHES: PopupOption[] = ['skillLevels', 'attributeLevels', 'masteryLevels', 'items', 'bankTotals', 'gold', 'coinWindow'];
 
 /** Keeps the timer inside the slider's range, on a half-second step. */
 function cleanSeconds(n: unknown): number {

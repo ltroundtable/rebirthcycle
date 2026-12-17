@@ -40,6 +40,7 @@ const TIERS = [
     veg: 'turnip', vegName: 'Turnip', vegBlurb: 'Plain, crunchy and very filling.',
     animal: 'meadow_hen', animalName: 'Meadow Hen', animals: 'hens',
     cut: 'raw_hen_leg', cutName: 'Raw Hen Leg', cutBlurb: 'A plump leg from a well-fed hen. Needs cooking.',
+    goods: 'hen_egg', goodsName: 'Hen Egg', goodsBlurb: 'Still warm. Every household in town wants a few.',
     meal: 'turnip_stew', mealName: 'Turnip Stew', mealBlurb: 'Hen and turnip, simmered until it falls apart.', mealLevel: 5, heals: 40,
     growMs: 20 * MINUTE, xp: 300,
   },
@@ -48,6 +49,7 @@ const TIERS = [
     veg: 'leek', vegName: 'Leek', vegBlurb: 'Tall, mild and happy in boggy ground.',
     animal: 'marsh_goat', animalName: 'Marsh Goat', animals: 'goats',
     cut: 'raw_goat_chop', cutName: 'Raw Goat Chop', cutBlurb: 'Lean meat on the bone. Needs cooking.',
+    goods: 'goat_milk', goodsName: 'Goat Milk', goodsBlurb: 'Rich, creamy and only a little grassy.',
     meal: 'leek_hotpot', mealName: 'Leek Hotpot', mealBlurb: 'Goat chops and leeks, baked in one pot.', mealLevel: 25, heals: 90,
     growMs: 30 * MINUTE, xp: 850,
   },
@@ -56,6 +58,7 @@ const TIERS = [
     veg: 'fire_pepper', vegName: 'Fire Pepper', vegBlurb: 'Hot enough to light a campfire. Nearly.',
     animal: 'ember_ox', animalName: 'Ember Ox', animals: 'oxen',
     cut: 'raw_ox_steak', cutName: 'Raw Ox Steak', cutBlurb: 'A thick, heavy steak. Needs cooking.',
+    goods: 'ox_wool', goodsName: 'Ox Wool', goodsBlurb: 'Combed from a shaggy winter coat. It holds its warmth for days.',
     meal: 'pepper_steak', mealName: 'Pepper Steak', mealBlurb: 'Seared ox under a heap of fire peppers.', mealLevel: 45, heals: 160,
     growMs: 40 * MINUTE, xp: 2150,
   },
@@ -104,7 +107,7 @@ export const CROP_BY_ID: Record<string, CropDef> = Object.fromEntries(CROPS.map(
 
 // ---- Animals ----
 
-/** Something to raise in a pen. Each animal eats one vegetable and gives one cut of meat. */
+/** Something to raise in a pen. Each animal eats one vegetable and gives one cut of meat and something to sell in town. */
 export interface AnimalDef {
   id: string;
   tier: number;
@@ -115,6 +118,8 @@ export interface AnimalDef {
   level: number;
   feedId: string;
   cutId: string;
+  /** Eggs, milk or wool (v0.20.0): only good for selling so far. */
+  goodsId: string;
   growMs: number;
   /** Husbandry XP for each animal fed. A full herd gives twice what a harvest gives. */
   xpEach: number;
@@ -129,6 +134,7 @@ export const ANIMALS_RAISED: AnimalDef[] = TIERS.map((t, i) => ({
   level: TIER_STATS[i].level,
   feedId: t.veg,
   cutId: t.cut,
+  goodsId: t.goods,
   growMs: t.growMs,
   xpEach: (t.xp * 2) / HERD_FULL,
   sprite: `${t.animal.replace(/^\w+?_/, 'animal_')}` as SpriteId,
@@ -173,6 +179,13 @@ export const GROWING_ITEMS: ItemDef[] = [
     description: t.cutBlurb,
     sprite: t.cut as SpriteId,
     category: 'meat' as const,
+  })),
+  ...TIERS.map((t) => ({
+    id: t.goods,
+    name: t.goodsName,
+    description: `${t.goodsBlurb} Sell it from your Bank.`,
+    sprite: t.goods as SpriteId,
+    category: 'goods' as const,
   })),
 ];
 

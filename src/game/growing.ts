@@ -117,7 +117,7 @@ function harvest(state: GameState, crop: CropDef, summary: Summary): void {
 function tend(state: GameState, pen: PenState, animal: AnimalDef, summary: Summary): void {
   const doubled = Math.random() < campBonus(state, 'storehouse');
   if (doubled) summary.camp.doubled++;
-  addItem(state, animal.cutId, doubled ? pen.herd * 2 : pen.herd, summary);
+  for (const id of [animal.cutId, animal.goodsId]) addItem(state, id, doubled ? pen.herd * 2 : pen.herd, summary);
   const xp = animal.xpEach * pen.herd;
   addXp(state, 'husbandry', xp, summary);
   const seconds = (animal.growMs / 1000) * PEN_SHARE * (pen.herd / HERD_FULL);

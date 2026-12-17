@@ -6,6 +6,7 @@ import type { GearSlot } from './data/items';
 import type { UpgradeId } from './data/rebirth';
 import type { GatheringSkillId } from './data/skills';
 import { SKILL_IDS, type SkillId } from './data/skills';
+import { noTools } from './data/towns';
 
 /**
  * Bump when the save format changes, and handle older versions in save.ts.
@@ -36,8 +37,10 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v19: Construction: `camp` (building levels in this life) and `stats.campBuilt` (the best ever built).
  * v20: Farming and Husbandry: `farm` (plots and pens), `stats.harvests`, the Garden and Pasture, and the
  *      two new skills (older saves start them at 0).
+ * v21: towns, gold and Thieving: `tools`, `bossesBeaten` and `uniquesFound` (this life), `stats.steals`,
+ *      `stats.toolsOwned` and `stats.townsReached`. Gold is an item in the Bank.
  */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -150,6 +153,12 @@ export interface GameState {
    * the buildings have room for are used. A new life starts them empty.
    */
   farm: { plots: PlotState[]; pens: PenState[] };
+  /** The best tool bought in this life for each gathering skill: 0 (none), then 1 for Copper and up. */
+  tools: Record<GatheringSkillId, number>;
+  /** Bosses beaten in this life, which opens their hideouts to Thieving. (`stats` has the lifetime counts.) */
+  bossesBeaten: string[];
+  /** Once-per-life items already stolen in this life (the thief's outfit and the Weighted Scales). */
+  uniquesFound: string[];
   action: ActiveAction | null;
   combat: CombatState | null;
   /** Exploring (one thing at a time: action and combat are null while exploring). */
@@ -198,6 +207,12 @@ export interface GameState {
     campBuilt: Record<BuildingId, number>;
     /** Crops ever harvested, in any life (for the achievement). */
     harvests: number;
+    /** Successful steals, in any life (for the achievement). */
+    steals: number;
+    /** The best tool ever owned for each gathering skill, in any life (the Completion Log). */
+    toolsOwned: Record<GatheringSkillId, number>;
+    /** Towns ever reached (the Completion Log). */
+    townsReached: string[];
   };
   /** Rebirth: survives every rebirth. */
   rebirth: {
@@ -252,6 +267,9 @@ export function newGame(now: number): GameState {
     equipment: { weapon: STARTING_WEAPON, offhand: null, helmet: null, body: null, boots: null, amulet: null, ring: null },
     camp: emptyCamp(),
     farm: emptyFarm(),
+    tools: noTools(),
+    bossesBeaten: [],
+    uniquesFound: [],
     action: null,
     combat: null,
     explore: null,
@@ -260,7 +278,7 @@ export function newGame(now: number): GameState {
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
     combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6, potionKey: null, poisonKey: null },
-    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0, campBuilt: emptyCamp(), harvests: 0 },
+    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0, campBuilt: emptyCamp(), harvests: 0, steals: 0, toolsOwned: noTools(), townsReached: [] },
     rebirth: { life: 1, upgrades: {}, grave: null },
     achievements: [],
     itemsSeen: [STARTING_WEAPON],

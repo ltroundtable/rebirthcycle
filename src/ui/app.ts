@@ -1,14 +1,14 @@
 import type { SpriteId } from '../art/spriteData';
 import { sprite } from '../art/sprites';
 import { ACHIEVEMENT_BY_ID } from '../game/achievements';
-import { describeMasteryKey } from '../game/actions';
+import { describeMasteryKey, spotLock } from '../game/actions';
 import { autoExploreWaiting } from '../game/camp';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
 import { maxHp } from '../game/combat';
-import { areaForFind, enemyAppearLevel, EXPLORE_AREAS, exploreArea, gatherFindKey } from '../game/data/exploration';
+import { areaForFind, enemyAppearLevel, EXPLORE_AREAS, exploreArea } from '../game/data/exploration';
 import { bossAppears } from '../game/explore';
-import { areaCharted, isFound } from '../game/finds';
+import { areaCharted } from '../game/finds';
 import type { GameState } from '../game/state';
 import { ENEMIES } from '../game/data/combat';
 import { BUILDING_BY_ID, BUILDING_LEVELS, BUILDINGS, buildingSkillLevel, buildingSprite } from '../game/data/construction';
@@ -20,6 +20,8 @@ import { enchantLevel } from '../game/enchant';
 import { growingStatus } from '../game/growing';
 import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
 import { REBIRTH_BOSS_ID } from '../game/data/rebirth';
+import { GOLD_ID } from '../game/data/thieving';
+import { TOWNS } from '../game/data/towns';
 import {
   CAMP_SKILL_IDS,
   CRAFTING_SKILL_IDS,
@@ -40,7 +42,7 @@ import { levelProgress } from '../game/xp';
 import { fmt, fmtCountdown } from './format';
 import { openModal } from './modal';
 import { showOfflineReport } from './offline';
-import { popupSettings, setPopupSetting } from './popups';
+import { popupSettings, setPopupSetting, type PopupSettings } from './popups';
 import { createToaster, type ToastKind, type ToastOptions } from './toast';
 import type { AppContext, TabId, View } from './types';
 import { bankView } from './views/bank';
@@ -53,6 +55,7 @@ import { heroView } from './views/hero';
 import { achievementsView, isJournalTab, logView, type JournalTab } from './views/journal';
 import { settingsView } from './views/settings';
 import { skillsView } from './views/skills';
+import { townsView } from './views/towns';
 
 const TAB_STORAGE_KEY = 'rebirthcycle.tab';
 
@@ -70,6 +73,8 @@ function makeView(ctx: AppContext, tab: TabId): View {
   switch (tab) {
     case 'fight':
       return fightView(ctx);
+    case 'towns':
+      return townsView(ctx);
     case 'bank':
       return bankView(ctx);
     case 'hero':
@@ -88,13 +93,11 @@ function makeView(ctx: AppContext, tab: TabId): View {
 /** What reaching a skill level unlocks, for the level-up pop-ups. */
 function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: string; text: string }[] {
   if (isGatheringSkill(skill)) {
-    return GATHERING[skill].nodes.map((n) => ({
-      level: n.level,
-      name: n.name,
-      text: isFound(state, gatherFindKey(skill, n.id))
-        ? `Unlocked: ${n.name}`
-        : `Level ${n.level}: ${n.name} (find it while exploring to gather it here)`,
-    }));
+    return GATHERING[skill].nodes.map((n) => {
+      const lock = spotLock(state, skill, n);
+      const text = !lock ? `Unlocked: ${n.name}` : n.mark ? `Level ${n.level}: ${n.name}. ${lock.long}` : `Level ${n.level}: ${n.name} (find it while exploring to gather it here)`;
+      return { level: n.level, name: n.name, text };
+    });
   }
   if (isCraftingSkill(skill)) {
     const recipes = CRAFTING[skill].recipes.map((r) => {
@@ -136,8 +139,9 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
   if (skill === 'husbandry') {
     return ANIMALS_RAISED.map((a) => ({ level: a.level, name: a.name, text: `Unlocked: raising ${a.plural} (${a.name})` }));
   }
-  // Exploration: new areas, the enemies that start turning up, and each area's boss (it also needs the area charted).
+  // Exploration: new areas and towns, the enemies that start turning up, and each area's boss (it also needs the area charted).
   return EXPLORE_AREAS.flatMap((a) => [
+    ...TOWNS.filter((t) => t.areaId === a.id).map((t) => ({ level: t.unlockLevel, name: `town:${t.id}`, text: `You reach ${t.name}, ${t.what}. It's on the Towns page` })),
     ...(a.unlockLevel > 1 ? [{ level: a.unlockLevel, name: a.name, text: `Unlocked: exploring ${a.name}` }] : []),
     ...a.enemyIds
       .filter((id) => enemyAppearLevel(a, id) > a.unlockLevel)
@@ -156,7 +160,7 @@ function bossRoamsText(area: (typeof EXPLORE_AREAS)[number]): string {
   return `${ENEMIES[area.bossId]?.name ?? 'A boss'} now roams ${area.name}`;
 }
 
-const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'fight', 'bank', 'hero', 'achievements', 'log', 'settings'];
+const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'fight', 'towns', 'bank', 'hero', 'achievements', 'log', 'settings'];
 
 export class App implements AppContext {
   readonly game: Game;
@@ -271,6 +275,7 @@ export class App implements AppContext {
       ),
       isWorking: () => this.game.state.explore !== null,
     });
+    addButton('Towns', 'town_cottage', 'towns', (t) => t === 'towns');
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Character'));
     addButton('Bank', 'icon_chest', 'bank', (t) => t === 'bank');
     addButton('Hero', 'icon_helmet', 'hero', (t) => t === 'hero');
@@ -370,7 +375,7 @@ export class App implements AppContext {
         if (charting && bossAppears(this.game.state, area)) pop(`unlock:boss:${area.id}`, bossRoamsText(area), 'good');
       }
     }
-    if (popups.items) this.toastItems(summary, popups.bankTotals);
+    if (popups.items || popups.gold) this.toastItems(summary, popups);
     if (popups.masteryLevels) {
       for (const up of summary.masteryUps) {
         const target = describeMasteryKey(up.key);
@@ -394,6 +399,10 @@ export class App implements AppContext {
         icon: sprite(buildingSprite(id, level), 24),
       });
     }
+    for (const bossId of summary.hideouts) {
+      const den = GATHERING.thieving.nodes.find((n) => n.mark?.bossId === bossId);
+      if (den) this.toaster.toast(`${den.name} is open to thieves now (Thieving level ${den.level})`, 'good', { key: `hideout:${bossId}`, icon: sprite(den.sprite, 24) });
+    }
     for (const itemId of summary.growing.ranOut) {
       this.toaster.toast(ranOutText(itemId), 'warn', { key: `ran-out:${itemId}`, icon: sprite(ITEMS[itemId].sprite, 24) });
     }
@@ -402,7 +411,7 @@ export class App implements AppContext {
     if (summary.luckyCoins > 0) this.showLuckyCoin(summary.luckyCoins, summary.bossCoins);
 
     // Refresh on level-ups and unlocks, and when the Cinder Drake first falls (the Hero page gains its Rebirth tab).
-    if (summary.levelUps.length > 0 || summary.unlocks.length > 0 || summary.built.length > 0 || summary.bossCoins.includes(REBIRTH_BOSS_ID)) this.refresh();
+    if (summary.levelUps.length > 0 || summary.unlocks.length > 0 || summary.built.length > 0 || summary.hideouts.length > 0 || summary.bossCoins.includes(REBIRTH_BOSS_ID)) this.refresh();
     else this.view?.onSummary?.(summary);
     this.glowLevelUps(summary);
   }
@@ -424,9 +433,9 @@ export class App implements AppContext {
    * adds to its count ("+3 Pine Log"); once it disappears, the count starts over.
    * Rare finds and Fine-or-better crafts stand out. Lucky Coins are left out: they get their own window.
    */
-  private toastItems(summary: Summary, bankTotals: boolean): void {
+  private toastItems(summary: Summary, popups: PopupSettings): void {
     // The Workbench's savings have no item to show, so they get their own line.
-    if (summary.camp.saved > 0) {
+    if (popups.items && summary.camp.saved > 0) {
       const key = 'camp:saved';
       const count = (this.toaster.isShowing(key) ? (this.itemPopupCounts.get(key) ?? 0) : 0) + summary.camp.saved;
       this.itemPopupCounts.set(key, count);
@@ -434,7 +443,7 @@ export class App implements AppContext {
       this.toaster.toast(`Workbench: no materials used${count > 1 ? ` ×${fmt(count)}` : ''}`, 'good', { key, icon: sprite(bench, 24) });
     }
     for (const [key, qty] of Object.entries(summary.items)) {
-      if (key === LUCKY_COIN_ID || qty <= 0) continue;
+      if (key === LUCKY_COIN_ID || qty <= 0 || !(key === GOLD_ID ? popups.gold : popups.items)) continue;
       const view = itemView(key);
       if (!view) continue;
       const kind: ToastKind =
@@ -446,7 +455,7 @@ export class App implements AppContext {
       const toastKey = `item:${key}`;
       const count = (this.toaster.isShowing(toastKey) ? (this.itemPopupCounts.get(key) ?? 0) : 0) + qty;
       this.itemPopupCounts.set(key, count);
-      const total = bankTotals ? ` (${fmt(this.game.state.inventory[key] ?? 0)} in bank)` : '';
+      const total = popups.bankTotals ? ` (${fmt(this.game.state.inventory[key] ?? 0)} in bank)` : '';
       this.toaster.toast(`+${fmt(count)} ${view.name}${total}`, kind, { key: toastKey, icon: sprite(view.sprite, 24) });
     }
   }
@@ -571,6 +580,8 @@ export class App implements AppContext {
         const current = combat || ex ? null : this.game.currentAction();
         const fullHp = maxHp(s);
         // After a fall (or any time HP is low and nothing is going on), the hero rests at camp.
+        // A caught thief lies low: the action's progress starts below zero.
+        const lyingLow = !!current && current.action.progressMs < 0;
         const waiting = autoExploreWaiting(s);
         const returnArea = waiting && s.autoExplore.returnTo ? exploreArea(s.autoExplore.returnTo) : undefined;
         const resting = !area && !enemy && !current && (s.hero.hp < fullHp - 0.01 || waiting);
@@ -579,7 +590,7 @@ export class App implements AppContext {
           : enemy
             ? `combat:${enemy.id}`
             : current
-              ? `${current.action.skill}:${current.action.target}`
+              ? `${current.action.skill}:${current.action.target}${lyingLow ? ':low' : ''}`
               : resting
                 ? `resting:${returnArea?.id ?? ''}`
                 : '';
@@ -606,7 +617,9 @@ export class App implements AppContext {
               : enemy
                 ? `Fighting ${enemy.name}`
                 : current
-                  ? current.info.label
+                  ? lyingLow
+                    ? 'Caught! Lying low'
+                    : current.info.label
                   : resting
                     ? returnArea
                       ? `Resting at camp, then back to ${returnArea.name}`
@@ -630,8 +643,9 @@ export class App implements AppContext {
           progress.set(combat.respawnMs ? 0 : combat.enemyHp / enemy.maxHp);
           setText(timer, `HP ${Math.round(s.hero.hp)}/${maxHp(s)}`);
         } else {
-          progress.set(current ? current.action.progressMs / current.info.durationMs : 0);
-          setText(timer, current ? fmtCountdown(current.info.durationMs - current.action.progressMs) : '');
+          const done = current ? current.action.progressMs : 0;
+          progress.set(current ? Math.abs(done) / current.info.durationMs : 0);
+          setText(timer, current ? fmtCountdown(lyingLow ? -done : current.info.durationMs - done) : '');
         }
       },
     };

@@ -1,6 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 
-export type GatheringSkillId = 'woodcutting' | 'mining' | 'fishing' | 'foraging' | 'hunting' | 'extracting';
+export type GatheringSkillId = 'woodcutting' | 'mining' | 'fishing' | 'foraging' | 'hunting' | 'extracting' | 'thieving';
 export type CraftingSkillId = 'smithing' | 'cooking' | 'enchanting' | 'alchemy' | 'leatherworking' | 'tailoring' | 'woodworking' | 'jewelcrafting' | 'construction';
 /** Skills that run by themselves in the background (v0.19.0), whatever the hero is doing. */
 export type GrowingSkillId = 'farming' | 'husbandry';
@@ -23,6 +23,7 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   foraging: { id: 'foraging', name: 'Foraging', icon: 'icon_foraging', verb: 'Foraging', kind: 'gathering' },
   hunting: { id: 'hunting', name: 'Hunting', icon: 'icon_hunting', verb: 'Hunting', kind: 'gathering' },
   extracting: { id: 'extracting', name: 'Extracting', icon: 'icon_extracting', verb: 'Extracting', kind: 'gathering' },
+  thieving: { id: 'thieving', name: 'Thieving', icon: 'icon_thieving', verb: 'Robbing', kind: 'gathering' },
   smithing: { id: 'smithing', name: 'Smithing', icon: 'icon_anvil', verb: 'Smithing', kind: 'crafting' },
   cooking: { id: 'cooking', name: 'Cooking', icon: 'icon_pot', verb: 'Cooking', kind: 'crafting' },
   enchanting: { id: 'enchanting', name: 'Enchanting', icon: 'icon_enchanting', verb: 'Enchanting', kind: 'crafting' },
@@ -37,7 +38,7 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   exploration: { id: 'exploration', name: 'Exploration', icon: 'icon_map', verb: 'Exploring', kind: 'exploring' },
 };
 
-export const GATHERING_SKILL_IDS: GatheringSkillId[] = ['woodcutting', 'mining', 'fishing', 'foraging', 'hunting', 'extracting'];
+export const GATHERING_SKILL_IDS: GatheringSkillId[] = ['woodcutting', 'mining', 'fishing', 'foraging', 'hunting', 'extracting', 'thieving'];
 export const GROWING_SKILL_IDS: GrowingSkillId[] = ['farming', 'husbandry'];
 /** The Camp section in the menus. Construction works like a crafting skill; the other two grow by themselves. */
 export const CAMP_SKILL_IDS: SkillId[] = ['construction', ...GROWING_SKILL_IDS];

@@ -38,6 +38,9 @@ import type { AppContext, View } from '../types';
 import { campScene as makeCampScene, sceneryLayer } from './campScene';
 import { skillHeader } from './skillHeader';
 import { suppliesRow } from './supplies';
+import { selectTown } from './towns';
+import { TOWNS } from '../../game/data/towns';
+import { townOpen } from '../../game/town';
 
 /** Remembers the open area while the page is rebuilt. */
 let selectedAreaId = EXPLORE_AREAS[0].id;
@@ -258,7 +261,7 @@ export function exploreView(ctx: AppContext): View {
           r.progress.set(n / areaFindsNeeded(s, area));
           setText(
             r.subEl,
-            `${skill.name}${level < node.level ? ` · needs level ${node.level} to work it` : ''}${unlocked ? ` · on the ${skill.name} page` : ''}`,
+            `${skill.name}${level < node.level ? ` · needs level ${node.level} to ${node.mark ? 'rob them' : 'work it'}` : ''}${unlocked ? ` · on the ${skill.name} page` : ''}`,
           );
         },
       });
@@ -330,11 +333,37 @@ export function exploreView(ctx: AppContext): View {
       );
     }
 
+    // The area's town, once the hero has reached it (v0.20.0).
+    const town = TOWNS.find((t) => t.areaId === area.id);
+    const townRow = town
+      ? h(
+          'div',
+          { class: 'grow-note town-note' },
+          sprite(town.art, 24),
+          h('span', null, townOpen(game.state, town) ? `${town.name}, ${town.what}, is nearby: buy tools, seeds and gems, or rob someone.` : `You reach ${town.name}, ${town.what}, at Exploration ${town.unlockLevel}.`),
+          townOpen(game.state, town)
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'btn small',
+                  onClick: () => {
+                    selectTown(town.id);
+                    ctx.navigate('towns');
+                  },
+                },
+                `Visit ${town.name}`,
+              )
+            : null,
+        )
+      : null;
+
     areaPanel.replaceChildren(
       info,
       h('div', { class: 'card-mastery area-mastery' }, masteryText, masteryBar.el),
       goBtn,
       autoRow ?? '',
+      townRow ?? '',
       h('h2', { class: 'section-title' }, `Found in ${area.name}`),
       h(
         'p',
@@ -417,7 +446,7 @@ export function exploreView(ctx: AppContext): View {
         setText(
           status,
           `${SKILLS[ex.spot.skill].verb} ${ex.spot.rich ? `a rich ${spotName(ex.spot.skill, node.name)}` : aOrAn(spotName(ex.spot.skill, node.name))}` +
-            `${ex.spot.rich ? ' (3× materials and XP)' : ''}… ${fmtCountdown(c.respawnMs)}`,
+            `${ex.spot.rich ? (node.mark ? ' (3× gold and XP)' : ' (3× materials and XP)') : ''}… ${fmtCountdown(c.respawnMs)}`,
         );
         phaseBar.set(ex.phaseMs > 0 ? 1 - c.respawnMs / ex.phaseMs : 0);
       } else {
@@ -435,7 +464,7 @@ export function exploreView(ctx: AppContext): View {
       heroAtk.el.classList.toggle('spell-bar', !!casting);
       setText(
         heroActionText,
-        casting ? `Casting ${casting.name}` : act ? `Attacking with ${hero.weaponName}` : enemy ? 'Waiting' : ex.phase === 'gather' ? 'Gathering' : 'Walking',
+        casting ? `Casting ${casting.name}` : act ? `Attacking with ${hero.weaponName}` : enemy ? 'Waiting' : ex.phase === 'gather' ? (ex.spot?.skill === 'thieving' ? 'Stealing' : 'Gathering') : 'Walking',
       );
 
       const foeKey = enemy ? `e:${enemy.id}` : node ? `n:${node.id}` : 'walk';
@@ -480,7 +509,7 @@ export function exploreView(ctx: AppContext): View {
     const shrine = s.buffs.shrineMs;
     shrineLine.hidden = shrine <= 0;
     if (shrine > 0) {
-      setText(shrineLine, `Shrine blessing: +${Math.round(SHRINE_XP_BONUS * 100)}% skill and attribute XP for ${fmtDuration(shrine)}`);
+      setText(shrineLine, `Blessing: +${Math.round(SHRINE_XP_BONUS * 100)}% skill and attribute XP for ${fmtDuration(shrine)}`);
     }
     areaUpdate();
   }
@@ -499,7 +528,7 @@ export function exploreView(ctx: AppContext): View {
       pageIntro(
         'explore',
         'Your hero walks through an area and meets whatever turns up. HP comes back very slowly out there, so bring food and a healing spell.',
-        'You can meet enemies, gathering spots, treasure caches, traps and shrines. Each encounter gives Exploration XP, and so does what turns up: spots, caches, traps and shrines a little, and enemies more the tougher they are. Find a spot or enemy enough times to unlock it on the Skills or Fight page. Each area\'s boss is only found while exploring it, once the area is charted (every spot and enemy unlocked) and your Exploration level is high enough.',
+        'You can meet enemies, gathering spots, people to rob, treasure caches, traps and shrines. Each encounter gives Exploration XP, and so does what turns up: spots, caches, traps and shrines a little, and enemies more the tougher they are. Find a spot or enemy enough times to unlock it on the Skills or Fight page. Each area\'s boss is only found while exploring it, once the area is charted (every spot and enemy unlocked) and your Exploration level is high enough.',
       ),
       trip,
       camp,

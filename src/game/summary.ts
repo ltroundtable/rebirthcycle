@@ -53,6 +53,11 @@ export interface Summary {
   /** Superior or Masterwork items crafted (item keys), in order. */
   notableCrafts: string[];
   burnt: number;
+  /** Thieving: successful steals, and times the hero was caught. */
+  steals: number;
+  caught: number;
+  /** Bosses beaten for the first time in this life: their hideouts just opened to thieves. */
+  hideouts: string[];
   /** Camp buildings finished, with the level each reached. */
   built: { id: BuildingId; level: number }[];
   /** Times the camp helped: the Workbench saved the materials, the Storehouse doubled a haul, the Cookfire gave a portion. */
@@ -112,6 +117,9 @@ export function emptySummary(): Summary {
     consumed: {},
     notableCrafts: [],
     burnt: 0,
+    steals: 0,
+    caught: 0,
+    hideouts: [],
     built: [],
     camp: { saved: 0, doubled: 0, portions: 0 },
     growing: { harvests: {}, meals: {}, ranOut: [] },

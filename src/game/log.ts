@@ -11,8 +11,9 @@ import { EXPLORE_AREAS } from './data/exploration';
 import { GATHERING } from './data/gathering';
 import { ANIMALS_RAISED, CROPS } from './data/growing';
 import { ITEM_ORDER, ITEMS, LUCKY_COIN_ID } from './data/items';
-import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, SKILLS } from './data/skills';
+import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, SKILLS, type GatheringSkillId } from './data/skills';
 import { SPELLS, spellMasteryKey } from './data/spells';
+import { TOOL_TIERS, toolName, toolSprite, TOWNS } from './data/towns';
 import { masteryKey } from './mastery';
 import type { GameState } from './state';
 
@@ -35,15 +36,18 @@ export interface LogSection {
 
 /** Gathering tiers that areas in the game can turn up (tier 1-3). */
 const TIERS_IN_GAME = EXPLORE_AREAS.length;
+/** The spots of a gathering skill the game has so far. (Thieving only lists marks that exist.) */
+const nodesInGame = (skill: GatheringSkillId) => (skill === 'thieving' ? GATHERING[skill].nodes : GATHERING[skill].nodes.slice(0, TIERS_IN_GAME));
 
 /** Every item the game can give right now: gathered, dropped, found, or crafted from those. */
 function obtainableItems(): Set<string> {
   const got = new Set<string>([LUCKY_COIN_ID, BURNT_FISH_ID]);
   for (const skill of GATHERING_SKILL_IDS) {
     const def = GATHERING[skill];
-    def.nodes.slice(0, TIERS_IN_GAME).forEach((n) => {
+    nodesInGame(skill).forEach((n) => {
       got.add(n.itemId);
       for (const b of n.bonuses ?? []) got.add(b.itemId);
+      for (const f of n.mark?.finds ?? []) for (const o of f.options) got.add(o.itemId);
     });
     def.rareFinds?.entries.forEach((e) => got.add(e.itemId));
   }
@@ -51,7 +55,7 @@ function obtainableItems(): Set<string> {
     for (const d of enemy.drops) if (ITEMS[d.itemId]) got.add(d.itemId);
   }
   for (const c of CROPS) got.add(c.itemId);
-  for (const a of ANIMALS_RAISED) got.add(a.cutId);
+  for (const a of ANIMALS_RAISED) got.add(a.cutId).add(a.goodsId);
   // Crafted items: keep adding recipes whose inputs can all be had, until nothing changes.
   for (let changed = true; changed; ) {
     changed = false;
@@ -98,7 +102,7 @@ export function completionLog(state: GameState): LogSection[] {
   });
 
   const spots: LogEntry[] = GATHERING_SKILL_IDS.flatMap((skill) =>
-    GATHERING[skill].nodes.slice(0, TIERS_IN_GAME).map((n) => ({
+    nodesInGame(skill).map((n) => ({
       key: masteryKey(skill, n.id),
       name: n.name,
       sprite: n.sprite,
@@ -126,6 +130,24 @@ export function completionLog(state: GameState): LogSection[] {
       sprite: buildingSprite(b.id, i + 1),
       done: state.stats.campBuilt[b.id] > i,
       note: `Level ${i + 1}`,
+    })),
+  );
+
+  const towns: LogEntry[] = TOWNS.map((t) => ({
+    key: `town:${t.id}`,
+    name: t.name,
+    sprite: t.art,
+    done: state.stats.townsReached.includes(t.id),
+    note: `Exploration ${t.unlockLevel}`,
+  }));
+
+  const tools: LogEntry[] = GATHERING_SKILL_IDS.flatMap((skill) =>
+    Array.from({ length: TOOL_TIERS }, (_, i) => ({
+      key: `tool:${skill}:${i + 1}`,
+      name: toolName(skill, i + 1),
+      sprite: toolSprite(skill, i + 1),
+      done: state.stats.toolsOwned[skill] > i,
+      note: SKILLS[skill].name,
     })),
   );
 
@@ -158,7 +180,9 @@ export function completionLog(state: GameState): LogSection[] {
   return [
     { id: 'areas', title: 'Areas', goal: 'Charted, and its boss beaten', entries: areas },
     { id: 'enemies', title: 'Enemies', goal: 'Defeated at least once', entries: enemies },
-    { id: 'spots', title: 'Gathering spots', goal: 'Gathered at least once', entries: spots },
+    { id: 'towns', title: 'Towns', goal: 'Reached at least once', entries: towns },
+    { id: 'spots', title: 'Gathering spots', goal: 'Gathered (or robbed) at least once', entries: spots },
+    { id: 'tools', title: 'Tools', goal: 'Bought at least once, or a better one', entries: tools },
     { id: 'recipes', title: 'Recipes', goal: 'Crafted at least once', entries: recipes },
     { id: 'camp', title: 'Camp', goal: 'Built at least once, in any life', entries: buildings },
     { id: 'growing', title: 'Crops and animals', goal: 'Harvested or raised at least once', entries: growing },

@@ -3,7 +3,7 @@ import type { Game } from '../game/game';
 import type { Summary } from '../game/summary';
 import type { ToastKind, ToastOptions } from './toast';
 
-export type TabId = 'skills' | SkillId | 'fight' | 'bank' | 'hero' | 'achievements' | 'log' | 'settings';
+export type TabId = 'skills' | SkillId | 'fight' | 'towns' | 'bank' | 'hero' | 'achievements' | 'log' | 'settings';
 
 /** A screen shown in the main area. */
 export interface View {

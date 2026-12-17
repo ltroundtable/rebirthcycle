@@ -22,6 +22,8 @@ import { emptySummary, somethingGrew, type Summary } from './summary';
 import type { EnchantId } from './data/enchantments';
 import { applyEnchant, enchantProblem, type EnchantTarget } from './enchant';
 import { beginFight, poisonInfo, potionInfo } from './potions';
+import { buyGoods, buyTool, lightCandle, noteTowns, sell } from './town';
+import type { GatheringSkillId } from './data/skills';
 import { offlineCapHours } from './upgrades';
 import { levelForXp } from './xp';
 
@@ -84,6 +86,7 @@ export class Game {
     const capMs = capHours * 60 * 60 * 1000;
     const simulated = Math.min(elapsed, capMs);
     advance(s, simulated, summary);
+    noteTowns(s);
     checkAchievements(s, summary);
     if (summary.exploreLog.length) {
       s.tripLog.push(...summary.exploreLog);
@@ -346,6 +349,36 @@ export class Game {
     applyEnchant(this.state, target, id, tier, this.instant);
     this.save();
     return null;
+  }
+
+  // ---- Towns (Milestone 15). All of it happens at once and never interrupts the hero. ----
+
+  /** Sells from the Bank. Returns the gold it fetched, or a message if it couldn't be sold. */
+  sell(key: string, qty: number): { gold: number } | { problem: string } {
+    const result = sell(this.state, key, qty);
+    if ('gold' in result) this.save();
+    return result;
+  }
+
+  /** Buys seeds or gems in a town. Returns an error message, or null. */
+  buyGoods(townId: string, itemId: string, qty: number): string | null {
+    const problem = buyGoods(this.state, townId, itemId, qty);
+    if (!problem) this.save();
+    return problem;
+  }
+
+  /** Buys a tool in its town. Returns an error message, or null. */
+  buyTool(skill: GatheringSkillId, tier: number): string | null {
+    const problem = buyTool(this.state, skill, tier);
+    if (!problem) this.save();
+    return problem;
+  }
+
+  /** Lights a Pilgrim's Candle. Returns an error message, or null. */
+  lightCandle(): string | null {
+    const problem = lightCandle(this.state);
+    if (!problem) this.save();
+    return problem;
   }
 
   unequip(slot: GearSlot): void {

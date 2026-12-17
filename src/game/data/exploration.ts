@@ -58,7 +58,9 @@ function area(
 ): ExploreAreaDef {
   const fight = AREAS.find((a) => a.id === id);
   if (!fight) throw new Error(`Unknown area ${id}`);
-  const node = (skill: GatheringSkillId) => GATHERING[skill].nodes[tier - 1].id;
+  // Thieving has four marks per tier. The one out in the area is its person (the rest are in towns and hideouts).
+  const node = (skill: GatheringSkillId) =>
+    (skill === 'thieving' ? GATHERING.thieving.nodes.find((n) => n.mark?.tier === tier && n.mark.kind === 'person')! : GATHERING[skill].nodes[tier - 1]).id;
   return {
     id,
     name: fight.name,
@@ -72,6 +74,7 @@ function area(
       { skill: 'foraging', nodeId: node('foraging') },
       { skill: 'hunting', nodeId: node('hunting') },
       { skill: 'extracting', nodeId: node('extracting') },
+      { skill: 'thieving', nodeId: node('thieving') },
     ],
     enemyIds: fight.enemyIds,
     bossId: fight.bossId,
@@ -122,7 +125,8 @@ export const WALK_MS = 5000;
 // A balance pass comes once every planned skill has its first three tiers (decided 2026-12-13).
 // v0.16.0: six spots per area (Extracting joined). Charting takes about 10% longer than with five; a
 // bigger spot share wouldn't help, since enemies then become the slow part (decided 2026-12-16).
-export const ENCOUNTER_WEIGHTS = { enemy: 33, gather: 60, cache: 3, trap: 3, shrine: 1 } as const;
+// v0.20.0: seven spots per area (someone to rob joined), so spots turn up a little more and the rest a little less.
+export const ENCOUNTER_WEIGHTS = { enemy: 31, gather: 64, cache: 2, trap: 2, shrine: 1 } as const;
 export type EncounterKind = keyof typeof ENCOUNTER_WEIGHTS;
 
 /** Once the boss appears, this share of enemy encounters is the boss. */

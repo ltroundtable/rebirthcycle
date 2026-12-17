@@ -28,7 +28,7 @@ export function removeItem(state: GameState, itemKey: string, qty: number, summa
   summary.consumed[itemKey] = (summary.consumed[itemKey] ?? 0) + qty;
 }
 
-/** The wayside shrine's XP bonus while it lasts (skill and attribute XP, not mastery). */
+/** The XP bonus from a wayside shrine or a Pilgrim's Candle while it lasts (skill and attribute XP, not mastery). */
 export function xpBoost(state: GameState): number {
   return state.buffs.shrineMs > 0 ? 1 + SHRINE_XP_BONUS : 1;
 }

@@ -5,15 +5,19 @@ import { ATTRIBUTES } from '../game/data/attributes';
 import { ENEMIES } from '../game/data/combat';
 import { BUILDING_BY_ID, buildingSprite } from '../game/data/construction';
 import { SPELL_BY_ID } from '../game/data/spells';
+import { GATHERING } from '../game/data/gathering';
 import { CROP_BY_ID, RAISED_BY_ID } from '../game/data/growing';
 import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
+import { GOLD_ID } from '../game/data/thieving';
 import type { OfflineReport } from '../game/game';
 import { itemView } from '../game/itemInfo';
 import { h, type Child } from './dom';
 import { fmt, fmtDuration, lowerFirst } from './format';
 import { openModal } from './modal';
 import { ranOutText } from './views/growing';
+
+const GOODS_WORD: Record<string, string> = { meadow_hen: 'eggs', marsh_goat: 'milk', ember_ox: 'wool' };
 
 export function showOfflineReport(report: OfflineReport, currentLuck: number): void {
   const s = report.summary;
@@ -71,9 +75,15 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
   if (s.healed >= 1) {
     gains.push(h('li', null, sprite('spell_mend', 24), h('span', { class: 'plus' }, `+${fmt(Math.round(s.healed))}`), 'HP healed by spells'));
   }
+  if (s.items[GOLD_ID]) gains.push(h('li', { class: 'coin-line' }, sprite('gold', 24), h('span', { class: 'plus' }, `+${fmt(s.items[GOLD_ID])}`), 'Gold'));
+  for (const bossId of s.hideouts) {
+    const den = GATHERING.thieving.nodes.find((n) => n.mark?.bossId === bossId);
+    if (den) gains.push(h('li', { class: 'level-line' }, sprite(den.sprite, 24), `${den.name} is open to thieves`));
+  }
+  if (s.steals + s.caught > 0) gains.push(h('li', null, sprite('icon_thieving', 24), `Stole ${times(s.steals)}, caught ${times(s.caught)}`));
   for (const [key, qty] of Object.entries(s.items)) {
     const item = itemView(key);
-    if (!item || key === LUCKY_COIN_ID) continue;
+    if (!item || key === LUCKY_COIN_ID || key === GOLD_ID) continue;
     gains.push(
       h(
         'li',
@@ -90,7 +100,7 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
   }
   for (const [id, n] of Object.entries(s.growing.meals)) {
     const animal = RAISED_BY_ID[id];
-    if (animal) gains.push(h('li', null, sprite(animal.sprite, 24), `Your ${animal.plural} ate and gave meat ${times(n)}`));
+    if (animal) gains.push(h('li', null, sprite(animal.sprite, 24), `Your ${animal.plural} ate, and gave meat and ${GOODS_WORD[id] ?? 'goods'}, ${times(n)}`));
   }
   for (const itemId of s.growing.ranOut) {
     gains.push(h('li', { class: 'used-line' }, sprite(ITEMS[itemId].sprite, 24), ranOutText(itemId)));

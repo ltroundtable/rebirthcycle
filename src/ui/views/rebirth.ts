@@ -13,7 +13,7 @@ import { clearExploreJournal } from './explore';
 const LOSE = [
   'Skill levels, Exploration too',
   'STR, DEX, CON, INT and WIS levels',
-  'The Bank and worn gear (but not your Lucky Coins or heirloom)',
+  'The Bank, gold, tools and worn gear (but not your Lucky Coins or heirloom)',
   'Finds: spots and enemies lock again',
   'The camp’s buildings, crops and herds',
 ];
@@ -217,7 +217,7 @@ function openRebirthScreen(ctx: AppContext): void {
       h(
         'p',
         { class: 'hint' },
-        `Lost on rebirth: skill and attribute levels, the Bank, worn gear, finds, and everything at camp. Kept: coins, upgrades, achievements and all mastery. Your Life ${s.rebirth.life} grave will hold ${Math.round(GRAVE_SHARE * 100)}% of each Bank stack you leave behind.`,
+        `Lost on rebirth: skill and attribute levels, the Bank, gold, tools, worn gear, finds, and everything at camp. Kept: coins, upgrades, achievements and all mastery. Your Life ${s.rebirth.life} grave will hold ${Math.round(GRAVE_SHARE * 100)}% of each Bank stack you leave behind.`,
       ),
     ],
     [

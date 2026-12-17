@@ -6,6 +6,7 @@ import { FIBRE_CHANCE, FLORA, TOXIC_CHANCE } from './alchemy';
 import { SEED_CHANCE, seedIdForTier } from './growing';
 import { ANIMALS, furId, hideId, MEAT_CHUNK_ID } from './hunting';
 import { ESSENCES, essenceId, nexusId } from './jewelry';
+import { THIEVING_NODES, type MarkInfo } from './thieving';
 
 /** One thing you can gather: a tree, a rock, a fishing spot. */
 export interface GatherNode {
@@ -22,6 +23,8 @@ export interface GatherNode {
   sprite: SpriteId;
   /** Extra items some actions also give: Mining's stone, Foraging's toxic plants, fibres and seeds, Hunting's fur and meat. */
   bonuses?: { itemId: string; chance: number }[];
+  /** Thieving (v0.20.0): who or what it is, the gold it gives and what else it may carry. */
+  mark?: MarkInfo;
 }
 
 /** A small chance per action to find one collectible from a weighted list. */
@@ -170,6 +173,15 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
     trains: { main: 'int', minor: 'wis' },
     rareFinds: null,
     rareHint: 'Essence enchants gear (on the Enchanting page) and goes into amulets (Jewelcrafting).',
+  },
+  // Thieving (Milestone 15): people in the areas, shops and important people in towns, and the bosses' hideouts.
+  thieving: {
+    skill: 'thieving',
+    noun: 'marks',
+    nodes: THIEVING_NODES,
+    trains: { main: 'dex', minor: 'int' },
+    rareFinds: null,
+    rareHint: null,
   },
 };
 

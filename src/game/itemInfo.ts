@@ -53,6 +53,8 @@ export interface GearStats {
   crit: number | null;
   hpBonus: number | null;
   manaBonus: number | null;
+  /** The thief's outfit: taken off the chance of being caught stealing. */
+  stealth: number | null;
   /** Enchantments (quality doesn't change them). Sharpness and Insight are already in `damage` and `dodge`. */
   leech: number | null;
   protection: number | null;
@@ -87,6 +89,7 @@ export function gearStats(key: string): GearStats | null {
     crit: share(gear.crit),
     hpBonus: share(gear.hpBonus),
     manaBonus: share(gear.manaBonus),
+    stealth: gear.stealth ?? null,
     leech: enchanted('leech') || null,
     protection: enchanted('protect') || null,
   };
