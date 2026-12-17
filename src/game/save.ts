@@ -8,6 +8,7 @@ import { isFound } from './finds';
 import { attributeXpForLevel, MAX_ATTRIBUTE_LEVEL } from './attributes';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { BUILDING_IDS, BUILDING_LEVELS } from './data/construction';
+import { CROP_BY_ID, HERD_FULL, HERD_START, RAISED_BY_ID } from './data/growing';
 import { fitsSlot, ITEMS, LUCKY_COIN_ID } from './data/items';
 import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
@@ -381,6 +382,29 @@ function sanitize(raw: unknown, now: number): GameState {
     state.camp[id] = level(camp[id]);
     state.stats.campBuilt[id] = Math.max(state.camp[id], level(campBuilt[id]));
   }
+
+  // ---- The Garden and Pasture (added in save v20); older saves start them empty ----
+  const farm = isObject(raw.farm) ? raw.farm : {};
+  const plots = Array.isArray(farm.plots) ? farm.plots : [];
+  state.farm.plots.forEach((plot, i) => {
+    const p: unknown = plots[i];
+    const crop = isObject(p) && typeof p.cropId === 'string' ? CROP_BY_ID[p.cropId] : undefined;
+    if (!isObject(p) || !crop) return;
+    plot.cropId = crop.id;
+    plot.growing = p.growing === true;
+    plot.progressMs = plot.growing ? Math.min(crop.growMs, nonNegative(p.progressMs)) : 0;
+  });
+  const pens = Array.isArray(farm.pens) ? farm.pens : [];
+  state.farm.pens.forEach((pen, i) => {
+    const p: unknown = pens[i];
+    const animal = isObject(p) && typeof p.animalId === 'string' ? RAISED_BY_ID[p.animalId] : undefined;
+    if (!isObject(p) || !animal) return;
+    pen.animalId = animal.id;
+    pen.herd = Math.min(HERD_FULL, Math.max(HERD_START, Math.floor(nonNegative(p.herd))));
+    pen.fed = p.fed === true;
+    pen.progressMs = pen.fed ? Math.min(animal.growMs, nonNegative(p.progressMs)) : 0;
+  });
+  state.stats.harvests = Math.floor(nonNegative(stats.harvests));
 
   // ---- Combat (added in save v7) ----
   const kills = isObject(stats.kills) ? stats.kills : {};

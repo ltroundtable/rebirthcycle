@@ -1,4 +1,5 @@
-// Construction (Milestone 13): planks and bricks, and the five camp buildings they raise.
+// Construction (Milestone 13): planks and bricks, and the camp buildings they raise. The Garden and the
+// Pasture joined in Milestone 14, for Farming and Husbandry.
 // The camp starts over with each life (decided 2026-12-16). Numbers are first guesses; a balance
 // pass comes once every skill has its first three tiers.
 
@@ -74,7 +75,7 @@ export const EXTRA_CHANCE_PER_LEVEL = 0.002;
 
 // ---- Buildings ----
 
-export type BuildingId = 'shelter' | 'cookfire' | 'workbench' | 'storehouse' | 'lookout';
+export type BuildingId = 'shelter' | 'garden' | 'cookfire' | 'workbench' | 'pasture' | 'storehouse' | 'lookout';
 
 /** Each building has a level per tier of areas in the game. Later areas bring more. */
 export const BUILDING_LEVELS = 3;
@@ -87,8 +88,8 @@ export interface BuildingDef {
   /** Materials for level 1. Level 2 takes half as much again, level 3 twice as much. */
   planks: number;
   bricks: number;
-  other: { kind: 'hide' | 'ore' | 'fibre'; qty: number; use: string };
-  /** What each level gives (see `effect`). */
+  other: { kind: 'hide' | 'ore' | 'fibre'; qty: number; use: string } | null;
+  /** What each level gives (see `effect`): a share, a chance, or a number of plots or pens. */
   values: number[];
   effect(value: number): string;
   blurb: string;
@@ -107,6 +108,17 @@ export const BUILDINGS: BuildingDef[] = [
     values: [0.005, 0.0075, 0.01],
     effect: (v) => `Heals an extra ${pct(v)} of max HP a second at camp`,
     blurb: 'Somewhere dry to rest.',
+  },
+  {
+    id: 'garden',
+    name: 'Garden',
+    levelOffset: 2,
+    planks: 20,
+    bricks: 0,
+    other: { kind: 'fibre', qty: 10, use: 'for netting and string' },
+    values: [2, 4, 6],
+    effect: (v) => `Room for ${v} plots of crops (Farming)`,
+    blurb: 'Raised beds, good soil and something to keep the birds off.',
   },
   {
     id: 'cookfire',
@@ -129,6 +141,17 @@ export const BUILDINGS: BuildingDef[] = [
     values: [0.03, 0.06, 0.09],
     effect: (v) => `${pct(v)} chance that crafting uses up no materials`,
     blurb: 'Measure twice, waste nothing.',
+  },
+  {
+    id: 'pasture',
+    name: 'Pasture',
+    levelOffset: 8,
+    planks: 20,
+    bricks: 10,
+    other: null,
+    values: [1, 2, 3],
+    effect: (v) => `Room for ${v} ${v === 1 ? 'pen' : 'pens'} of animals (Husbandry)`,
+    blurb: 'A fence, a trough and some very patient animals.',
   },
   {
     id: 'storehouse',
@@ -172,11 +195,11 @@ export function buildingSkillLevel(def: BuildingDef, level: number): number {
 export function buildingInputs(def: BuildingDef, level: number): RecipeInput[] {
   const m = COST_MULTIPLIER[level - 1];
   const tier = FLORA[level - 1];
-  const other = { hide: hideId(level), ore: tier.oreId, fibre: tier.fibre }[def.other.kind];
+  const ids = { hide: hideId(level), ore: tier.oreId, fibre: tier.fibre };
   return [
     { itemId: plankId(level), qty: def.planks * m },
     { itemId: BRICK_ID, qty: def.bricks * m },
-    { itemId: other, qty: def.other.qty * m },
+    ...(def.other ? [{ itemId: ids[def.other.kind], qty: def.other.qty * m }] : []),
   ].filter((i) => i.qty > 0);
 }
 

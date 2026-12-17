@@ -6,10 +6,12 @@ import { ATTRIBUTES, TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './da
 import { AREAS } from './data/combat';
 import { BUILDING_IDS } from './data/construction';
 import { EXPLORE_AREAS, type ExploreAreaDef } from './data/exploration';
+import { ANIMALS_RAISED, HERD_FULL } from './data/growing';
 import { LUCKY_COIN_ID, type GearSlot } from './data/items';
-import { ACTION_SKILL_IDS, SKILL_IDS } from './data/skills';
+import { ACTION_SKILL_IDS, GROWING_SKILL_IDS, SKILL_IDS } from './data/skills';
 import { buildingsStanding } from './buildings';
 import { areaChartProgress } from './finds';
+import { fullHerds } from './growing';
 import { masteryLevel } from './mastery';
 import { addItem } from './rewards';
 import type { GameState } from './state';
@@ -28,6 +30,9 @@ export interface AchievementDef {
 
 /** The off hand doesn't count, so heroes with two-handed weapons can earn Fully Equipped too. */
 const FULLY_EQUIPPED_SLOTS: GearSlot[] = ['weapon', 'helmet', 'body', 'boots'];
+
+/** Every skill with work of its own: all but Exploration. */
+const WORK_SKILL_IDS = [...ACTION_SKILL_IDS, ...GROWING_SKILL_IDS];
 
 const bestSkill = (s: GameState) => Math.max(...SKILL_IDS.map((id) => levelForXp(s.skills[id].xp)));
 const bestAttribute = (s: GameState) => Math.max(...TRAINED_ATTRIBUTE_IDS.map((id) => attributeLevel(s.attributes[id].xp)));
@@ -81,7 +86,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     goal: 'Reach level 25 in every gathering, crafting and camp skill',
     coins: 1,
     icon: 'icon_bag',
-    progress: (s) => ({ have: ACTION_SKILL_IDS.filter((id) => levelForXp(s.skills[id].xp) >= 25).length, need: ACTION_SKILL_IDS.length }),
+    progress: (s) => ({ have: WORK_SKILL_IDS.filter((id) => levelForXp(s.skills[id].xp) >= 25).length, need: WORK_SKILL_IDS.length }),
   },
   {
     id: 'attr_25',
@@ -123,10 +128,26 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'camp_built',
     name: 'Home Sweet Home',
-    goal: 'Have all five camp buildings standing at once',
+    goal: 'Have all seven camp buildings standing at once',
     coins: 1,
     icon: 'camp_shelter_1',
     progress: (s) => ({ have: buildingsStanding(s), need: BUILDING_IDS.length }),
+  },
+  {
+    id: 'harvests_500',
+    name: 'Green Thumb',
+    goal: 'Harvest 500 crops',
+    coins: 1,
+    icon: 'crop_turnip',
+    progress: (s) => ({ have: s.stats.harvests, need: 500 }),
+  },
+  {
+    id: 'full_herds',
+    name: 'Good Shepherd',
+    goal: `Have full herds (${HERD_FULL}) of hens, goats and oxen at once`,
+    coins: 1,
+    icon: 'animal_goat',
+    progress: (s) => ({ have: fullHerds(s), need: ANIMALS_RAISED.length }),
   },
   {
     id: 'kills_100',

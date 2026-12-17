@@ -51,6 +51,7 @@ import { foodHealBonus, gearStats, itemView } from './itemInfo';
 import { masteryKey, masteryLevel } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, removeItem, tickBuffs } from './rewards';
 import { GEAR_SLOTS, type CombatState, type GameState } from './state';
+import { upgradeRank } from './upgrades';
 import { pushFightFx, type Summary } from './summary';
 import { beginFight, endFight, mightBonus, usePoisonHit, wardBonus } from './potions';
 
@@ -318,11 +319,28 @@ function log(b: Battle, line: string): void {
   pushLine(b.lines, line);
 }
 
-/** Eats food (instantly) while HP is below "eat below". */
+/** The food in the Bank that heals the most right now, or null if there is none. */
+export function bestFood(state: GameState): string | null {
+  let best: string | null = null;
+  for (const [key, qty] of Object.entries(state.inventory)) {
+    if (qty >= 1 && itemView(key)?.def.food && (!best || foodHeal(state, key) > foodHeal(state, best))) best = key;
+  }
+  return best;
+}
+
+/** Eats food (instantly) while HP is below "eat below". With Packed Lunch, running out of one food moves on to the next. */
 export function autoEat(state: GameState, hero: HeroStats, summary: Summary, lines: string[]): void {
-  const key = state.combatSettings.foodKey;
+  let key = state.combatSettings.foodKey;
   const threshold = state.combatSettings.eatBelow * hero.maxHp;
   while (state.hero.hp < threshold) {
+    if (key && (state.inventory[key] ?? 0) < 1 && upgradeRank(state, 'packed_lunch') > 0) {
+      const next = bestFood(state);
+      if (next) {
+        pushLine(lines, `You're out of ${itemView(key)?.name ?? 'food'}, so you switch to ${itemView(next)?.name ?? 'something else'}.`);
+        key = next;
+        state.combatSettings.foodKey = next;
+      }
+    }
     if (!key || (state.inventory[key] ?? 0) < 1) {
       if (!summary.outOfFood) pushLine(lines, 'You are out of food!');
       summary.outOfFood = true;

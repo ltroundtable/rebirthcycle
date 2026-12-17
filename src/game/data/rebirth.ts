@@ -2,7 +2,7 @@
 
 import type { SpriteId } from '../../art/spriteData';
 
-export type UpgradeId = 'quick_hands' | 'quick_study' | 'born_strong' | 'long_rest' | 'old_trails' | 'heirloom' | 'wanderlust';
+export type UpgradeId = 'quick_hands' | 'quick_study' | 'born_strong' | 'long_rest' | 'old_trails' | 'heirloom' | 'wanderlust' | 'packed_lunch';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -75,6 +75,13 @@ export const UPGRADES: UpgradeDef[] = [
     icon: 'hero_walk_a',
     costs: [4],
     effect: () => 'Unlocks Auto-explore: after a fall, your hero rests until healed, then sets out again',
+  },
+  {
+    id: 'packed_lunch',
+    name: 'Packed Lunch',
+    icon: 'turnip_stew',
+    costs: [3],
+    effect: () => 'When the food you picked runs out, your hero switches to the food that heals the most',
   },
 ];
 

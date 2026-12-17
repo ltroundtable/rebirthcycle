@@ -1,8 +1,10 @@
 import { sprite } from '../../art/sprites';
-import { CAMP_SKILL_IDS, CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, SKILLS, type SkillId } from '../../game/data/skills';
+import { CAMP_SKILL_IDS, CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, isGrowingSkill, SKILLS, type SkillId } from '../../game/data/skills';
+import { growingStatus } from '../../game/growing';
 import { levelProgress, MAX_LEVEL } from '../../game/xp';
 import { bar, h, setText } from '../dom';
 import type { AppContext, View } from '../types';
+import { growingLine } from './growing';
 
 /** The Skills page: every skill with its level, grouped. Tap one to open it. */
 export function skillsView(ctx: AppContext): View {
@@ -37,6 +39,13 @@ export function skillsView(ctx: AppContext): View {
         const label = game.state.explore ? game.activityLabel() : null;
         row.classList.toggle('active', !!label);
         setText(status, label ?? '');
+        return;
+      }
+      if (isGrowingSkill(id)) {
+        // These run in the background, whatever the hero is doing.
+        const grow = growingStatus(game.state, id);
+        row.classList.toggle('active', grow.growing > 0);
+        setText(status, growingLine(id, grow));
         return;
       }
       const current = game.currentAction();

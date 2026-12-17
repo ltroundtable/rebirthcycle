@@ -9,6 +9,7 @@ import { BURNT_FISH_ID, CRAFTING } from './data/crafting';
 import { BUILDING_LEVELS, BUILDINGS, buildingSprite } from './data/construction';
 import { EXPLORE_AREAS } from './data/exploration';
 import { GATHERING } from './data/gathering';
+import { ANIMALS_RAISED, CROPS } from './data/growing';
 import { ITEM_ORDER, ITEMS, LUCKY_COIN_ID } from './data/items';
 import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, SKILLS } from './data/skills';
 import { SPELLS, spellMasteryKey } from './data/spells';
@@ -49,6 +50,8 @@ function obtainableItems(): Set<string> {
   for (const enemy of Object.values(ENEMIES)) {
     for (const d of enemy.drops) if (ITEMS[d.itemId]) got.add(d.itemId);
   }
+  for (const c of CROPS) got.add(c.itemId);
+  for (const a of ANIMALS_RAISED) got.add(a.cutId);
   // Crafted items: keep adding recipes whose inputs can all be had, until nothing changes.
   for (let changed = true; changed; ) {
     changed = false;
@@ -126,6 +129,11 @@ export function completionLog(state: GameState): LogSection[] {
     })),
   );
 
+  const growing: LogEntry[] = [
+    ...CROPS.map((c) => ({ key: masteryKey('farming', c.id), name: c.name, sprite: c.sprite, note: SKILLS.farming.name })),
+    ...ANIMALS_RAISED.map((a) => ({ key: masteryKey('husbandry', a.id), name: a.name, sprite: a.sprite, note: SKILLS.husbandry.name })),
+  ].map((e) => ({ ...e, done: mastered(e.key) }));
+
   const spells: LogEntry[] = SPELLS.map((sp) => ({
     key: spellMasteryKey(sp.id),
     name: sp.name,
@@ -153,6 +161,7 @@ export function completionLog(state: GameState): LogSection[] {
     { id: 'spots', title: 'Gathering spots', goal: 'Gathered at least once', entries: spots },
     { id: 'recipes', title: 'Recipes', goal: 'Crafted at least once', entries: recipes },
     { id: 'camp', title: 'Camp', goal: 'Built at least once, in any life', entries: buildings },
+    { id: 'growing', title: 'Crops and animals', goal: 'Harvested or raised at least once', entries: growing },
     { id: 'spells', title: 'Spells', goal: 'Cast at least once', entries: spells },
     { id: 'items', title: 'Items', goal: 'Obtained at least once', entries: items },
     { id: 'achievements', title: 'Achievements', goal: 'Earned', entries: achievements },

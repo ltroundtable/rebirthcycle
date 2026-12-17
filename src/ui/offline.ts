@@ -5,17 +5,20 @@ import { ATTRIBUTES } from '../game/data/attributes';
 import { ENEMIES } from '../game/data/combat';
 import { BUILDING_BY_ID, buildingSprite } from '../game/data/construction';
 import { SPELL_BY_ID } from '../game/data/spells';
-import { LUCKY_COIN_ID } from '../game/data/items';
+import { CROP_BY_ID, RAISED_BY_ID } from '../game/data/growing';
+import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
 import { SKILLS, type SkillId } from '../game/data/skills';
 import type { OfflineReport } from '../game/game';
 import { itemView } from '../game/itemInfo';
 import { h, type Child } from './dom';
 import { fmt, fmtDuration, lowerFirst } from './format';
 import { openModal } from './modal';
+import { ranOutText } from './views/growing';
 
 export function showOfflineReport(report: OfflineReport, currentLuck: number): void {
   const s = report.summary;
   const gains: Child[] = [];
+  const times = (n: number) => `${fmt(n)} time${n === 1 ? '' : 's'}`;
 
   if (s.luckyCoins > 0) {
     gains.push(
@@ -81,7 +84,17 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
       ),
     );
   }
-  const times = (n: number) => `${fmt(n)} time${n === 1 ? '' : 's'}`;
+  for (const [id, n] of Object.entries(s.growing.harvests)) {
+    const crop = CROP_BY_ID[id];
+    if (crop) gains.push(h('li', null, sprite(crop.sprite, 24), `Harvested ${crop.name} ${times(n)}`));
+  }
+  for (const [id, n] of Object.entries(s.growing.meals)) {
+    const animal = RAISED_BY_ID[id];
+    if (animal) gains.push(h('li', null, sprite(animal.sprite, 24), `Your ${animal.plural} ate and gave meat ${times(n)}`));
+  }
+  for (const itemId of s.growing.ranOut) {
+    gains.push(h('li', { class: 'used-line' }, sprite(ITEMS[itemId].sprite, 24), ranOutText(itemId)));
+  }
   if (s.camp.doubled) gains.push(h('li', null, sprite('camp_storehouse_1', 24), `Storehouse doubled the materials ${times(s.camp.doubled)}`));
   if (s.camp.portions) gains.push(h('li', null, sprite('camp_cookfire_1', 24), `Cookfire gave an extra portion ${times(s.camp.portions)}`));
   if (s.camp.saved) gains.push(h('li', null, sprite('camp_workbench_1', 24), `Workbench used no materials ${times(s.camp.saved)}`));
@@ -117,7 +130,7 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
   openModal(
     'While you were away',
     [
-      h('p', null, `You were away for ${fmtDuration(report.awayMs)}. Your hero kept ${lowerFirst(report.label)}.`),
+      h('p', null, `You were away for ${fmtDuration(report.awayMs)}. ${report.label && s.actions > 0 ? `Your hero kept ${lowerFirst(report.label)}.` : 'Your camp kept growing.'}`),
       report.capped
         ? h('p', { class: 'muted' }, `Offline progress is capped at ${report.capHours} hours, so only those hours counted.`)
         : null,

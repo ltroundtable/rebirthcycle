@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.7 · 2026-12-16 · Milestones 1–13 and the XP update are live (v0.18.0).
+**Status:** Draft v2.8 · 2026-12-16 · Milestones 1–14 and the XP update are live (v0.19.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -36,6 +36,7 @@ Gather → Craft → Fight / Explore → (drops feed crafting) → … → beat 
 ## 3. Idle rules
 
 - **One action at a time.** For example: chopping trees, *or* smithing, *or* fighting, *or* exploring.
+- **Two skills run in the background** (v0.19.0): Farming and Husbandry keep going whatever the hero is doing, offline too (see §5).
 - **Offline progress.** When you reopen the game, it works out what the hero did while you were away, up to **12 hours**. **Long Rest** in the rebirth shop adds 4 hours per rank (up to 24).
 - **Saving.** The game autosaves every few seconds. A save code you can export and import works as a backup and lets you move a save between devices.
 
@@ -82,6 +83,8 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 | Cooking | CON | DEX |
 | Enchanting | INT | WIS |
 | Construction | CON | STR |
+| Farming | CON | WIS |
+| Husbandry | WIS | CON |
 | Exploring | Nothing directly: its encounters train attributes (gathering spots and fights as above; traps train DEX when dodged and CON when they hit) | |
 | Combat: damage dealt | The weapon's attribute(s) | |
 | Combat: damage taken | CON | |
@@ -122,8 +125,8 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 | 80 | 8s / 280 | Ironbark | Emberite | Ember Koi | Starbloom (+ Dreadroot, Starsilk) | Dusk Bear |
 
 - **Woodcutting** gives logs, **Mining** gives ore and (v0.18.0) **1 Stone with every swing**, for bricks, and **Fishing** gives raw fish.
-- **Foraging** (v0.13.0) gives **herbs** from forage patches. **1 in 4** finds also turns up the tier's **toxic plant**, the base of poisons, and (v0.14.0) **1 in 3** a **fibre** for Tailoring (both in brackets above). Trains WIS and some DEX. Seeds come later, with Farming.
-- **Hunting** (v0.14.0): small animals found while exploring. **Every hunt** gives the animal's **hide** (Leatherworking), its **fur** (Tailoring) and a **Meat Chunk** (Cooking). Trains DEX and some STR. Real cuts of meat come later, with Husbandry or bigger game.
+- **Foraging** (v0.13.0) gives **herbs** from forage patches. **1 in 4** finds also turns up the tier's **toxic plant**, the base of poisons, and (v0.14.0) **1 in 3** a **fibre** for Tailoring (both in brackets above). Since v0.19.0, **1 in 4** also gives a **seed** for Farming. Trains WIS and some DEX.
+- **Hunting** (v0.14.0): small animals found while exploring. **Every hunt** gives the animal's **hide** (Leatherworking), its **fur** (Tailoring) and a **Meat Chunk** (Cooking). Trains DEX and some STR. Cuts of meat come from Husbandry (v0.19.0).
 - **Extracting** (v0.16.0): draws essence from magic **nexuses** found while exploring: **Lesser** (tier 1), **Greater** (2) and **Pure Essence** (3), then Radiant and Primal in later areas. Essence is tiered, not themed. Same times and XP as the table above. Trains INT and some WIS.
 - **Spots are found by exploring** (v0.9.0): each tree, rock and fishing spot must be found while exploring before it can be gathered idly (see §8). Tiers 4–5 (level 60 and 80) wait for later areas.
 - **Collectibles:** gems and Pearls go into rings (Jewelcrafting, v0.16.0). The other treasure has no use yet.
@@ -137,7 +140,7 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 | Skill | Makes | Trains |
 |---|---|---|
 | **Smithing** | Ore + logs → weapons and armor | STR / INT |
-| **Cooking** | Raw fish → cooked food that heals in combat and while exploring. Meat Chunks (v0.14.0) cook into Cooked Meat Chunks (level 1, heal 25) | CON / DEX |
+| **Cooking** | Raw fish → cooked food that heals in combat and while exploring. Meat Chunks (v0.14.0) cook into Cooked Meat Chunks (level 1, heal 25). A vegetable and a cut of meat make a meal (v0.19.0) | CON / DEX |
 | **Leatherworking** | Hides → leather armor for DEX heroes (built in v0.14.0, see below) | DEX / CON |
 | **Tailoring** | Fur → robes for INT heroes, and fibre → vestments for WIS heroes (built in v0.14.0, see below) | INT / DEX |
 | **Enchanting** | Logs → wands and staves for INT heroes (built in v0.8.0), and logs + a herb → scepters and crooks for WIS heroes (v0.15.0). Essence → enchantments on gear (v0.16.0, see below) | INT / WIS |
@@ -210,23 +213,62 @@ Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helme
 
 - **Planks:** 2 logs → 1 plank of that wood (Pine at level 1, Birch 20, Oak 40; Ashwood and Ironbark wait for later areas). **Bricks:** 2 Stone → 1 Brick, level 1. There's one kind of stone and brick for every tier, like Meat Chunks.
 - **Their mastery** gives **+0.2% per level** to make a free extra one (+20% at 100).
-- **Five buildings**, with a level per tier. Each level is built once and takes the place of the one before:
+- **Seven buildings** (five in v0.18.0; the Garden and Pasture came with v0.19.0), with a level per tier. Each level is built once and takes the place of the one before:
 
 | Building | Construction level | Planks | Bricks | Other | Level 1 / 2 / 3 |
 |---|---|---|---|---|---|
 | **Shelter** | 1 / 20 / 40 | 30 / 45 / 60 | 10 / 15 / 20 | 20 / 30 / 40 hides | Heals an extra **0.5 / 0.75 / 1%** of max HP a second at camp |
+| **Garden** (v0.19.0) | 3 / 22 / 42 | 20 / 30 / 40 | – | 10 / 15 / 20 fibre | Room for **2 / 4 / 6** plots (Farming) |
 | **Cookfire** | 4 / 23 / 43 | – | 40 / 60 / 80 | 20 / 30 / 40 ore | **5 / 10 / 15%** chance to cook an extra portion (not of burnt food) |
 | **Workbench** | 7 / 26 / 46 | 40 / 60 / 80 | – | 20 / 30 / 40 ore | **3 / 6 / 9%** chance that a craft uses up no materials |
-| **Storehouse** | 11 / 30 / 50 | 20 / 30 / 40 | 20 / 30 / 40 | 20 / 30 / 40 fibre | **3 / 6 / 9%** chance of double materials when gathering, at spots found while exploring too (not gems, treasure or XP) |
+| **Pasture** (v0.19.0) | 9 / 28 / 48 | 20 / 30 / 40 | 10 / 15 / 20 | – | Room for **1 / 2 / 3** pens (Husbandry) |
+| **Storehouse** | 11 / 30 / 50 | 20 / 30 / 40 | 20 / 30 / 40 | 20 / 30 / 40 fibre | **3 / 6 / 9%** chance of double materials when gathering, at spots found while exploring too, and of double harvests and meat (not gems, treasure or XP) |
 | **Lookout** | 15 / 34 / 54 | 40 / 60 / 80 | – | 20 / 30 / 40 fibre | **12 / 14 / 16%** of spots found while exploring are rich (10% without it) |
 
 - Planks, hides, ore and fibre come from the matching tier. Materials are used up when the work is done, and the hero stops there.
 - **The Workbench** covers every crafting skill, food, planks and bricks. It doesn't cover buildings or enchanting gear, which costs essence rather than a recipe.
-- **Time and XP** follow the other crafts: 450 / 1,688 / 5,400 XP per building. Building a whole tier takes about 40 minutes / 1h 20m / 2h 10m with the gathering, and gets you to about the level the next tier needs.
+- **Time and XP** follow the other crafts: 450 / 1,688 / 5,400 XP per building, and half that for the Garden and Pasture. The five v0.18.0 buildings of a tier take about 40 minutes / 1h 20m / 2h 10m with the gathering, and get you to about the level the next tier needs. The Garden and Pasture add about 5 / 10 / 16 minutes each.
 - **No mastery for buildings.** The **camp resets on rebirth**; plank and brick mastery stay.
 - **At camp** means any time the hero isn't fighting or exploring, so working counts.
-- **Where:** the Construction page has a **Camp** tab (the camp, how fast it heals, the five buildings) and a **Materials** tab. Buildings also stand in the camp picture on the Explore page; a thin tent stands there until the first Shelter.
-- **Later levels** come with later areas. Farming and Husbandry will join the Camp section.
+- **Where:** the Construction page has a **Camp** tab (the camp, how fast it heals, the seven buildings) and a **Materials** tab. Buildings also stand in the camp picture on the Explore page; a thin tent stands there until the first Shelter.
+- **Later levels** come with later areas. Farming and Husbandry are in the same Camp section.
+
+### Farming and Husbandry (v0.19.0, Milestone 14)
+*(Decided 2026-12-16. All numbers are first guesses.)*
+
+Both run **in the background** while the hero does anything else, offline too (up to the usual limit). The player keeps them in seeds and feed.
+
+**Farming** (trains CON, then WIS), in the **Garden's** 2 / 4 / 6 plots:
+- **One kind of seed per tier**, from Foraging (1 in 4 finds). It grows that tier's vegetable, herb or tree, whichever the player picks.
+- **Pick a crop for each plot.** It harvests and sows itself again while there are seeds, and starts by itself when more turn up.
+- **A harvest gives 10** of what was sown. Changing a growing plot gives its seed back.
+
+| Level | Seed | Vegetable | Herb | Tree | Time | XP |
+|---|---|---|---|---|---|---|
+| 1 | Meadow Seeds | Turnip | Sunpetal | Pine Log | 20 min | 300 |
+| 20 | Marsh Seeds | Leek | Marshmint | Birch Log | 30 min | 850 |
+| 40 | Ember Seeds | Fire Pepper | Emberleaf | Oak Log | 40 min | 2,150 |
+
+**Husbandry** (trains WIS, then CON), in the **Pasture's** 1 / 2 / 3 pens:
+- **Meadow Hens** (level 1), **Marsh Goats** (20) and **Ember Oxen** (40). They move in once there's a pen: nothing to buy or catch.
+- **Each animal eats one vegetable** of its tier and gives **one cut of meat** (Raw Hen Leg, Goat Chop or Ox Steak), on the same 20 / 30 / 40 minute timer. 60 / 170 / 430 XP each.
+- **Herds grow:** they start at 3 and gain 1 each time they're fed, up to 10. Hungry animals just wait. A new kind of animal starts a new herd.
+
+**Meals** (Cooking): 1 vegetable + 1 cut, with the usual burn chance. They heal twice as much as the tier's fish.
+
+| Meal | Cooking level | Time / XP | Heals |
+|---|---|---|---|
+| Turnip Stew | 5 | 3s / 15 | 40 |
+| Leek Hotpot | 25 | 4s / 38 | 90 |
+| Pepper Steak | 45 | 5s / 90 | 160 |
+
+- **Balance:** with every plot on vegetables and full herds, half the vegetables feed the animals and the rest match the meat: about **30 / 40 / 45 meals an hour**.
+- **Pace:** a plot trains about 7.5% as fast as a skill the hero works on, and a full pen about 15%. Six plots come to 45%, and so do three full pens. Mastery XP uses the same share.
+- **Mastery:** each crop and each animal is **0.25% faster per level**, like gathering, and keeps it through rebirth.
+- **The camp helps:** the Storehouse can double harvests and meat, and the Cookfire and Workbench work on meals. Quick Hands doesn't speed up growing.
+- Each harvest or fed herd rolls for a Lucky Coin once, like any action.
+- **Rebirth** clears the plots and pens with the rest of the camp.
+- **Eggs, milk and wool** wait until towns or brewing give them a use. Tiers 4 and up come with their areas.
 
 ### Alchemy (v0.13.0, Milestone 9)
 Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 1, 6 and 11):
@@ -275,7 +317,7 @@ Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 
 
 **Cooking:**
 - Each fish tier has one recipe: 1 raw fish → 1 cooked fish, with the same time and XP as catching it.
-- **Burning:** a fresh recipe burns **40%** of the time (no Cooking XP, and it makes Burnt Fish). The chance drops 2% per level above the recipe, reaching **0% after 20 levels**.
+- **Burning:** a fresh recipe burns **40%** of the time (no Cooking XP, and it makes Burnt Food). The chance drops 2% per level above the recipe, reaching **0% after 20 levels**.
 - **Cooking mastery** makes that food **heal 0.2% more per level** (+20% at mastery 100). The heal amounts themselves get set in Milestone 4.
 
 **Enchanting** *(built in v0.8.0, Milestone 5)*:
@@ -415,8 +457,11 @@ Attributes train from fight events, not from time spent:
 | Pike | 80 |
 | Glass Eel | 130 |
 | Ember Koi | 200 |
+| Turnip Stew / Leek Hotpot / Pepper Steak (v0.19.0) | 40 / 90 / 160 |
 
 Cooking mastery adds up to +20% on top.
+
+When the chosen food runs out, the hero is out of food. With **Packed Lunch** from the rebirth shop (v0.19.0), they switch to the food in the Bank that heals the most.
 
 ### Areas
 | Area | Gear | Enemies (level) | Boss (level) |
@@ -506,7 +551,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Falling:** at 0 HP the hero retreats to camp, loses nothing, and **rests at camp until you choose another action** (decided 2026-12-12). HP refills while resting, faster with a better Shelter (see §5), offline too.
 - **Auto-explore** (v0.11.0, needs **Wanderlust** from the rebirth shop): a switch on the Explore page. When it's on and the hero falls, they rest until HP is full, then head back out to the same area, offline too. Stopping yourself or starting anything else cancels the return.
 - **Display:** a pixel-art strip shows the hero walking past the area's scenery, with whatever turned up ahead. Below it are the hero's bars, the area's finds, and a **trip log** of the last 30 events (renamed from "journal" in v0.11.0, since Journal is now a sidebar section). From v0.12.0 the trip log is part of the save, so it survives reloads and shows what happened while you were away; a new life starts it empty.
-- **Camp** (v0.11.0; buildings since v0.18.0): when the hero isn't exploring, the strip shows them sitting by the fire with every building that stands, with their HP and how long until it's full (or what they're busy with).
+- **Camp** (v0.11.0; buildings since v0.18.0): when the hero isn't exploring, the strip shows them sitting by the fire with every building that stands and (v0.19.0) the animals, with their HP and how long until it's full (or what they're busy with).
 
 ### Exploration skill and area mastery (decided 2026-12-12)
 - **Exploration** is a skill (level 1–100, resets on rebirth). Exploring itself pays a fixed amount per encounter, and **whatever turns up adds more** (decided 2026-12-16, v0.17.0; before, every encounter paid a flat 6 / 25 / 80):
@@ -593,7 +638,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Skill levels, Exploration too | Lucky Coins you don't spend (and the Luck they give) |
 | Attribute levels (STR, DEX, CON, INT, WIS) | Everything bought in the rebirth shop |
 | The Bank and worn gear (except coins and the heirloom) | Achievements |
-| The camp's buildings (v0.18.0) | |
+| The camp's buildings (v0.18.0), crops and herds (v0.19.0) | |
 | Finds (spots and enemies lock again) | **Mastery**: every action's, enemy's, spell's, area's and attribute's, and Luck mastery |
 | The current action, the shrine blessing, the food slot | Lifetime stats, boss first-win coins already claimed, settings |
 
@@ -609,8 +654,9 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | **Old Trails** | 2 fewer finds needed per spot or enemy | 2 | 3 / 6 |
 | **Heirloom** | Keep **one piece** of one item through each rebirth (picked on the rebirth screen; it goes to the new life's Bank) | 1 | 5 |
 | **Wanderlust** (v0.11.0) | Unlocks the **Auto-explore** switch (see §8) | 1 | 4 |
+| **Packed Lunch** (v0.19.0) | When the chosen food runs out, switch to the food that heals the most | 1 | 3 |
 
-- **Everything:** 66 coins.
+- **Everything:** 69 coins.
 - **Later:** better starting tools (once tools exist), and new skills and areas that unlock after several rebirths.
 
 ### Your past life's grave
@@ -623,7 +669,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 - One-time goals that pay **Lucky Coins once per save**, kept through rebirth. Goals already met when the update loads are paid then.
 - Shown on the **Achievements** page (Journal section, v0.11.0; it was a Hero tab before) with progress (e.g. "Woodcutting 18 / 25"). Each one pops up when earned; several at once show in one window.
-- **25 achievements, 26 coins:**
+- **27 achievements, 28 coins:**
 
 | Achievement | Goal | Coins |
 |---|---|---|
@@ -634,7 +680,9 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Strong / Quick / Hardy / Smart / Wise (v0.11.1) | Strength / Dexterity / Constitution / Intelligence / Wisdom to 100, within one life (attributes reset on rebirth) | 1 each |
 | Masterwork | Craft your first Masterwork | 1 |
 | Fully Equipped | Have a weapon, and wear something on your head, body and feet (the off hand doesn't count, so two-handed heroes can earn it) | 1 |
-| Home Sweet Home (v0.18.0) | Have all five camp buildings standing at once | 1 |
+| Home Sweet Home (v0.18.0) | Have all seven camp buildings standing at once (five before v0.19.0) | 1 |
+| Green Thumb (v0.19.0) | Harvest 500 crops, over any number of lives | 1 |
+| Good Shepherd (v0.19.0) | Have full herds of hens, goats and oxen at once | 1 |
 | Monster Hunter / Monster Slayer | 100 / 1,000 kills | 1 each |
 | Bossbreaker | Beat all three bosses | 1 |
 | (Area) Charted | Unlock every spot and enemy in Greenmeadow Road, Mirewood Marsh, Cinder Caves | 1 each |
@@ -647,7 +695,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 *(Built in v0.11.0, in the Journal section.)*
 
 - Everything in the game so far, with a tracker: an overall completion % and a counter per section. Things you haven't done yet are dimmed.
-- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Gathering spots (gathered once) · Recipes (crafted once) · Camp (each building level built once, in any life) · Spells (cast once) · Items (obtained once) · Achievements. 359 things in all today.
+- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Gathering spots (gathered once) · Recipes (crafted once) · Camp (each building level built once, in any life) · Crops and animals (harvested or raised once) · Spells (cast once) · Items (obtained once) · Achievements. 394 things in all today.
 - **Lifetime:** kept through rebirth. Items are tracked from v0.11.0 on; older saves count what's in the Bank and worn.
 - Things that only come from areas not in the game yet (the tier 4–5 woods, ores, fish and their gear) are left out until those areas exist.
 
@@ -705,6 +753,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 12. ✅ **Extracting + Jewelcrafting + enchanting gear** (v0.16.0): a magic nexus in every area, three tiers of essence, rings and amulets in two new slots, and four gear enchantments. First Drake win in about 17 h with the new gear, 18 h without it (pace bot; 18 h before).
 13. ✅ **XP update** (v0.17.0): attributes now take longer than skills, and mastery longer than both. Attribute XP follows skill XP, and everything found while exploring gives Exploration XP. Older saves keep every level. First Cinder Drake win in about 18 h (17 h before), and about 8% sooner in the second life (pace bot, 84 lives).
 14. ✅ **Construction** (v0.18.0, Milestone 13): Stone from every mining swing, planks and bricks, five camp buildings with three levels each, and HP regen as an always-on stat with the Shelter speeding it up at camp. First Cinder Drake win in about 18 h when building as you go and 21 h when never building; about 16 h in the second life (pace bot, 100 and 60 lives).
+15. ✅ **Farming + Husbandry** (v0.19.0, Milestone 14): crops and herds that grow in the background, seeds from Foraging, three meals, the Garden and Pasture, and Packed Lunch in the rebirth shop. First Cinder Drake win in about 17.6 h (about 18 h without farming), and 15.6 h in the second life (pace bot, 200 lives each).
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas (including towns and cities), more bosses, and the rest of the new skills planned in **§16**.
 
@@ -720,7 +769,8 @@ These don't block early milestones and will be proposed when we reach them:
 - **Room for about 10 tiers:** today's five tiers, 20 levels apart, already fill levels 1–100. Suggested: keep 1, 20 and 40, and place later tiers closer together, since the high levels hold most of the XP. Decide this with the fourth area.
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
-- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments, and what the camp buildings give. The Quartz Ring needs a look: it heals 4 to 8 times as much as the always-on HP regen.
+- **Eggs, milk and wool** from Husbandry: once towns or brewing give them a use (decided 2026-12-16).
+- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments, what the camp buildings give, and how much farming gives. The Quartz Ring needs a look: it heals 4 to 8 times as much as the always-on HP regen.
 - **Astrology details:** which half (constellations or planets) goes with the hero and which with skills, and what they give. Classes are a possibility.
 - **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).
 - **Towns and cities:** a new kind of area the hero visits (shops, people to steal from).
@@ -730,7 +780,7 @@ These don't block early milestones and will be proposed when we reach them:
 ---
 
 ## 16. Planned skills (decided 2026-12-13)
-*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11), Extracting and Jewelcrafting (v0.16.0, Milestone 12), Construction (v0.18.0, Milestone 13).)*
+*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11), Extracting and Jewelcrafting (v0.16.0, Milestone 12), Construction (v0.18.0, Milestone 13), Farming and Husbandry (v0.19.0, Milestone 14).)*
 
 The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 
@@ -743,8 +793,8 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 | **Hunting** | Gathering | Hunts animals and harvests their materials. |
 | **Extracting** | Gathering | Harvests some of the magic from naturally occurring magic nexuses, for Enchanting. |
 | **Thieving** | Gathering | Steals from people, places and things (see below). |
-| **Farming** | Growing | Grows food, plants and trees. Mostly passive. |
-| **Husbandry** | Growing | Raises livestock. Mostly passive. |
+| **Farming** | Growing (built) | Grows food, plants and trees. Mostly passive. |
+| **Husbandry** | Growing (built) | Raises livestock. Mostly passive. |
 | Smithing | Crafting (built) | Uses ore to make metal equipment and items. |
 | Cooking | Crafting (built) | Cooks food. |
 | Enchanting | Crafting (built) | Makes magical items. |
@@ -763,7 +813,7 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 - **Woodworking and Enchanting:** wands and staves stay entirely in Enchanting, with no base to carve first (changed 2026-12-16).
 - **Planks** are made in Construction, not Woodworking, and so are **bricks**, from Mining's stone.
 - **The camp** starts over with each life.
-- **Farming and Husbandry** are mostly passive.
+- **Farming and Husbandry** are passive: they run in the background (built in v0.19.0, see §5).
 - **Alchemy** makes the potions and poisons; Cooking stays food. **Brewing** is on the reassess-later list (§15).
 
 ### What they'll bring with them (planned when we get there)
@@ -784,7 +834,7 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 3. ✅ Woodworking
 4. ✅ Extracting + Jewelcrafting
 5. ✅ Construction: camp building
-6. Farming + Husbandry
+6. ✅ Farming + Husbandry
 7. Towns and cities, gold, shops and Thieving
 8. Astrology
 

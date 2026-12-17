@@ -8,7 +8,8 @@ import { WEAPON_TYPES } from '../../game/data/equipment';
 import { WOODWORKING_WEAPON_TYPES } from '../../game/data/woodworking';
 import { GATHERING } from '../../game/data/gathering';
 import { fitsSlot, LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
-import { ACTION_SKILL_IDS, isGatheringSkill, SKILLS } from '../../game/data/skills';
+import { GROWING_TRAINS } from '../../game/data/growing';
+import { ACTION_SKILL_IDS, GROWING_SKILL_IDS, isGatheringSkill, isGrowingSkill, SKILLS } from '../../game/data/skills';
 import { heroStats } from '../../game/combat';
 import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
@@ -216,8 +217,8 @@ function combatTraining(id: TrainedAttributeId): string | null {
 
 function trainedBy(id: TrainedAttributeId): string {
   const sources: string[] = [];
-  for (const skill of ACTION_SKILL_IDS) {
-    const trains = isGatheringSkill(skill) ? GATHERING[skill].trains : CRAFTING[skill].trains;
+  for (const skill of [...ACTION_SKILL_IDS, ...GROWING_SKILL_IDS]) {
+    const trains = isGrowingSkill(skill) ? GROWING_TRAINS[skill] : isGatheringSkill(skill) ? GATHERING[skill].trains : CRAFTING[skill].trains;
     if (trains.main === id) sources.push(SKILLS[skill].name);
     else if (trains.minor === id) sources.push(`${SKILLS[skill].name} (a little)`);
   }

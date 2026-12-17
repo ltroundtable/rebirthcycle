@@ -2716,18 +2716,34 @@ textarea.code[hidden] {
   display: none;
 }
 
+.camp-scene {
+  container-type: inline-size;
+}
+
 .camp-row {
+  --cell: min(48px, calc((100cqw - 24px) / var(--camp-things, 6)));
   position: absolute;
   left: 12px;
   bottom: 8px;
   display: flex;
+  align-items: flex-end;
 }
 
 .camp-thing {
   flex: none;
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: var(--cell);
+  height: var(--cell);
+}
+
+.camp-thing .sprite {
+  width: 100%;
+  height: 100%;
+}
+
+.camp-animal {
+  width: calc(var(--cell) * 0.65);
+  height: calc(var(--cell) * 0.65);
 }
 
 .camp-hero {
@@ -2831,6 +2847,102 @@ textarea.code[hidden] {
 
 .card.building:not(.built):not(.active) .card-art {
   filter: grayscale(0.8) brightness(0.75);
+}
+
+/* Farming and Husbandry (v0.19.0) */
+.grow-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 720px;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.grow-note.missing {
+  padding: 12px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.grow-stock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.grow-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grow-chip.none {
+  opacity: 0.6;
+}
+
+.grow-all {
+  max-width: 360px;
+  margin-bottom: 12px;
+}
+
+.grow-grid {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.card.grow-card,
+.card.grow-info {
+  cursor: default;
+}
+
+.card.grow-card:not(.active):hover,
+.card.grow-info:hover {
+  border-color: var(--border);
+}
+
+.grow-card .food-select {
+  align-self: stretch;
+  min-width: 0;
+  width: 100%;
+}
+
+.grow-card > .bar-action {
+  margin-top: auto;
+}
+
+.grow-status {
+  font-variant-numeric: tabular-nums;
+}
+
+.grow-herd {
+  min-height: 1.3em;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pen-field {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #6aa84f;
 }
 
 /* ---- Polish (v0.12.0): page intros, fight effects, level-up glow, attribute icons ---- */

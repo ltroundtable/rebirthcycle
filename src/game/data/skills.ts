@@ -2,8 +2,10 @@ import type { SpriteId } from '../../art/spriteData';
 
 export type GatheringSkillId = 'woodcutting' | 'mining' | 'fishing' | 'foraging' | 'hunting' | 'extracting';
 export type CraftingSkillId = 'smithing' | 'cooking' | 'enchanting' | 'alchemy' | 'leatherworking' | 'tailoring' | 'woodworking' | 'jewelcrafting' | 'construction';
+/** Skills that run by themselves in the background (v0.19.0), whatever the hero is doing. */
+export type GrowingSkillId = 'farming' | 'husbandry';
 /** Exploration is a skill with a level, but it isn't a repeatable action: it has its own page. */
-export type SkillId = GatheringSkillId | CraftingSkillId | 'exploration';
+export type SkillId = GatheringSkillId | CraftingSkillId | GrowingSkillId | 'exploration';
 
 export interface SkillDef {
   id: SkillId;
@@ -11,7 +13,7 @@ export interface SkillDef {
   icon: SpriteId;
   /** e.g. "Chopping" in "Chopping Pine" */
   verb: string;
-  kind: 'gathering' | 'crafting' | 'exploring';
+  kind: 'gathering' | 'crafting' | 'growing' | 'exploring';
 }
 
 export const SKILLS: Record<SkillId, SkillDef> = {
@@ -30,16 +32,19 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   woodworking: { id: 'woodworking', name: 'Woodworking', icon: 'icon_woodworking', verb: 'Carving', kind: 'crafting' },
   jewelcrafting: { id: 'jewelcrafting', name: 'Jewelcrafting', icon: 'icon_jewelcrafting', verb: 'Crafting', kind: 'crafting' },
   construction: { id: 'construction', name: 'Construction', icon: 'icon_construction', verb: 'Making', kind: 'crafting' },
+  farming: { id: 'farming', name: 'Farming', icon: 'icon_farming', verb: 'Growing', kind: 'growing' },
+  husbandry: { id: 'husbandry', name: 'Husbandry', icon: 'icon_husbandry', verb: 'Raising', kind: 'growing' },
   exploration: { id: 'exploration', name: 'Exploration', icon: 'icon_map', verb: 'Exploring', kind: 'exploring' },
 };
 
 export const GATHERING_SKILL_IDS: GatheringSkillId[] = ['woodcutting', 'mining', 'fishing', 'foraging', 'hunting', 'extracting'];
-/** Camp skills work like crafting skills but get their own section in the menus (Farming and Husbandry will join). */
-export const CAMP_SKILL_IDS: CraftingSkillId[] = ['construction'];
-export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking', 'enchanting', 'alchemy', 'leatherworking', 'tailoring', 'woodworking', 'jewelcrafting', ...CAMP_SKILL_IDS];
+export const GROWING_SKILL_IDS: GrowingSkillId[] = ['farming', 'husbandry'];
+/** The Camp section in the menus. Construction works like a crafting skill; the other two grow by themselves. */
+export const CAMP_SKILL_IDS: SkillId[] = ['construction', ...GROWING_SKILL_IDS];
+export const CRAFTING_SKILL_IDS: CraftingSkillId[] = ['smithing', 'cooking', 'enchanting', 'alchemy', 'leatherworking', 'tailoring', 'woodworking', 'jewelcrafting', 'construction'];
 /** Skills with repeatable actions (their own pages of trees, rocks or recipes). */
 export const ACTION_SKILL_IDS: (GatheringSkillId | CraftingSkillId)[] = [...GATHERING_SKILL_IDS, ...CRAFTING_SKILL_IDS];
-export const SKILL_IDS: SkillId[] = [...ACTION_SKILL_IDS, 'exploration'];
+export const SKILL_IDS: SkillId[] = [...ACTION_SKILL_IDS, ...GROWING_SKILL_IDS, 'exploration'];
 
 export function isGatheringSkill(id: SkillId): id is GatheringSkillId {
   return SKILLS[id].kind === 'gathering';
@@ -47,4 +52,8 @@ export function isGatheringSkill(id: SkillId): id is GatheringSkillId {
 
 export function isCraftingSkill(id: SkillId): id is CraftingSkillId {
   return SKILLS[id].kind === 'crafting';
+}
+
+export function isGrowingSkill(id: SkillId): id is GrowingSkillId {
+  return SKILLS[id].kind === 'growing';
 }

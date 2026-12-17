@@ -2,6 +2,7 @@ import { describeAction } from './actions';
 import { autoExploreWaiting, restFor, restThenSetOut } from './camp';
 import { advanceCombat } from './combat';
 import { advanceExplore } from './explore';
+import { advanceGrowing, nextGrowthMs, startGrowing } from './growing';
 import { tickBuffs } from './rewards';
 import type { GameState } from './state';
 import type { Summary } from './summary';
@@ -10,12 +11,32 @@ import type { Summary } from './summary';
 const MAX_COMPLETIONS_PER_ADVANCE = 1_000_000;
 
 /**
+ * Simulates `ms` milliseconds of everything: what the hero is doing, the rest they get at camp, and whatever
+ * grows in the background (Farming and Husbandry). Time passes in steps that end at the next harvest, so a
+ * crop's yield is there for what comes after it, offline too.
+ */
+export function advance(state: GameState, ms: number, summary: Summary): void {
+  let remaining = ms;
+  while (remaining > 0) {
+    startGrowing(state, summary);
+    const step = Math.min(remaining, nextGrowthMs(state));
+    // At camp (not fighting or exploring), HP and mana refill, and the Shelter speeds up the HP. Fights
+    // and exploring refill both themselves, without the Shelter. A hero waiting to head back out
+    // (Auto-explore) rests inside the simulation instead, so it can set out on time.
+    if (!state.combat && !state.explore && !autoExploreWaiting(state)) restFor(state, step);
+    advanceHero(state, step, summary);
+    advanceGrowing(state, step, summary);
+    remaining -= step;
+  }
+}
+
+/**
  * Simulates `ms` milliseconds of the current action: finishes as many repetitions
  * as fit, grants their rewards, and records everything in `summary`.
  * Used both for live play (a few ms per frame) and offline catch-up (hours at once).
  * Exploring and fighting run their own step-by-step simulations (which also use up buff time).
  */
-export function advance(state: GameState, ms: number, summary: Summary): void {
+function advanceHero(state: GameState, ms: number, summary: Summary): void {
   // Exploring can end part-way (a fall). The rest of the time is spent resting at camp, and with
   // Auto-explore the hero heads back out once healed, so loop until the time is used up.
   let remaining = ms;
@@ -36,7 +57,7 @@ export function advance(state: GameState, ms: number, summary: Summary): void {
     }
     break;
   }
-  // After a fall this tick (the game only rests for ticks that start at camp), rest for the rest of it.
+  // After a fall in this step (`advance` only rests for steps that start at camp), rest for the rest of it.
   if (fell && remaining > 0 && !state.action && !state.combat && !state.explore) {
     restFor(state, remaining);
     tickBuffs(state, remaining);

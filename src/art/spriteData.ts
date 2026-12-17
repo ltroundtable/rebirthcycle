@@ -2260,6 +2260,506 @@ const LOOKOUT = [
   '................',
 ];
 
+// The Garden's plots: bare soil, sown, sprouting, and each vegetable nearly ripe (herbs and trees use their own sprites).
+const PLOT_EMPTY = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '..oooooooooooo..',
+  '.oDdDDdDDdDDdDo.',
+  'oDDDdDDDdDDDdDDo',
+  'odDDDDdDDDDdDDDo',
+  'oDDdDDDDdDDDDdDo',
+  'oDDDDdDDDDdDDDDo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const PLOT_SOWN = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '..oooooooooooo..',
+  '.oDMMDDMMDDMMDo.',
+  'oDMSMDMSMDMSMDDo',
+  'oDDDDDDDDDDDDDDo',
+  'oDDMMDDMMDDMMDDo',
+  'oDMSMDMSMDMSMDDo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const PLOT_SPROUT = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '...oo..oo..oo...',
+  '..oGGooGGooGGo..',
+  '..ogGooGgoogGo..',
+  '..oooooooooooo..',
+  '.oDdDDdDDdDDdDo.',
+  'oDDDdDDDdDDDdDDo',
+  'odDDDDdDDDDdDDDo',
+  'oDDdDDDDdDDDDdDo',
+  'oDDDDdDDDDdDDDDo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const CROP_TURNIP = [
+  '................',
+  '................',
+  '................',
+  '...oo..oo..oo...',
+  '..oGGooGGooGGo..',
+  '.oGgGGGgGGGgGGo.',
+  '.ooGgoogGoogGoo.',
+  '..oWWooWWooWWo..',
+  '..oPPooPPooPPo..',
+  '.oDPPDDPPDDPPDo.',
+  'oDDDdDDDdDDDdDDo',
+  'odDDDDdDDDDdDDDo',
+  'oDDdDDDDdDDDDdDo',
+  'oDDDDdDDDDdDDDDo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const CROP_LEEK = [
+  '................',
+  '...oo..oo..oo...',
+  '..oGGooGGooGGo..',
+  '..oGgooGgooGgo..',
+  '.oGGgGGGgGGGgGo.',
+  '..oGgooGgooGgo..',
+  '..oGgooGgooGgo..',
+  '..oWwooWwooWwo..',
+  '..oWwooWwooWwo..',
+  '.oDWwDDWwDDWwDo.',
+  'oDDDdDDDdDDDdDDo',
+  'odDDDDdDDDDdDDDo',
+  'oDDdDDDDdDDDDdDo',
+  'oDDDDdDDDDdDDDDo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const CROP_PEPPER = [
+  '................',
+  '................',
+  '....oooooooo....',
+  '..ooGGgGGGgGoo..',
+  '.oGGRGGGgRGGGGo.',
+  '.oGGRgGGGRGGRGo.',
+  '.oGgOGGRGOGGRGo.',
+  '.oGGGGGRGGgGOGo.',
+  '..ogGgGOGGGgGo..',
+  '.oDDooTooTooDDo.',
+  'oDDDdDDDdDDDdDDo',
+  'odDDDDdDDDDdDDDo',
+  'oDDdDDDDdDDDDdDo',
+  'oDDDDdDDDDdDDDDo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+// Seeds, vegetables, cuts of meat and meals.
+const SEED_POUCH = [
+  '................',
+  '................',
+  '....oo.oo.oo....',
+  '...oSSoSSoSSo...',
+  '...oSsSsSSsSo...',
+  '..oooooooooooo..',
+  '..oTTTTTTTTTTo..',
+  '...oooooooooo...',
+  '...oBLBBBBBBo...',
+  '..oBLBBSSBBBBo..',
+  '..oBLBSssSBBBo..',
+  '..oBBBSssSBBbo..',
+  '..oBBBBSSBBbbo..',
+  '...oBBBBBBbbo...',
+  '....oooooooo....',
+  '................',
+];
+
+const TURNIP = [
+  '................',
+  '......oo.oo.....',
+  '.....oGGoGGo....',
+  '.....oGgGgGo....',
+  '......oGgGo.....',
+  '.....ooGGoo.....',
+  '....oPPPPPPo....',
+  '...oPPLPPPPPo...',
+  '...oPLPPPPPPo...',
+  '...oWWWWWWWWo...',
+  '...oWWWWWWWwo...',
+  '....oWWWWwwo....',
+  '.....oWWwwo.....',
+  '......owwo......',
+  '.......oo.......',
+  '................',
+];
+
+const LEEK = [
+  '................',
+  '...oo..oo..oo...',
+  '..oGGooGGooGGo..',
+  '..oGgGoGGoGgGo..',
+  '...oGgGGGGgGo...',
+  '....oGgGGgGo....',
+  '.....oGGgGo.....',
+  '.....oLLgLo.....',
+  '.....oWLWwo.....',
+  '.....oWWWwo.....',
+  '.....oWWWwo.....',
+  '.....oWWWwo.....',
+  '.....oWWWwo.....',
+  '.....oWWwwo.....',
+  '......oooo......',
+  '................',
+];
+
+const PEPPER = [
+  '................',
+  '..........oo....',
+  '.........oGgo...',
+  '........oGgo....',
+  '......ooGGoo....',
+  '.....oRRGRRo....',
+  '....oRWRRRRo....',
+  '....oRWRRRro....',
+  '....oRRRRrro....',
+  '....oRRRRro.....',
+  '...oORRRrro.....',
+  '...oORRrro......',
+  '..oOORrro.......',
+  '..oOOooo........',
+  '..ooo...........',
+  '................',
+];
+
+const DRUMSTICK = [
+  '................',
+  '........oooo....',
+  '......ooMMMMo...',
+  '.....oMMWMMMMo..',
+  '....oMMWWMMMMo..',
+  '....oMWWMMMMMo..',
+  '....oMWMMMMMmo..',
+  '....oMMMMMMmmo..',
+  '.....oMMMMmmo...',
+  '.....oMMmmoo....',
+  '....oBoooo......',
+  '...oBBo.........',
+  '.ooBBo..........',
+  'oBBBo...........',
+  'oBBo............',
+  '.oo.............',
+];
+
+const CHOP = [
+  '................',
+  '................',
+  '.........ooo....',
+  '....ooooFFFFo...',
+  '..ooMMMMMMMMFo..',
+  '.oMMMMWMMMMMMFo.',
+  '.oMMMWWMMMMMMFo.',
+  '.oMMMMMMMMMMMFo.',
+  '.oMMMMMMMMMmmFo.',
+  '..oMMMMMmmmoFo..',
+  '...ooooooooBBo..',
+  '.........oBBo...',
+  '........oBBo....',
+  '.......oBBBo....',
+  '.......oBoBo....',
+  '........o.o.....',
+];
+
+const STEAK = [
+  '................',
+  '................',
+  '....oooooo......',
+  '..ooMMMMMMoo....',
+  '.oMMMMMMMMMMoo..',
+  '.oMMFMMMMMFMMMo.',
+  'oFMMMFFMMFMMMMFo',
+  'oFMMMMMFFMMMMMFo',
+  'oFMMMMMMMMMMMmFo',
+  'oFFMMMMMMMMMmmFo',
+  '.oFFFMMMMMmmFFo.',
+  '..ooFFFFFFFFoo..',
+  '....oooooooo....',
+  '................',
+  '................',
+  '................',
+];
+
+const STEW = [
+  '................',
+  '.....w...w......',
+  '......w...w.....',
+  '.....w...w......',
+  '................',
+  '...oooooooooo...',
+  '.ooSSCSSSSVSSoo.',
+  'oSSVSSSCCSSSSVSo',
+  'oBSSSCSSSSVSSSBo',
+  'oBBBBBBBBBBBBBBo',
+  'oBLBBBBBBBBBBBbo',
+  '.oBLBBBBBBBBBbo.',
+  '..oBBBBBBBBbbo..',
+  '...oobbbbbboo...',
+  '.....oooooo.....',
+  '................',
+];
+
+const STEAK_PLATE = [
+  '................',
+  '................',
+  '.....w...w......',
+  '......w...w.....',
+  '................',
+  '....oooooooo....',
+  '..ooMMMMMMRRoo..',
+  '.oMMgMMgMMMRRMo.',
+  '.oMMMgMMgMMMRmo.',
+  'oPoMMMMMMMMmmoPo',
+  'oPPoooooooooGPPo',
+  'oPPPPPGGPPPPPPPo',
+  '.oppPPPPPPPPppo.',
+  '..oooooooooooo..',
+  '................',
+  '................',
+];
+
+// The Pasture's animals.
+const HEN = [
+  '................',
+  '....ooo.........',
+  '...oRRRo........',
+  '..oWWWWo........',
+  '..oWKWWo........',
+  '.oYWWWWo...ooo..',
+  '..oRWWWWoooWWo..',
+  '..oRWWWWWWWWWWo.',
+  '...oWWWwWWWWWWo.',
+  '...oWWwwwwWWWo..',
+  '...oWWWwwwWWWo..',
+  '....oWWWWWWWo...',
+  '.....ooooooo....',
+  '......oY.oY.....',
+  '.....oYYoYYo....',
+  '................',
+];
+
+const GOAT = [
+  '................',
+  '..oo.oo.........',
+  '.oHhohHo........',
+  '..oHoHoo........',
+  '.oFFFFFo........',
+  'oFKFFFFo........',
+  'oFFFFFFFoooooo..',
+  '.oNFFFFFFFFFFFo.',
+  '..oooFFFFFFFFFFo',
+  '..oWoFFFFFFFFFFo',
+  '..oWoFFFFFFFFFo.',
+  '...o.oFFFFFFFFo.',
+  '.....oFfo.oFfo..',
+  '.....oFfo.oFfo..',
+  '.....oooo.oooo..',
+  '................',
+];
+
+const OX = [
+  '................',
+  '.oo....oo.......',
+  'oHo.oo.oHo......',
+  'oHHoFFoHHo......',
+  '.oHFFFFHo.......',
+  '..oFFFFo........',
+  '.oFKFFKFooooooo.',
+  '.oFFFFFFFFFFFFFo',
+  '.oNNNNFFFFFFFFFo',
+  '.oNkkNoFFFFFFFFo',
+  '..ooooFFFFFFFFFo',
+  '....oFFFFFFFFFfo',
+  '....oFFfooooFFfo',
+  '....oFFfo..oFFfo',
+  '....ooooo..ooooo',
+  '................',
+];
+
+// Farming and Husbandry icons: a sprout and a cowbell.
+const SPROUT = [
+  '................',
+  '................',
+  '...ooo....ooo...',
+  '..oGGGo..oGGGo..',
+  '..oGgGGooGGgGo..',
+  '...ooGGGGGGoo...',
+  '.....ooGGoo.....',
+  '......oGGo......',
+  '......oGgo......',
+  '......oGgo......',
+  '....oooGgooo....',
+  '...oDDDDDDDDo...',
+  '..oDDdDDDDdDDo..',
+  '.oDDDDDdDDDDDDo.',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const COWBELL = [
+  '................',
+  '.....oooooo.....',
+  '....oSSSSSSo....',
+  '....oSooooSo....',
+  '....oSo..oSo....',
+  '...oooooooooo...',
+  '...oYYWYYYYyo...',
+  '...oYWYYYYYyo...',
+  '..oYYWYYYYYYyo..',
+  '..oYWYYYYYYYyo..',
+  '.oYYWYYYYYYYYyo.',
+  '.oYYYYYYYYYYyyo.',
+  '.oooooooooooooo.',
+  '......oKKo......',
+  '.......oo.......',
+  '................',
+];
+
+// Garden: one raised bed, then two, then two with a scarecrow.
+const GARDEN_1 = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '...oo..oo..oo...',
+  '..oGGooGGooGGo..',
+  '.ooGgoogGoogGoo.',
+  '.oDDDDDDDDDDDDo.',
+  'oLLLLLLLLLLLLLLo',
+  'oBBbBBBBbBBBbBBo',
+  'oooooooooooooooo',
+  '................',
+];
+
+const GARDEN_2 = [
+  '................',
+  '................',
+  '................',
+  '...oo..oo..oo...',
+  '..oRRooFFooRRo..',
+  '.ooGgoogGoogGoo.',
+  '.oDDDDDDDDDDDDo.',
+  '.oLLLLLLLLLLLLo.',
+  '.oooooooooooooo.',
+  '..oGGooGGooGGo..',
+  '.ooGgoogGoogGoo.',
+  '.oDDDDDDDDDDDDo.',
+  'oLLLLLLLLLLLLLLo',
+  'oBBbBBBBbBBBbBBo',
+  'oooooooooooooooo',
+  '................',
+];
+
+const GARDEN_3 = [
+  '......oooo......',
+  '.....oHHHHo.....',
+  '....oHHHHHHo....',
+  '..oo.oSSSSo.oo..',
+  '.oRRooTTTTooRRo.',
+  '.ooGoTTTTTToGoo.',
+  '.oDDDDoPPoDDDDo.',
+  '.oLLLLLLLLLLLLo.',
+  '.oooooooooooooo.',
+  '..oGGooGGooGGo..',
+  '.ooGgoogGoogGoo.',
+  '.oDDDDDDDDDDDDo.',
+  'oLLLLLLLLLLLLLLo',
+  'oBBbBBBBbBBBbBBo',
+  'oooooooooooooooo',
+  '................',
+];
+
+// Pasture: a fence with hay behind it, then a shed, then a barn.
+const PASTURE_1 = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '.oo....oo....oo.',
+  'oLLooooLLooooLLo',
+  'oLLBBBBLLBBBBLLo',
+  'oLLooooLLooooLLo',
+  'oLLYYYyLLYYYyLLo',
+  'oLLooooLLooooLLo',
+  'oLLBBBBLLBBBBLLo',
+  'oooooooooooooooo',
+  '................',
+];
+
+const PASTURE_2 = [
+  '................',
+  '................',
+  '.....oooooo.....',
+  '....oTTTTTTo....',
+  '...oTTtTTtTTo...',
+  '..oooooooooooo..',
+  '...oBBoDDoBBo...',
+  '.ooBBBoDDoBBBoo.',
+  'oLLooooLLooooLLo',
+  'oLLBBBBLLBBBBLLo',
+  'oLLooooLLooooLLo',
+  'oLLYYYyLLYYYyLLo',
+  'oLLooooLLooooLLo',
+  'oLLBBBBLLBBBBLLo',
+  'oooooooooooooooo',
+  '................',
+];
+
+const PASTURE_3 = [
+  '......oooo......',
+  '....ooTTTToo....',
+  '..ooTTtTTtTToo..',
+  '.oTTtTTTTTTtTTo.',
+  'oooooooooooooooo',
+  '.oRRRRooooRRRRo.',
+  '.oRWRRoDDoRRWRo.',
+  '.oRRRRoDDoRRRRo.',
+  'oLLooooLLooooLLo',
+  'oLLBBBBLLBBBBLLo',
+  'oLLooooLLooooLLo',
+  'oLLYYYyLLYYYyLLo',
+  'oLLooooLLooooLLo',
+  'oLLBBBBLLBBBBLLo',
+  'oooooooooooooooo',
+  '................',
+];
+
 const BUILD_WOODS = [
   { L: '#c08a58', B: '#8a5a3b', b: '#5e3b27' },
   { L: '#ffffff', B: '#ddd6c4', b: '#a89e88' },
@@ -2270,15 +2770,21 @@ const BUILD_HIDES = [{ H: '#c8a070', h: '#a07a4a' }, { H: '#8a6a4a', h: '#6a4e34
 const BUILD_FIBRES = ['#8fb86a', '#d8c88a', '#ff8a3a'];
 const BRICK_RED = { R: '#b0503a', Q: '#8a3a2a' };
 const FIRE = { Y: '#ffd24a', O: '#ff9a3c', R: '#e5532b' };
+const SOIL = { D: '#6a4630', d: '#54361f' };
+const GREENS = { G: '#5f9a3a', g: '#3f6a2a' };
 
-/** The five camp buildings, one sprite per level (and a second fire frame for the Cookfire). */
+/** The camp buildings, one sprite per level (and a second fire frame for the Cookfire). */
 function campSet() {
   const shelters = [SHELTER_1, SHELTER_2, SHELTER_3];
-  const set = {} as Record<`camp_${'shelter' | 'cookfire' | 'workbench' | 'storehouse' | 'lookout'}_${1 | 2 | 3}` | `camp_cookfire_${1 | 2 | 3}b`, SpriteDef>;
+  const gardens = [GARDEN_1, GARDEN_2, GARDEN_3];
+  const pastures = [PASTURE_1, PASTURE_2, PASTURE_3];
+  const set = {} as Record<`camp_${'shelter' | 'garden' | 'cookfire' | 'workbench' | 'pasture' | 'storehouse' | 'lookout'}_${1 | 2 | 3}` | `camp_cookfire_${1 | 2 | 3}b`, SpriteDef>;
   ([1, 2, 3] as const).forEach((level, i) => {
     const wood = BUILD_WOODS[i];
     const metal = BUILD_METALS[i];
     set[`camp_shelter_${level}`] = make(shelters[i], { ...wood, ...BUILD_HIDES[i], ...BRICK_RED, D: '#3a2a20', w: '#ffe08a' });
+    set[`camp_garden_${level}`] = make(gardens[i], { ...wood, ...SOIL, ...GREENS, R: '#e5534b', F: '#f2c14e', H: '#d8b060', S: '#f0d8b0', T: '#4a6ab0', P: '#8a5a3b' });
+    set[`camp_pasture_${level}`] = make(pastures[i], { ...wood, Y: '#f2d060', y: '#c99a2e', T: '#7a5a8a', t: '#5a4068', R: '#b0483a', W: '#ffe08a', D: '#3a2a20' });
     const hearth = { ...FIRE, ...metal, L: '#c8684e', B: '#a04a36', D: '#7a3224', K: '#5a5f6b', k: '#8a90a0' };
     set[`camp_cookfire_${level}`] = make(HEARTH_A, hearth);
     set[`camp_cookfire_${level}b`] = make(HEARTH_B, hearth);
@@ -2566,6 +3072,30 @@ export const SPRITES = {
   plank_ashwood: make(PLANKS, { L: '#b0a8a2', B: '#8a827c', b: '#e0702e', W: '#ffc27a' }),
   plank_ironbark: make(PLANKS, { L: '#8a97a8', B: '#5f6b7d', b: '#3a4352', W: '#cdd6e1' }),
   ...campSet(),
+  // Farming and Husbandry
+  icon_farming: make(SPROUT, { ...GREENS, ...SOIL }),
+  icon_husbandry: make(COWBELL, { S: '#8a5a3b', Y: '#e0b040', y: '#a87a24', W: '#fff3b0', K: '#6e4a28' }),
+  plot_empty: make(PLOT_EMPTY, SOIL),
+  plot_sown: make(PLOT_SOWN, { ...SOIL, M: '#8a6244', S: '#f0dca0' }),
+  plot_sprout: make(PLOT_SPROUT, { ...SOIL, G: '#8fce5a', g: '#5f9a3a' }),
+  crop_turnip: make(CROP_TURNIP, { ...SOIL, ...GREENS, W: '#b070b8', P: '#f0e8e0' }),
+  crop_leek: make(CROP_LEEK, { ...SOIL, G: '#6fae4f', g: '#3f7d3a', W: '#f4f4e4', w: '#c8d0a8' }),
+  crop_fire_pepper: make(CROP_PEPPER, { ...SOIL, G: '#4f8a4a', g: '#2f5f34', R: '#e5432b', O: '#ff9a3c', T: '#4a6a34' }),
+  meadow_seeds: make(SEED_POUCH, { S: '#f2d060', s: '#b88a24', T: '#7a5a34', B: '#b8905a', L: '#dcb884', b: '#8a6a3a' }),
+  marsh_seeds: make(SEED_POUCH, { S: '#8fd8c0', s: '#4a9a84', T: '#3a5a50', B: '#6a8a78', L: '#94b4a0', b: '#4a6a58' }),
+  ember_seeds: make(SEED_POUCH, { S: '#ff9a3c', s: '#c8482a', T: '#3e2a2a', B: '#7a4a40', L: '#a86a58', b: '#54302a' }),
+  turnip: make(TURNIP, { ...GREENS, P: '#b070b8', L: '#dcaae0', W: '#f8f2ea', w: '#d0c4b8' }),
+  leek: make(LEEK, { G: '#6fae4f', g: '#3f7d3a', L: '#b8d890', W: '#f8f8ea', w: '#d0d4b8' }),
+  fire_pepper: make(PEPPER, { ...GREENS, R: '#e5432b', r: '#a82a24', O: '#ff9a3c', W: '#ffb8a0' }),
+  raw_hen_leg: make(DRUMSTICK, { M: '#f0b0a0', m: '#c88078', W: '#ffe0d8', B: '#f4ecdc' }),
+  raw_goat_chop: make(CHOP, { M: '#d0605a', m: '#983c3c', W: '#f0a8a0', F: '#f4e0c8', B: '#f4ecdc' }),
+  raw_ox_steak: make(STEAK, { M: '#b83a38', m: '#842828', F: '#f4dcc8' }),
+  turnip_stew: make(STEW, { w: '#e8eef4', S: '#c88a4a', C: '#f4ead8', V: '#8fbe5a', B: '#8a5a3b', L: '#b8845a', b: '#5e3b27' }),
+  leek_hotpot: make(STEW, { w: '#e8eef4', S: '#e0c478', C: '#8a5038', V: '#6fae4f', B: '#4a6a8a', L: '#7a9aba', b: '#304860' }),
+  pepper_steak: make(STEAK_PLATE, { w: '#e8eef4', M: '#7a4630', m: '#54301f', g: '#42241a', R: '#e5432b', G: '#6fae4f', P: '#e8e4dc', p: '#b8b0a8' }),
+  animal_hen: make(HEN, { W: '#f8f4ea', w: '#d0c8b4', R: '#e5432b', Y: '#f2a93b', K: '#1b1420' }),
+  animal_goat: make(GOAT, { F: '#d8d0c4', f: '#a89e92', H: '#8a7a5a', h: '#6a5a40', K: '#1b1420', N: '#8a6a64', W: '#f4f0e8' }),
+  animal_ox: make(OX, { F: '#a8502e', f: '#7a3620', H: '#f0e4c8', N: '#d89a80', k: '#5a2a20', K: '#1b1420' }),
   scenery_reeds: make(REEDS, { B: '#7a4a2a', G: '#5f8a3a', g: '#3f6a2a', W: '#4a7a8a', w: '#6a9aa8' }),
   scenery_stalagmite: make(STALAGMITE, { L: '#a8988a', M: '#6c5e58', D: '#3e3436', Y: '#ff8a2a' }),
 } satisfies Record<string, SpriteDef>;

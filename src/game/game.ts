@@ -1,22 +1,24 @@
 import { checkAchievements } from './achievements';
 import { describeAction, type ActionInfo } from './actions';
-import { autoExploreWaiting, hasAutoExplore, restFor } from './camp';
+import { hasAutoExplore } from './camp';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
 import { maxHp, maxMana, newBattle, openingTimerMs, spellUnlocked } from './combat';
 import { ATTRIBUTES } from './data/attributes';
 import { ENEMIES } from './data/combat';
 import { areaForFind, enemyFindKey, exploreArea } from './data/exploration';
+import { CROP_BY_ID, RAISED_BY_ID } from './data/growing';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
 import { fitsSlot, type GearSlot } from './data/items';
 import { advance } from './engine';
 import { areaUnlocked, newTrip } from './explore';
 import { areaFindsNeeded, foundCount, isFound } from './finds';
+import { growProblem, penCount, plotCount, setPen, setPlot, startGrowing } from './growing';
 import { itemView } from './itemInfo';
 import { decodeSave, encodeSave, loadFromStorage, writeToStorage } from './save';
 import { performRebirth, rebirthError, type RebirthPlan } from './rebirth';
 import { newGame, TRIP_LOG_LINES, type ActiveAction, type GameState } from './state';
-import { emptySummary, type Summary } from './summary';
+import { emptySummary, somethingGrew, type Summary } from './summary';
 import type { EnchantId } from './data/enchantments';
 import { applyEnchant, enchantProblem, type EnchantTarget } from './enchant';
 import { beginFight, poisonInfo, potionInfo } from './potions';
@@ -32,8 +34,8 @@ export interface OfflineReport {
   capped: boolean;
   /** Hours of offline progress allowed (12, more with Long Rest). */
   capHours: number;
-  /** What the hero was doing, e.g. "Chopping Pine". */
-  label: string;
+  /** What the hero was doing, e.g. "Chopping Pine", or null if only the camp was busy (crops and herds). */
+  label: string | null;
   summary: Summary;
 }
 
@@ -81,10 +83,6 @@ export class Game {
     const capHours = offlineCapHours(s);
     const capMs = capHours * 60 * 60 * 1000;
     const simulated = Math.min(elapsed, capMs);
-    // At camp (not fighting or exploring), HP and mana refill, and the Shelter speeds up the HP. Fights
-    // and exploring refill both themselves, without the Shelter. A hero waiting to head back out
-    // (Auto-explore) rests inside the simulation instead, so it can set out on time.
-    if (!s.combat && !s.explore && !autoExploreWaiting(s)) restFor(s, simulated);
     advance(s, simulated, summary);
     checkAchievements(s, summary);
     if (summary.exploreLog.length) {
@@ -94,7 +92,7 @@ export class Game {
     s.lastTick = now;
 
     const offline =
-      elapsed >= OFFLINE_REPORT_AFTER_MS && label && summary.actions > 0
+      elapsed >= OFFLINE_REPORT_AFTER_MS && ((label && summary.actions > 0) || somethingGrew(summary))
         ? { awayMs: elapsed, capped: elapsed > capMs, capHours, label, summary }
         : null;
     return { summary, offline };
@@ -256,6 +254,41 @@ export class Game {
 
   stopAction(): void {
     this.state.action = null;
+    this.save();
+  }
+
+  /**
+   * Picks what a plot grows, or every plot with 'all' (null: leave it empty). It's sown right away if the
+   * Bank has a seed, and waits for one otherwise. Returns an error message, or null.
+   */
+  sow(plot: number | 'all', cropId: string | null): string | null {
+    const s = this.state;
+    const crop = cropId ? CROP_BY_ID[cropId] : undefined;
+    if (cropId && !crop) return "That can't be grown.";
+    if (plotCount(s) === 0) return 'Build a Garden at your camp first (Construction).';
+    const problem = crop ? growProblem(s, 'farming', crop) : null;
+    if (problem) return problem;
+    for (let i = 0; i < plotCount(s); i++) if (plot === 'all' || plot === i) setPlot(s, i, cropId);
+    this.growNow();
+    return null;
+  }
+
+  /** Picks what a pen raises (null: leave it empty). Returns an error message, or null. */
+  raise(pen: number, animalId: string | null): string | null {
+    const s = this.state;
+    const animal = animalId ? RAISED_BY_ID[animalId] : undefined;
+    if (animalId && !animal) return "That can't be raised.";
+    if (pen >= penCount(s)) return 'Build a Pasture at your camp first (Construction).';
+    const problem = animal ? growProblem(s, 'husbandry', animal) : null;
+    if (problem) return problem;
+    setPen(s, pen, animalId);
+    this.growNow();
+    return null;
+  }
+
+  private growNow(): void {
+    this.instant ??= emptySummary();
+    startGrowing(this.state, this.instant);
     this.save();
   }
 

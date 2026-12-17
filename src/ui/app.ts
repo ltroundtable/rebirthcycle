@@ -15,7 +15,9 @@ import { BUILDING_BY_ID, BUILDING_LEVELS, BUILDINGS, buildingSkillLevel, buildin
 import { CRAFTING } from '../game/data/crafting';
 import { ENCHANT_TIERS_IN_GAME, ENCHANTMENTS, enchantName, ROMAN } from '../game/data/enchantments';
 import { GATHERING } from '../game/data/gathering';
+import { ANIMALS_RAISED, CROPS } from '../game/data/growing';
 import { enchantLevel } from '../game/enchant';
+import { growingStatus } from '../game/growing';
 import { ITEMS, LUCKY_COIN_ID } from '../game/data/items';
 import { REBIRTH_BOSS_ID } from '../game/data/rebirth';
 import {
@@ -24,6 +26,7 @@ import {
   GATHERING_SKILL_IDS,
   isCraftingSkill,
   isGatheringSkill,
+  isGrowingSkill,
   SKILL_IDS,
   SKILLS,
   type SkillId,
@@ -45,6 +48,7 @@ import { craftingView } from './views/crafting';
 import { exploreView, recordExploreSummary } from './views/explore';
 import { fightView } from './views/fight';
 import { gatheringView } from './views/gathering';
+import { growingView, ranOutText } from './views/growing';
 import { heroView } from './views/hero';
 import { achievementsView, isJournalTab, logView, type JournalTab } from './views/journal';
 import { settingsView } from './views/settings';
@@ -61,6 +65,7 @@ function makeView(ctx: AppContext, tab: TabId): View {
   if (isSkill(tab)) {
     if (isGatheringSkill(tab)) return gatheringView(ctx, tab);
     if (isCraftingSkill(tab)) return craftingView(ctx, tab);
+    if (isGrowingSkill(tab)) return growingView(ctx, tab);
   }
   switch (tab) {
     case 'fight':
@@ -120,6 +125,16 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
         }),
       ),
     ];
+  }
+  if (skill === 'farming') {
+    // Each tier's three crops come together.
+    return [...new Set(CROPS.map((c) => c.seedId))].map((seedId) => {
+      const crops = CROPS.filter((c) => c.seedId === seedId);
+      return { level: crops[0].level, name: `crops:${seedId}`, text: `Unlocked: sowing ${ITEMS[seedId].name} (${crops.map((c) => c.name).join(', ')})` };
+    });
+  }
+  if (skill === 'husbandry') {
+    return ANIMALS_RAISED.map((a) => ({ level: a.level, name: a.name, text: `Unlocked: raising ${a.plural} (${a.name})` }));
   }
   // Exploration: new areas, the enemies that start turning up, and each area's boss (it also needs the area charted).
   return EXPLORE_AREAS.flatMap((a) => [
@@ -230,7 +245,7 @@ export class App implements AppContext {
         const end = h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Working on this now' }), badge);
         this.workIndicators.push({
           btn: addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', end, id),
-          isWorking: () => this.game.state.action?.skill === id,
+          isWorking: () => (isGrowingSkill(id) ? growingStatus(this.game.state, id).growing > 0 : this.game.state.action?.skill === id),
         });
       }
     };
@@ -378,6 +393,9 @@ export class App implements AppContext {
         key: `built:${id}`,
         icon: sprite(buildingSprite(id, level), 24),
       });
+    }
+    for (const itemId of summary.growing.ranOut) {
+      this.toaster.toast(ranOutText(itemId), 'warn', { key: `ran-out:${itemId}`, icon: sprite(ITEMS[itemId].sprite, 24) });
     }
     if (summary.outOfFood) this.toast('Your hero is out of food!', 'warn');
     if (summary.stopped) this.toast(summary.stopped, 'warn');

@@ -18,13 +18,13 @@ export function buildingLevel(state: GameState, id: BuildingId): number {
   return state.camp[id];
 }
 
-/** What a building gives right now (a share or a chance), 0 if it isn't built. */
+/** What a building gives right now (a share, a chance, or a number of plots or pens), 0 if it isn't built. */
 export function campBonus(state: GameState, id: BuildingId): number {
   const level = state.camp[id];
   return level > 0 ? BUILDING_BY_ID[id].values[level - 1] : 0;
 }
 
-/** How many of the five buildings are standing. */
+/** How many of the camp's buildings are standing. */
 export function buildingsStanding(state: GameState): number {
   return BUILDING_IDS.filter((id) => state.camp[id] > 0).length;
 }

@@ -2,6 +2,7 @@ import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import { ALCHEMY_RECIPES } from './alchemy';
 import { CONSTRUCTION_RECIPES } from './construction';
+import { MEAL_RECIPES } from './growing';
 import { LEATHERWORKING_RECIPES, MEAT_RECIPE, TAILORING_RECIPES } from './hunting';
 import { ENCHANTING_RECIPES, SMITHING_RECIPES } from './equipment';
 import { JEWELCRAFTING_RECIPES } from './jewelry';
@@ -43,7 +44,7 @@ export interface CraftingDef {
    * - extra: up to a 20% chance of a free extra one at mastery 100 (planks and bricks, Construction)
    */
   masteryEffect: 'quality' | 'healing' | 'duration' | 'extra';
-  /** Whether a recipe can fail into Burnt Fish (Cooking). */
+  /** Whether a recipe can fail into Burnt Food (Cooking). */
   burns: boolean;
 }
 
@@ -55,6 +56,7 @@ const FISH: [string, string][] = [
   ['ember_koi', 'Ember Koi'],
 ];
 
+/** Meat Chunks, fish and (v0.19.0) meals, in level order. */
 const COOKING_RECIPES: Recipe[] = [MEAT_RECIPE, ...FISH.map(([id, name], tier) => ({
   id,
   name,
@@ -65,7 +67,7 @@ const COOKING_RECIPES: Recipe[] = [MEAT_RECIPE, ...FISH.map(([id, name], tier) =
   outputId: `cooked_${id}`,
   sprite: `cooked_${id}` as SpriteId,
   group: null,
-}))];
+})), ...MEAL_RECIPES].sort((a, b) => a.level - b.level);
 
 export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
   smithing: {

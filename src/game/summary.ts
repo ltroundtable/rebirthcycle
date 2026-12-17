@@ -57,6 +57,11 @@ export interface Summary {
   built: { id: BuildingId; level: number }[];
   /** Times the camp helped: the Workbench saved the materials, the Storehouse doubled a haul, the Cookfire gave a portion. */
   camp: { saved: number; doubled: number; portions: number };
+  /**
+   * The Garden and Pasture: harvests per crop id, meals eaten per animal id (a whole herd is one), and the
+   * seeds or vegetables that ran out, so something is waiting for more.
+   */
+  growing: { harvests: Record<string, number>; meals: Record<string, number>; ranOut: string[] };
   /** Kills per enemy id. */
   kills: Record<string, number>;
   /** The last few lines of the fight, newest last. */
@@ -109,6 +114,7 @@ export function emptySummary(): Summary {
     burnt: 0,
     built: [],
     camp: { saved: 0, doubled: 0, portions: 0 },
+    growing: { harvests: {}, meals: {}, ranOut: [] },
     kills: {},
     combatLog: [],
     bossCoins: [],
@@ -132,9 +138,15 @@ export function emptySummary(): Summary {
   };
 }
 
+/** Whether anything was harvested or fed. */
+export function somethingGrew(s: Summary): boolean {
+  return Object.keys(s.growing.harvests).length > 0 || Object.keys(s.growing.meals).length > 0;
+}
+
 export function hasNews(s: Summary): boolean {
   return (
     s.actions > 0 ||
+    somethingGrew(s) ||
     s.levelUps.length > 0 ||
     s.masteryUps.length > 0 ||
     s.stopped !== null ||

@@ -47,7 +47,8 @@ export function openModal(title: string, body: Child[], buttons: ModalButton[], 
   });
   document.addEventListener('keydown', onKey);
   document.body.append(overlay);
-  buttonEls[buttonEls.length - 1]?.focus();
+  // Without scrolling, so a long list (the away report) opens at its top.
+  buttonEls[buttonEls.length - 1]?.focus({ preventScroll: true });
   return close;
 }
 

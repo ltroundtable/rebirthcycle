@@ -4,6 +4,7 @@ import { CONSTRUCTION_ITEMS } from './construction';
 import { ALCHEMY_ITEMS, FLORA_ITEMS, type PoisonInfo, type PotionInfo } from './alchemy';
 import { GEAR_ITEMS, MAGIC_ITEMS } from './equipment';
 import { ARMOR_ITEMS, HUNTING_ITEMS } from './hunting';
+import { GROWING_ITEMS } from './growing';
 import { ESSENCE_ITEMS, JEWELRY_ITEMS } from './jewelry';
 import { WOODWORKING_ITEMS } from './woodworking';
 
@@ -18,6 +19,7 @@ export type ItemCategory =
   | 'treasure'
   | 'trophies'
   | 'flora'
+  | 'crops'
   | 'hides'
   | 'meat'
   | 'potions'
@@ -109,6 +111,7 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   treasure: 'Treasure',
   trophies: 'Trophies',
   flora: 'Flora',
+  crops: 'Seeds and vegetables',
   hides: 'Hides and fur',
   meat: 'Meat',
   potions: 'Potions and poisons',
@@ -118,7 +121,7 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   special: 'Special',
 };
 
-export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'jewelry', 'food', 'potions', 'logs', 'ores', 'building', 'fish', 'meat', 'flora', 'hides', 'essence', 'gems', 'treasure', 'trophies'];
+export const CATEGORY_ORDER: ItemCategory[] = ['special', 'weapons', 'armor', 'jewelry', 'food', 'potions', 'logs', 'ores', 'building', 'fish', 'meat', 'flora', 'crops', 'hides', 'essence', 'gems', 'treasure', 'trophies'];
 
 const COOKED: ItemDef[] = [
   { id: 'cooked_shiner', name: 'Cooked Shiner', description: 'Crispy and small. A quick bite between fights.', sprite: 'cooked_shiner', category: 'food', food: { recipeId: 'shiner', heals: 20 } },
@@ -126,7 +129,7 @@ const COOKED: ItemDef[] = [
   { id: 'cooked_pike', name: 'Cooked Pike', description: 'Rich, firm meat. Mind the bones.', sprite: 'cooked_pike', category: 'food', food: { recipeId: 'pike', heals: 80 } },
   { id: 'cooked_glass_eel', name: 'Cooked Glass Eel', description: 'Turns golden when cooked. Surprisingly hearty.', sprite: 'cooked_glass_eel', category: 'food', food: { recipeId: 'glass_eel', heals: 130 } },
   { id: 'cooked_ember_koi', name: 'Cooked Ember Koi', description: 'Still warm long after it leaves the fire.', sprite: 'cooked_ember_koi', category: 'food', food: { recipeId: 'ember_koi', heals: 200 } },
-  { id: 'burnt_fish', name: 'Burnt Fish', description: 'Charred beyond saving. Inedible. Better luck next time.', sprite: 'burnt_fish', category: 'food' },
+  { id: 'burnt_fish', name: 'Burnt Food', description: 'Charred beyond saving. Inedible. Better luck next time.', sprite: 'burnt_fish', category: 'food' },
 ];
 
 const TROPHIES: ItemDef[] = [
@@ -141,6 +144,7 @@ const ITEM_LIST: ItemDef[] = [
   ...ARMOR_ITEMS,
   ...MAGIC_ITEMS,
   ...COOKED,
+  ...GROWING_ITEMS,
   ...ALCHEMY_ITEMS,
   ...FLORA_ITEMS,
   ...HUNTING_ITEMS,

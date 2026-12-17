@@ -27,6 +27,8 @@ import { enchantLevel } from '../src/game/enchant';
 import { ENCHANT_BY_ID, ENCHANT_ESSENCE_COST } from '../src/game/data/enchantments';
 import { essenceId } from '../src/game/data/jewelry';
 import { BRICK_ID, BUILDING_LEVELS, BUILDINGS, buildingInputs, buildingSkillLevel } from '../src/game/data/construction';
+import { ANIMALS_RAISED, CROPS, MEAL_RECIPES } from '../src/game/data/growing';
+import { penCount, plotCount } from '../src/game/growing';
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from '../src/game/data/attributes';
 import { SKILL_IDS, type GatheringSkillId, type CraftingSkillId, type SkillId } from '../src/game/data/skills';
 import { AREAS } from '../src/game/data/combat';
@@ -48,6 +50,9 @@ const USE_JEWELRY = (process.env.PACE_JEWELRY ?? '1') === '1';
 
 // PACE_CAMP=0 makes the bot never build anything at camp (v0.18.0).
 const USE_CAMP = (process.env.PACE_CAMP ?? '1') === '1';
+// PACE_FARM=0 makes it skip the Garden, the Pasture and everything that comes from them (v0.19.0).
+const USE_FARM = USE_CAMP && (process.env.PACE_FARM ?? '1') === '1';
+const CAMP_PLAN = BUILDINGS.filter((b) => USE_FARM || (b.id !== 'garden' && b.id !== 'pasture'));
 
 type Kind = 'explore' | 'gather' | 'craft' | 'rest';
 interface Step { kind: Kind; label: string; skill?: SkillId; start(): string | null; done(): boolean; end?(): void }
@@ -73,7 +78,8 @@ const ALL_GEAR_RECIPES: { skill: CraftingSkillId; recipe: Recipe }[] = [
   ...(USE_JEWELRY ? CRAFTING.jewelcrafting.recipes.map((recipe) => ({ skill: 'jewelcrafting' as const, recipe })) : []),
 ];
 const GEAR_RECIPES = ALL_GEAR_RECIPES.filter(({ recipe }) => recipeTier(recipe) <= MAX_GEAR_TIER);
-const FOOD_RECIPES = CRAFTING.cooking.recipes.filter((r) => itemTier(r.inputs[0].itemId) <= MAX_FISH_TIER);
+/** Food made straight from gathering. Meals need crops and animals too, so they have their own step. */
+const FOOD_RECIPES = CRAFTING.cooking.recipes.filter((r) => !MEAL_RECIPES.includes(r) && itemTier(r.inputs[0].itemId) <= MAX_FISH_TIER);
 
 export interface RunResult {
   hours: number;
@@ -176,7 +182,9 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     if (atk && s.combatSettings.attackSpell !== atk.id) game.setSpell('attack', atk.id);
     if (sup && s.combatSettings.supportSpell !== sup.id) game.setSpell('support', sup.id);
     const foods = Object.keys(s.inventory).filter((k) => ITEMS[k]?.food && inv(k) > 0);
-    foods.sort((a, b) => (ITEMS[b].food!.heals - ITEMS[a].food!.heals));
+    // The most healing for a trip: a good food isn't worth much with only a few in the Bank.
+    const worth = (k: string) => ITEMS[k].food!.heals * Math.min(60, inv(k));
+    foods.sort((a, b) => worth(b) - worth(a));
     game.setFood(foods[0] ?? null);
     game.setEatBelow(0.5);
   }
@@ -210,7 +218,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   function campSteps(): Step[] | null {
     if (!USE_CAMP) return null;
     for (let level = 1; level <= BUILDING_LEVELS; level++) {
-      const def = BUILDINGS.find((b) => s.camp[b.id] < level);
+      const def = CAMP_PLAN.find((b) => s.camp[b.id] < level);
       if (!def) continue;
       const recipes = CRAFTING.construction.recipes;
       const made = (itemId: string) => recipes.find((r) => r.outputId === itemId);
@@ -301,12 +309,32 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
       if (camp?.length) return camp;
     }
 
-    // 2. Food.
+    // 2. Farming: the best vegetable in every other plot (all of them while there are few), logs and herbs
+    //    in the rest, and the best animals it can feed. Keeps some seeds in hand, and cooks the meals.
+    let meals = 0;
+    if (USE_FARM && plotCount(s) > 0) {
+      const crops = CROPS.filter((c) => lvl('farming') >= c.level && canGather(c.seedId));
+      const veg = crops.filter((c) => c.kind === 'vegetable').pop();
+      if (veg) {
+        if (inv(veg.seedId) < 10) return [gatherStep(veg.seedId, 30)];
+        const others = crops.filter((c) => c.level === veg.level && c !== veg);
+        for (let i = 0; i < plotCount(s); i++) game.sow(i, i % 2 && inv(veg.itemId) > 40 ? others[(i >> 1) % 2].id : veg.id);
+      }
+      const animal = ANIMALS_RAISED.filter((a) => lvl('husbandry') >= a.level && inv(a.feedId) > 0).pop();
+      if (animal) for (let i = 0; i < penCount(s); i++) if (s.farm.pens[i].animalId !== animal.id) game.raise(i, animal.id);
+      for (const m of MEAL_RECIPES) {
+        const can = Math.min(...m.inputs.map((i) => inv(i.itemId)));
+        if (lvl('cooking') >= m.level && can >= 10 && inv(m.outputId) < 200) steps.push(craftStep('cooking', m, can));
+        if (inv(m.outputId) >= FOOD_TARGET / 2) meals += inv(m.outputId);
+      }
+    }
+
+    // 3. Food.
     const cookable = FOOD_RECIPES.filter((r) => lvl('cooking') >= r.level && (inv(r.inputs[0].itemId) > 0 || canGather(r.inputs[0].itemId)));
     const bestFood = cookable.pop();
     if (bestFood) {
       const cooked = inv(bestFood.outputId);
-      if (cooked < FOOD_TARGET / 2) {
+      if (cooked < FOOD_TARGET / 2 && meals === 0) {
         const raw = bestFood.inputs[0].itemId;
         const want = Math.ceil((FOOD_TARGET - cooked) * 1.3);
         if (inv(raw) < want && canGather(raw)) steps.push(gatherStep(raw, want));
@@ -314,7 +342,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
       }
     }
 
-    // 3. Training: 20 minutes on whatever blocks the nearest better gear (a gathering level for its
+    // 4. Training: 20 minutes on whatever blocks the nearest better gear (a gathering level for its
     //    materials, the crafting level, or the attribute to wear it), or better food. Alternates.
     cycle++;
     const gearTraining = () => {
@@ -337,7 +365,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     const training = cycle % 2 ? (gearTraining() ?? foodTraining()) : (foodTraining() ?? gearTraining());
     if (training) steps.push(...training);
 
-    // 4. Rest, then explore the highest area we're not falling in.
+    // 5. Rest, then explore the highest area we're not falling in.
     steps.push(restStep());
     const open = EXPLORE_AREAS.filter((a) => areaUnlocked(s, a));
     let pick = open[open.length - 1];

@@ -3,6 +3,7 @@ import type { TrainedAttributeId } from './attributes';
 import type { GatheringSkillId } from './skills';
 import { STONE_ID } from './construction';
 import { FIBRE_CHANCE, FLORA, TOXIC_CHANCE } from './alchemy';
+import { SEED_CHANCE, seedIdForTier } from './growing';
 import { ANIMALS, furId, hideId, MEAT_CHUNK_ID } from './hunting';
 import { ESSENCES, essenceId, nexusId } from './jewelry';
 
@@ -19,7 +20,7 @@ export interface GatherNode {
   itemId: string;
   /** Sprite shown on the card. */
   sprite: SpriteId;
-  /** Extra items some actions also give: Mining's stone, Foraging's toxic plants and fibres, Hunting's fur and meat. */
+  /** Extra items some actions also give: Mining's stone, Foraging's toxic plants, fibres and seeds, Hunting's fur and meat. */
   bonuses?: { itemId: string; chance: number }[];
 }
 
@@ -112,7 +113,7 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
     },
     rareHint: 'About 1 in 100 casts hooks a piece of treasure. Pearls go into rings (Jewelcrafting).',
   },
-  // Foraging (Milestone 9): flora off the ground and out of bushes, for Alchemy. Seeds come with Farming.
+  // Foraging (Milestone 9): flora off the ground and out of bushes, for Alchemy, and seeds for Farming.
   foraging: {
     skill: 'foraging',
     noun: 'forage spots',
@@ -125,12 +126,14 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
         bonuses: [
           { itemId: f.toxic, chance: TOXIC_CHANCE },
           { itemId: f.fibre, chance: FIBRE_CHANCE },
+          // Seeds only for the tiers Farming has so far.
+          ...[seedIdForTier(f.tier)].flatMap((itemId) => (itemId ? [{ itemId, chance: SEED_CHANCE }] : [])),
         ],
       })),
     ),
     trains: { main: 'wis', minor: 'dex' },
     rareFinds: null,
-    rareHint: 'About 1 in 4 finds also turns up a toxic plant (for poisons), and about 1 in 3 a fibre (for Tailoring).',
+    rareHint: 'Some finds also turn up a toxic plant (for poisons), a fibre (for Tailoring) or a seed (for Farming).',
   },
   // Hunting (Milestone 10): small animals. Every hunt gives a hide, a fur and a Meat Chunk.
   hunting: {

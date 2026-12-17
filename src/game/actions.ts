@@ -14,6 +14,7 @@ import {
 } from './data/construction';
 import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe } from './data/crafting';
 import { areaForFind, exploreArea, gatherFindKey } from './data/exploration';
+import { CROP_BY_ID, RAISED_BY_ID } from './data/growing';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type GatherNode, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID } from './data/spells';
@@ -75,11 +76,11 @@ export function luckyCoinChance(state: GameState): number {
 }
 
 /**
- * The part every action shares: mastery, attributes and the Lucky Coin roll.
+ * The part every action shares: mastery, attributes and the Lucky Coin roll. Harvests and herds use it too.
  * Mastery XP is per second of BASE time, so slow and fast actions master at the same pace. Attribute XP
  * is a share of the action's skill XP.
  */
-function finishAction(
+export function finishAction(
   st: GameState,
   summary: Summary,
   key: string | null,
@@ -270,6 +271,14 @@ export function describeMasteryKey(key: string): { name: string; sprite: SpriteI
   if (skill === 'exploration' && target) {
     const area = exploreArea(target);
     return area ? { name: area.name, sprite: area.art } : null;
+  }
+  if (skill === 'farming' && target) {
+    const crop = CROP_BY_ID[target];
+    return crop ? { name: crop.name, sprite: crop.sprite } : null;
+  }
+  if (skill === 'husbandry' && target) {
+    const animal = RAISED_BY_ID[target];
+    return animal ? { name: animal.name, sprite: animal.sprite } : null;
   }
   if (!target || !(ACTION_SKILL_IDS as string[]).includes(skill)) return null;
   const id = skill as GatheringSkillId | CraftingSkillId;

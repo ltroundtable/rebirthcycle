@@ -1,6 +1,7 @@
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
 import { HP_BASE, HP_PER_CON, MANA_BASE, MANA_PER_INT } from './data/combat';
 import { BUILDING_IDS, type BuildingId } from './data/construction';
+import { MAX_PENS, MAX_PLOTS } from './data/growing';
 import type { GearSlot } from './data/items';
 import type { UpgradeId } from './data/rebirth';
 import type { GatheringSkillId } from './data/skills';
@@ -33,8 +34,10 @@ import { SKILL_IDS, type SkillId } from './data/skills';
  * v18: longer attribute and mastery curves. Older saves' attribute and mastery XP is converted, so
  *      every level (and the progress toward the next one) stays the same.
  * v19: Construction: `camp` (building levels in this life) and `stats.campBuilt` (the best ever built).
+ * v20: Farming and Husbandry: `farm` (plots and pens), `stats.harvests`, the Garden and Pasture, and the
+ *      two new skills (older saves start them at 0).
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -105,6 +108,24 @@ export interface ActiveAction {
   progressMs: number;
 }
 
+/** A plot in the Garden. It keeps growing the same crop until the player picks another. */
+export interface PlotState {
+  cropId: string | null;
+  /** False while it waits for a seed. */
+  growing: boolean;
+  progressMs: number;
+}
+
+/** A pen in the Pasture, with a herd of one kind of animal. */
+export interface PenState {
+  animalId: string | null;
+  /** Animals in the herd (0 for an empty pen). */
+  herd: number;
+  /** False while the herd waits for feed. */
+  fed: boolean;
+  progressMs: number;
+}
+
 export interface GameState {
   version: number;
   createdAt: number;
@@ -124,6 +145,11 @@ export interface GameState {
   equipment: Record<GearSlot, string | null>;
   /** Camp buildings in this life: 0 (not built) up to BUILDING_LEVELS. A new life starts with none. */
   camp: Record<BuildingId, number>;
+  /**
+   * The Garden's plots and the Pasture's pens: always MAX_PLOTS and MAX_PENS long, though only as many as
+   * the buildings have room for are used. A new life starts them empty.
+   */
+  farm: { plots: PlotState[]; pens: PenState[] };
   action: ActiveAction | null;
   combat: CombatState | null;
   /** Exploring (one thing at a time: action and combat are null while exploring). */
@@ -170,6 +196,8 @@ export interface GameState {
     masterworks: number;
     /** The highest level each building ever reached, in any life (the Completion Log). */
     campBuilt: Record<BuildingId, number>;
+    /** Crops ever harvested, in any life (for the achievement). */
+    harvests: number;
   };
   /** Rebirth: survives every rebirth. */
   rebirth: {
@@ -198,6 +226,14 @@ export function emptyCamp(): Record<BuildingId, number> {
   return Object.fromEntries(BUILDING_IDS.map((id) => [id, 0])) as Record<BuildingId, number>;
 }
 
+/** A Garden and Pasture with nothing in them. */
+export function emptyFarm(): GameState['farm'] {
+  return {
+    plots: Array.from({ length: MAX_PLOTS }, () => ({ cropId: null, growing: false, progressMs: 0 })),
+    pens: Array.from({ length: MAX_PENS }, () => ({ animalId: null, herd: 0, fed: false, progressMs: 0 })),
+  };
+}
+
 export function newGame(now: number): GameState {
   return {
     version: SAVE_VERSION,
@@ -215,6 +251,7 @@ export function newGame(now: number): GameState {
     // Every life starts with a Copper Dagger in hand (v0.12.1), so the first fights aren't bare-handed.
     equipment: { weapon: STARTING_WEAPON, offhand: null, helmet: null, body: null, boots: null, amulet: null, ring: null },
     camp: emptyCamp(),
+    farm: emptyFarm(),
     action: null,
     combat: null,
     explore: null,
@@ -223,7 +260,7 @@ export function newGame(now: number): GameState {
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
     combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6, potionKey: null, poisonKey: null },
-    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0, campBuilt: emptyCamp() },
+    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0, campBuilt: emptyCamp(), harvests: 0 },
     rebirth: { life: 1, upgrades: {}, grave: null },
     achievements: [],
     itemsSeen: [STARTING_WEAPON],
