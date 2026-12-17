@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v2.9 · 2026-12-16 · Milestones 1–15 and the XP update are live (v0.20.0).
+**Status:** Draft v3.0 · 2026-12-17 · Milestones 1–16 and the XP update are live (v0.21.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -86,6 +86,7 @@ Six attributes in a D&D style, with **Luck replacing Charisma**. Every attribute
 | Construction | CON | STR |
 | Farming | CON | WIS |
 | Husbandry | WIS | CON |
+| Astrology | WIS | INT |
 | Exploring | Nothing directly: its encounters train attributes (gathering spots and fights as above; traps train DEX when dodged and CON when they hit) | |
 | Combat: damage dealt | The weapon's attribute(s) | |
 | Combat: damage taken | CON | |
@@ -336,6 +337,69 @@ Both run **in the background** while the hero does anything else, offline too (u
 - **Pilgrim's Candle:** a shrine's bonus for an hour. Lighting more adds an hour each, up to a day.
 - The outfit and the Scales turn up **once per life**, and not while the hero already has one.
 - **Mastery** makes a mark 0.25% faster per level. The Storehouse doesn't help with stealing.
+
+### Astrology and the planets (v0.21.0, Milestone 16)
+*(Decided 2026-12-17. All numbers are first guesses.)*
+
+**Studying** a planet is a normal action, one at a time, offline too. Nothing has to be found first. It gives **Starlight** every time and, now and then, a **Moonlight**. Trains WIS, then INT.
+
+| Planet's level | Time / XP | Starlight | Moonlight |
+|---|---|---|---|
+| 1–19 | 3s / 10 | 1 | 1% |
+| 20–39 | 4s / 25 | 2 | 2% |
+| 40+ | 5s / 60 | 3 | 3% |
+
+- **Mastery:** each planet is 0.25% faster to study per level. Quick Hands speeds it up too. The Storehouse doesn't double light, and light can't be sold.
+- **Every skill has a planet** with five upgrades: three minor ones for **100 / 200 / 300 Starlight**, then two major ones for **3 / 6 Moonlight** (they need that skill's three minor ones).
+- **The minor ones are the same for every skill:** 5% faster, +5% XP and +5% mastery XP. Attributes don't get the extra XP.
+- **They work by themselves, and last for one life.** The Astrology level, the planet upgrades and unspent light go at rebirth. Study mastery stays.
+
+| Planet (level) | Skill | First major | Second major |
+|---|---|---|---|
+| **Rove** (1) | Exploration | 10% chance a find counts twice | Caches and shrines twice as often |
+| **Bramble** (10) | Foraging | 10% chance of a second herb | Toxic plants and seeds 1 in 3, not 1 in 4 |
+| | Fishing | 10% chance of a second fish | Treasure 1 in 75, not 1 in 100 |
+| | Hunting | 10% chance of a second hide and fur | 1 in 5 hunts also gives a cut of meat |
+| **Kettle** (15) | Alchemy | 10% chance of a second brew | Potions and poisons last 20% longer |
+| | Cooking | Food burns half as often | All food heals 10% more |
+| **Lode** (20) | Woodcutting | 10% chance of a second log | 1 in 10 chops also gives a plank |
+| | Mining | 10% chance of a second ore | Gems 1 in 75, not 1 in 100 |
+| **Thimble** (25) | Tailoring, Leatherworking, Smithing | Quality odds as if mastery were 10 higher (up to 110) | 5% chance a craft uses no materials |
+| **Rafter** (30) | Woodworking | The same quality boost | 5% chance a craft uses no materials |
+| | Construction | 10% chance of an extra plank or brick | Buildings take 10% fewer materials |
+| **Furrow** (35) | Farming | Harvests give 12, not 10 | 1 in 5 harvests gives its seed back |
+| | Husbandry | Herds grow by 2 at a time | Twice the eggs, milk and wool |
+| **Magpie** (40) | Thieving | 5 points less chance of being caught | Lie low half as long |
+| | Jewelcrafting | The same quality boost | 10% chance to get the gem or essence back |
+| **Wisp** (45) | Extracting | 10% chance of a second essence | 1 in 100 also gives a Moonlight |
+| | Enchanting | The same quality boost | Enchanting gear costs 16 essence, not 20 |
+| **Zenith** (50) | Astrology | 10% chance of twice the Starlight | Moonlight 25% more often |
+
+### Classes and constellations (v0.21.0, Milestone 16)
+*(Decided 2026-12-17. All numbers are first guesses.)*
+
+- **The hero has one class per life.** It's picked on the rebirth screen, or on the Hero page in a first life. It can't change until the next life. It never limits gear or skills.
+- **Class level (0–100) never resets.** Every kill made with the class's gear gives it as much as it gives that enemy's mastery, on the same curve.
+- **Each class has a constellation** with five upgrades, kept for good. Class levels open them and light buys them. Only a hero of that class can buy them.
+- **A hero's own constellation is always on.** They can also **attune** to one other that has upgrades from an earlier life, and get all of those too. Attuning is free and can change any time outside a fight. It resets at rebirth.
+
+| Upgrade | Class level | Price |
+|---|---|---|
+| Minor 1 / 2 / 3 | 10 / 20 / 30 | 400 / 800 / 1,200 Starlight |
+| Major 1 / 2 (need all three minor ones) | 45 / 60 | 12 / 24 Moonlight |
+
+| Constellation | Trains with | Three minor | First major | Second major |
+|---|---|---|---|---|
+| **Bear**, Warrior | Sword, club, mace, spear | +5% weapon damage · +3 points hit chance · +10 points crit damage | Every 5th weapon attack hits twice as hard | +15% damage below half HP |
+| **Tortoise**, Guardian | A shield | +5% max HP · +5% armor · 2% less damage taken | 10% chance that any hit does half damage | Once a fight, dropping below a quarter of max HP heals 20% of it |
+| **Fox**, Rogue | Dagger, rapier (main hand) | +2 points dodge · +3 points crit chance · +5% damage to enemies below half HP | The first hit in every fight is a crit | After a dodge, the next hit is a crit |
+| **Hawk**, Ranger | Bows | +4 points hit chance · 3% faster weapon attacks · +5% damage to enemies above half HP | Enemies' first attack comes 1 second later | Weapon hits ignore a quarter of armor (magic weapons: magic resist) |
+| **Owl**, Mage | Wand, staff | +5% attack spell damage · +10% max mana · spells cost 5% less mana | 10% chance an attack spell hits twice | Spell crits give their mana back |
+| **Stag**, Priest | Scepter, crook | +5% healing from spells and food · +10% mana refill · +5 magic resist | Healing spells also deal 25% of their healing as magic damage | Spells and food heal 25% more below half HP |
+
+- **They work with any gear,** so attuning to another class is always worth something.
+- **Crit chance** from the Fox follows the same 50% cap. It never changes Luck.
+- **Where:** the Astrology page has a tab for planets and one for constellations. The class also shows on the Hero, Fight and Explore pages.
 
 ### Alchemy (v0.13.0, Milestone 9)
 Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 1, 6 and 11):
@@ -700,14 +764,15 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Time to first rebirth** is however long it takes to beat the Cinder Drake: about **17–19 hours** of active play after the Milestone 8 tuning (see PACE-REPORT.md).
 - **Rebirth payoff is meant to be modest (decided 2026-12-13):** each life is only a little faster than the last, and coins come slowly after the first life. Later areas and tiers will be hard enough that a hero needs to be reborn a few times to clear them, so the shop shouldn't race ahead of them.
 - **Where:** the Hero page's **Rebirth** tab (it appears once rebirth unlocks). It shows your life number, coins held and Luck, the upgrades you own, and what you lose and keep.
-- **The rebirth screen:** **Begin rebirth…** opens the shop. Buy and undo freely: your Luck after spending updates as you go. **Not yet** closes it and refunds everything. **Be reborn** asks you to confirm ("This can't be undone"), then Life 2 (3, 4…) begins.
+- **The rebirth screen:** **Begin rebirth…** opens the shop. Buy and undo freely: your Luck after spending updates as you go. The next life's class is picked there too (v0.21.0), or later on the Hero page. **Not yet** closes it and refunds everything. **Be reborn** asks you to confirm ("This can't be undone"), then Life 2 (3, 4…) begins.
 
 | You lose | You keep |
 |---|---|
 | Skill levels, Exploration too | Lucky Coins you don't spend (and the Luck they give) |
 | Attribute levels (STR, DEX, CON, INT, WIS) | Everything bought in the rebirth shop |
 | The Bank, gold, tools (v0.20.0) and worn gear (except coins and the heirloom) | Achievements |
-| The camp's buildings (v0.18.0), crops and herds (v0.19.0) | |
+| The camp's buildings (v0.18.0), crops and herds (v0.19.0) | Class levels and constellation upgrades (v0.21.0) |
+| Planet upgrades, unspent light, and the class and attunement (v0.21.0) | |
 | Finds (spots and enemies lock again) | **Mastery**: every action's, enemy's, spell's, area's and attribute's, and Luck mastery |
 | The current action, the shrine blessing, the food slot | Lifetime stats, boss first-win coins already claimed, settings |
 
@@ -716,7 +781,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 | Upgrade | Each rank | Ranks | Cost per rank (coins) |
 |---|---|---|---|
-| **Quick Hands** | Gathering and crafting 5% faster | 3 | 2 / 4 / 6 |
+| **Quick Hands** | Gathering, crafting and (v0.21.0) studying 5% faster | 3 | 2 / 4 / 6 |
 | **Quick Study** | +10% skill XP (including Exploration) | 3 | 2 / 4 / 6 |
 | **Born Strong** | STR, DEX, CON, INT and WIS start each life at level 5 / 10 / 15 | 3 | 3 / 6 / 9 |
 | **Long Rest** | +4 hours offline time (16 / 20 / 24) | 3 | 1 / 2 / 3 |
@@ -738,13 +803,13 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
 - One-time goals that pay **Lucky Coins once per save**, kept through rebirth. Goals already met when the update loads are paid then.
 - Shown on the **Achievements** page (Journal section, v0.11.0; it was a Hero tab before) with progress (e.g. "Woodcutting 18 / 25"). Each one pops up when earned; several at once show in one window.
-- **29 achievements, 30 coins:**
+- **31 achievements, 32 coins:**
 
 | Achievement | Goal | Coins |
 |---|---|---|
 | Apprentice / Journeyman / Expert | Any skill to level 25 / 50 / 75 | 1 each |
 | Grandmaster | Any skill to level 100 | 1 (2 before v0.11.1) |
-| Jack of All Trades | Every gathering, crafting and camp skill to 25 | 1 |
+| Jack of All Trades | Every skill except Exploration to 25 | 1 |
 | Toughened / Hardened | Any attribute to 25 / 50 | 1 each |
 | Strong / Quick / Hardy / Smart / Wise (v0.11.1) | Strength / Dexterity / Constitution / Intelligence / Wisdom to 100, within one life (attributes reset on rebirth) | 1 each |
 | Masterwork | Craft your first Masterwork | 1 |
@@ -754,6 +819,8 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Good Shepherd (v0.19.0) | Have full herds of hens, goats and oxen at once | 1 |
 | Light Fingers (v0.20.0) | Steal successfully 500 times, over any number of lives | 1 |
 | Tools of the Trade (v0.20.0) | Have a Cobalt tool for every gathering skill at once | 1 |
+| Full Orbit (v0.21.0) | Own every upgrade of one planet | 1 |
+| Second Sign (v0.21.0) | Attune to another class's constellation | 1 |
 | Monster Hunter / Monster Slayer | 100 / 1,000 kills | 1 each |
 | Bossbreaker | Beat all three bosses | 1 |
 | (Area) Charted | Unlock every spot and enemy in Greenmeadow Road, Mirewood Marsh, Cinder Caves | 1 each |
@@ -766,7 +833,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 *(Built in v0.11.0, in the Journal section.)*
 
 - Everything in the game so far, with a tracker: an overall completion % and a counter per section. Things you haven't done yet are dimmed.
-- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Towns (reached once) · Gathering spots (gathered or robbed once) · Tools (bought once, or a better one) · Recipes (crafted once) · Camp (each building level built once, in any life) · Crops and animals (harvested or raised once) · Spells (cast once) · Items (obtained once) · Achievements. 441 things in all today.
+- **Sections:** Areas (charted, and its boss beaten) · Enemies (defeated once) · Towns (reached once) · Gathering spots (gathered or robbed once) · Tools (bought once, or a better one) · Recipes (crafted once) · Camp (each building level built once, in any life) · Crops and animals (harvested or raised once) · Planets (studied once) · Constellations (all five upgrades bought) · Spells (cast once) · Items (obtained once) · Achievements. 461 things in all today.
 - **Lifetime:** kept through rebirth. Items are tracked from v0.11.0 on; older saves count what's in the Bank and worn.
 - Things that only come from areas not in the game yet (the tier 4–5 woods, ores, fish and their gear) are left out until those areas exist.
 
@@ -788,11 +855,11 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Web game:** TypeScript + Vite. Menus are HTML/CSS, which keeps text crisp on a phone, and pixel sprites provide the art.
 - **Layout:** built for phones first.
   - **Phones:** the bottom bar is **Skills · Fight · Explore · Towns · Bank · Hero · Journal** (Explore added in v0.9.0, Journal in v0.11.0, Towns in v0.20.0). The Skills page lists every skill. Journal opens the last Journal page used, with tabs for Achievements, Completion Log and Settings.
-  - **Computers:** a sidebar lists every skill directly, each with a thin XP bar under its name (v0.11.0). Sections: Gathering · Crafting · Camp · Adventure (Fight, Explore, Towns) · Character (Bank, Hero) · **Journal** (Achievements, Completion Log, Settings).
+  - **Computers:** a sidebar lists every skill directly, each with a thin XP bar under its name (v0.11.0). Sections: Gathering · Crafting · Camp · Study (Astrology, v0.21.0) · Adventure (Fight, Explore, Towns) · Character (Bank, Hero) · **Journal** (Achievements, Completion Log, Settings).
   - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button. Fight and Explore get the dot while fighting or exploring.
   - **Resting:** after a fall, the top strip shows "Resting at camp" with the hero's HP until you pick something to do.
   - **Hero page tabs:** Equipment · Spellbook · Attributes · Rebirth (Rebirth appears once the Cinder Drake falls). After a rebirth the page title shows the life number.
-- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons, Lucky Coins and achievements always show. **Lucky Coin window** switch (v0.11.0): on, each coin opens a window; off, a gold corner notification instead. The window has the same switch as a checkbox. The first Cinder Drake win always opens the window, because it carries the rebirth news. A **Gold** switch (v0.20.0) covers gold from enemies and stealing.
+- **Pop-ups (v0.7.1):** Settings has switches for the corner pop-ups: Skill levels (with unlocks), Attribute levels, Mastery levels (action, enemy and attribute, and class levels), and Items (every item gained, with its icon; rare finds and Fine-or-better crafts stand out). A sub-switch adds the Bank total to item pop-ups. All start on and are saved per device. Warnings, replies to your own buttons, Lucky Coins and achievements always show. **Lucky Coin window** switch (v0.11.0): on, each coin opens a window; off, a gold corner notification instead. The window has the same switch as a checkbox. The first Cinder Drake win always opens the window, because it carries the rebirth news. A **Gold** switch (v0.20.0) covers gold from enemies and stealing.
 - **Pop-ups update in place (v0.7.2):** a pop-up for the same thing (the same item, skill, attribute, mastery or message) updates while it is still showing instead of stacking, restarts its timer and gives a small bump. Item pop-ups add up while showing ("+3 Pine Log") and start over once they disappear. At most 4 show at once.
 - **Pop-up timer (v0.7.2):** a "Pop-ups last" slider in Settings, 1–10 seconds in half-second steps (default 3.5), for every pop-up including warnings. Saved per device.
 - **Page intros (v0.12.0):** long page explanations (Fight, Explore, Spellbook, Attributes) show one short line, with the rest folded under **How it works**. Open or closed is remembered per page, per device.
@@ -826,6 +893,7 @@ You approve each milestone's plan before it's built, and get a playable test bui
 14. ✅ **Construction** (v0.18.0, Milestone 13): Stone from every mining swing, planks and bricks, five camp buildings with three levels each, and HP regen as an always-on stat with the Shelter speeding it up at camp. First Cinder Drake win in about 18 h when building as you go and 21 h when never building; about 16 h in the second life (pace bot, 100 and 60 lives).
 15. ✅ **Farming + Husbandry** (v0.19.0, Milestone 14): crops and herds that grow in the background, seeds from Foraging, three meals, the Garden and Pasture, and Packed Lunch in the rebirth shop. First Cinder Drake win in about 17.6 h (about 18 h without farming), and 15.6 h in the second life (pace bot, 200 lives each).
 16. ✅ **Towns, gold, shops + Thieving** (v0.20.0, Milestone 15): three towns, gold and selling, seven tools in three tiers, twelve marks with loot of their own, and goods from the animals. First Cinder Drake win in about 17.8 h, the same as before, whether the hero only sells and shops or also steals about a tenth of the time. Second life 15.3 h without stealing and 16 h with it (15.4 h before). Selling alone buys every Copper and Iron tool; the Cobalt ones take stealing (pace bot, 200 lives each).
+17. ✅ **Astrology + classes** (v0.21.0, Milestone 16): ten planets to study, Starlight and Moonlight, 100 planet upgrades for one life, six classes with a level that never resets, and constellations whose upgrades are kept for good. First Cinder Drake win in about 16.8 h when studying now and then (17.9 h before), 13.6 h in the second life as another class (15.2 h before) and 13.5 h in the third (14.8 h before). About an hour of the first life's gain comes from the bot sticking to its class's weapons. With every constellation finished, a hero would be about 16% faster at most. A first life reaches about class level 49, enough for four of the five upgrades; the fifth comes in about the third life as the same class (pace bot, 200 sets of three lives; 100 for the last two).
 
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses, and the rest of the new skills planned in **§16**.
 
@@ -841,8 +909,8 @@ These don't block early milestones and will be proposed when we reach them:
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
 - **Street encounters in towns:** exploring a town's streets (decided 2026-12-16: later, see TODO.md).
-- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments, what the camp buildings give, how much farming gives, and gold: prices, and how much stealing pays (a night of it can buy every tool). The Quartz Ring needs a look: it heals 4 to 8 times as much as the always-on HP regen.
-- **Astrology details:** which half (constellations or planets) goes with the hero and which with skills, and what they give. Classes are a possibility.
+- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments, what the camp buildings give, how much farming gives, what planets and constellations give and cost, and gold: prices, and how much stealing pays (a night of it can buy every tool). Every planned skill is in since v0.21.0, so this is next. The Quartz Ring needs a look: it heals 4 to 8 times as much as the always-on HP regen.
+- ~~Astrology details~~: decided (see §5). Planets are for skills, and constellations belong to the hero's class.
 - **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).
 - **World name and story.**
 - **Landmarks** in exploring (see §8).
@@ -850,7 +918,7 @@ These don't block early milestones and will be proposed when we reach them:
 ---
 
 ## 16. Planned skills (decided 2026-12-13)
-*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11), Extracting and Jewelcrafting (v0.16.0, Milestone 12), Construction (v0.18.0, Milestone 13), Farming and Husbandry (v0.19.0, Milestone 14), Thieving and towns (v0.20.0, Milestone 15).)*
+*(Each skill, or group of skills, gets its own plan to approve before it's built. **Built so far:** Foraging and Alchemy (v0.13.0, Milestone 9), Hunting, Leatherworking and Tailoring (v0.14.0, Milestone 10), Woodworking (v0.15.0, Milestone 11), Extracting and Jewelcrafting (v0.16.0, Milestone 12), Construction (v0.18.0, Milestone 13), Farming and Husbandry (v0.19.0, Milestone 14), Thieving and towns (v0.20.0, Milestone 15), Astrology (v0.21.0, Milestone 16). That's all of them.)*
 
 The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 
@@ -874,10 +942,10 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 | **Tailoring** | Crafting | Uses materials to make clothes. |
 | **Woodworking** | Crafting | Bows, wooden melee weapons, some shields and similar wooden things. |
 | **Construction** | Camp (built) | The all-encompassing skill that builds up the camp. It makes its own planks. |
-| **Astrology** | Study | Studies the constellations and planets. |
+| **Astrology** | Study (built) | Studies the planets. Their light upgrades skills and the constellations of the hero's class. |
 
 ### Decided so far
-- **Astrology** has two halves, **constellations** and **planets**. One is tied to the hero (combat stats, or maybe classes) and the other to skills. Which is which, and what they give, is still open (§15). Luck keeps its own rule (§9).
+- **Astrology** has two halves (built in v0.21.0, see §5). **Planets** are for skills and reset at rebirth. **Constellations** belong to classes and are kept. Luck keeps its own rule (§9).
 - **Thieving** pulls from the areas: people in the areas, shops and higher-profile people in **towns and cities**, and even **bandit camps** and **enemy strongholds** (built in v0.20.0, see §5).
 - **Towns and cities** are places the hero visits, one per area so far (built in v0.20.0).
 - **Woodworking and Enchanting:** wands and staves stay entirely in Enchanting, with no base to carve first (changed 2026-12-16).
@@ -905,6 +973,6 @@ The game grows from 6 skills (plus Exploration) to 19. The list is yours:
 5. ✅ Construction: camp building
 6. ✅ Farming + Husbandry
 7. ✅ Towns and cities, gold, shops and Thieving
-8. Astrology
+8. ✅ Astrology, with classes
 
 New skills start with tiers 1–3 in today's three areas. Tiers 4–5 come with the Moonsilver and Emberite areas.

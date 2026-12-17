@@ -1,10 +1,12 @@
 // What happens when the hero steals (Milestone 15): the chance of being caught, and what a mark was carrying.
 
+import { CAUGHT_REDUCTION } from './data/astrology';
 import { ENCHANTMENTS } from './data/enchantments';
 import type { GatherNode } from './data/gathering';
 import { CAUGHT_BASE, CAUGHT_PER_LEVEL, type StealFind } from './data/thieving';
 import { gearStats, itemView } from './itemInfo';
 import { baseIdOf, itemKey, rollQuality, type Quality } from './quality';
+import { hasPlanet } from './stars';
 import { GEAR_SLOTS, type GameState } from './state';
 import { levelForXp } from './xp';
 
@@ -13,10 +15,11 @@ export function heroStealth(state: GameState): number {
   return GEAR_SLOTS.reduce((sum, slot) => sum + ((state.equipment[slot] ? gearStats(state.equipment[slot]!)?.stealth : null) ?? 0), 0);
 }
 
-/** Chance of being caught robbing a mark: 40% at its level, 2 points less per level above it, and less in a thief's outfit. */
+/** Chance of being caught robbing a mark: 40% at its level, 2 points less per level above it, and less in a thief's outfit or with Magpie's help. */
 export function caughtChance(state: GameState, node: GatherNode): number {
   const above = Math.max(0, levelForXp(state.skills.thieving.xp) - node.level);
-  return Math.max(0, Math.round((CAUGHT_BASE - CAUGHT_PER_LEVEL * above - heroStealth(state)) * 1000) / 1000);
+  const planet = hasPlanet(state, 'thieving', 'major1') ? CAUGHT_REDUCTION : 0;
+  return Math.max(0, Math.round((CAUGHT_BASE - CAUGHT_PER_LEVEL * above - heroStealth(state) - planet) * 1000) / 1000);
 }
 
 /** Whether a once-per-life find was already made, or the hero already has one (like an heirloom). */

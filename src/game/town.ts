@@ -2,6 +2,7 @@
 // Gold is an ordinary item in the Bank, so drops, the Completion Log and the grave all handle it already.
 
 import { METALS } from './data/equipment';
+import { MOONLIGHT_ID, STARLIGHT_ID } from './data/astrology';
 import { FLORA } from './data/alchemy';
 import { BURNT_FISH_ID, CRAFTING } from './data/crafting';
 import { STONE_ID } from './data/construction';
@@ -110,10 +111,10 @@ function buildValues(): Record<string, number> {
 
 let values: Record<string, number> | null = null;
 
-/** What one of an item sells for, or 0 if it can't be sold (gold and Lucky Coins). Without the Weighted Scales. */
+/** What one of an item sells for, or 0 if it can't be sold (gold, Lucky Coins and light). Without the Weighted Scales. */
 export function sellValue(key: string): number {
   const view = itemView(key);
-  if (!view || key === GOLD_ID || key === LUCKY_COIN_ID) return 0;
+  if (!view || key === GOLD_ID || key === LUCKY_COIN_ID || key === STARLIGHT_ID || key === MOONLIGHT_ID) return 0;
   values ??= buildValues();
   const base = Math.round((values[view.def.id] ?? 1) * QUALITY_VALUE[view.quality]);
   // An enchantment adds what its essence is worth.

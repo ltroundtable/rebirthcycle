@@ -9,6 +9,7 @@ import { TIER_STATS } from './data/tiers';
 import { itemView } from './itemInfo';
 import { itemKey, parseItemKey } from './quality';
 import { addXp, removeItem } from './rewards';
+import { enchantCost } from './stars';
 import type { GameState } from './state';
 import type { Summary } from './summary';
 import { levelForXp } from './xp';
@@ -51,7 +52,8 @@ export function enchantProblem(state: GameState, target: EnchantTarget, id: Ench
   const need = enchantLevel(def, tier);
   if (levelForXp(state.skills.enchanting.xp) < need) return `You need Enchanting level ${need} for that.`;
   const essence = essenceId(tier);
-  if ((state.inventory[essence] ?? 0) < ENCHANT_ESSENCE_COST) return `You need ${ENCHANT_ESSENCE_COST} ${ITEMS[essence].name}.`;
+  const cost = enchantCost(state);
+  if ((state.inventory[essence] ?? 0) < cost) return `You need ${cost} ${ITEMS[essence].name}.`;
   return null;
 }
 
@@ -60,7 +62,7 @@ export function applyEnchant(state: GameState, target: EnchantTarget, id: Enchan
   const key = enchantTargetKey(state, target);
   if (!key) return;
   const made = enchantedKey(key, id, tier);
-  removeItem(state, essenceId(tier), ENCHANT_ESSENCE_COST, summary);
+  removeItem(state, essenceId(tier), enchantCost(state), summary);
   if ('worn' in target) {
     state.equipment[target.worn] = made;
   } else {

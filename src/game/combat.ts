@@ -6,6 +6,7 @@ import { rollLuckyCoin, rollRareFind } from './actions';
 import { attributeLevel, luck } from './attributes';
 import { campBonus } from './buildings';
 import type { TrainedAttributeId } from './data/attributes';
+import { CLASS_BY_ID, SECOND_WIND_BELOW, STRONG_ATTACK_EVERY, type StarEffects } from './data/classes';
 import {
   armorReduction,
   CRIT_BASE_MULTIPLIER,
@@ -51,6 +52,7 @@ import { foodHealBonus, gearStats, itemView } from './itemInfo';
 import { masteryKey, masteryLevel } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, removeItem, tickBuffs } from './rewards';
 import { GEAR_SLOTS, type CombatState, type GameState } from './state';
+import { classKey, holdsClassGear, starEffects } from './stars';
 import { upgradeRank } from './upgrades';
 import { pushFightFx, type Summary } from './summary';
 import { beginFight, endFight, mightBonus, usePoisonHit, wardBonus } from './potions';
@@ -65,11 +67,11 @@ function amuletBonus(state: GameState, stat: 'hpBonus' | 'manaBonus'): number {
 }
 
 export function maxHp(state: GameState): number {
-  return Math.round((HP_BASE + HP_PER_CON * level(state, 'con')) * (1 + amuletBonus(state, 'hpBonus')));
+  return Math.round((HP_BASE + HP_PER_CON * level(state, 'con')) * (1 + amuletBonus(state, 'hpBonus') + starEffects(state).maxHp));
 }
 
 export function maxMana(state: GameState): number {
-  return Math.round((MANA_BASE + MANA_PER_INT * level(state, 'int')) * (1 + amuletBonus(state, 'manaBonus')));
+  return Math.round((MANA_BASE + MANA_PER_INT * level(state, 'int')) * (1 + amuletBonus(state, 'manaBonus') + starEffects(state).maxMana));
 }
 
 export interface HeroStats {
@@ -125,6 +127,11 @@ export interface HeroStats {
   spellPower: number;
   /** Support spell healing multiplier from Wisdom (before spell mastery). */
   healPower: number;
+  /**
+   * The hero's constellations (v0.21.0). What simply adds to a stat is already in the numbers above; the
+   * rest (strong attacks, sure crits, a second wind…) happens during the fight.
+   */
+  stars: StarEffects;
 }
 
 export function heroStats(state: GameState): HeroStats {
@@ -138,6 +145,8 @@ export function heroStats(state: GameState): HeroStats {
   // The off hand: a shield, or a dagger that adds a strike. A two-handed weapon leaves no room for it.
   const offhandKey = gear?.twoHanded ? null : (state.equipment.offhand ?? null);
   const offhand = offhandKey ? gearStats(offhandKey) : null;
+
+  const stars = starEffects(state);
 
   // Armor, plus the extras leather, cloth, shields and Wisdom weapons add.
   let armor = 0;
@@ -171,49 +180,64 @@ export function heroStats(state: GameState): HeroStats {
     protection += g.protection ?? 0;
   }
 
-  const magicResist = MAGIC_RESIST_PER_WIS * level(state, 'wis') + gearResist;
+  armor *= 1 + stars.armor;
+  const magicResist = MAGIC_RESIST_PER_WIS * level(state, 'wis') + gearResist + stars.magicResist;
 
   // A Potion of Might raises weapon and spell damage alike (Milestone 9).
   const might = 1 + mightBonus(state);
   return {
     maxHp: maxHp(state),
-    damage: (weapon?.damage ?? UNARMED.damage) * (1 + DAMAGE_PER_ATTRIBUTE_LEVEL * scaleLevel) * might,
-    intervalMs: (weapon?.speedMs ?? UNARMED.speedMs) * (1 - SPEED_PER_DEX * dex),
+    damage: (weapon?.damage ?? UNARMED.damage) * (1 + DAMAGE_PER_ATTRIBUTE_LEVEL * scaleLevel) * might * (1 + stars.weaponDamage),
+    intervalMs: (weapon?.speedMs ?? UNARMED.speedMs) * (1 - SPEED_PER_DEX * dex) * (1 - stars.haste),
     armor,
     damageReduction: armorReduction(armor),
     magicResist,
     magicReduction: magicReduction(magicResist),
-    critChance: Math.min(CRIT_CHANCE_CAP, CRIT_CHANCE_PER_LUCK * luck(state) + gearCrit),
-    critMultiplier: CRIT_BASE_MULTIPLIER + CRIT_MULTIPLIER_PER_STR * level(state, 'str'),
+    critChance: Math.min(CRIT_CHANCE_CAP, CRIT_CHANCE_PER_LUCK * luck(state) + gearCrit + stars.crit),
+    critMultiplier: CRIT_BASE_MULTIPLIER + CRIT_MULTIPLIER_PER_STR * level(state, 'str') + stars.critDamage,
     dex,
-    dodge,
+    dodge: dodge + stars.dodge,
     blockChance: offhand?.block ?? 0,
-    offhandDamage: offhand?.damage ? offhand.damage * OFFHAND_DAMAGE_SHARE * (1 + DAMAGE_PER_ATTRIBUTE_LEVEL * dex) * might : 0,
+    offhandDamage: offhand?.damage ? offhand.damage * OFFHAND_DAMAGE_SHARE * (1 + DAMAGE_PER_ATTRIBUTE_LEVEL * dex) * might * (1 + stars.weaponDamage) : 0,
     offhandName: offhandKey ? (itemView(offhandKey)?.name ?? 'Dagger') : '',
     ranged: !!gear?.ranged,
     trains: scaleAttrs,
     weaponName: weaponKey ? (itemView(weaponKey)?.name ?? 'Weapon') : 'Bare hands',
     magicWeapon: !!weapon?.magic,
-    accuracy,
+    accuracy: accuracy + stars.accuracy,
     extraAttack,
     hpRegen,
     campRegen: campBonus(state, 'shelter'),
     freeSpell,
     leech: weapon?.leech ?? 0,
     offhandLeech: offhand?.leech ?? 0,
-    protection,
+    protection: protection + stars.protection,
     stealth: heroStealth(state),
     maxMana: maxMana(state),
-    manaRegen: (MANA_REGEN_BASE + MANA_REGEN_PER_WIS * level(state, 'wis')) * (1 + gearMana),
-    spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)) * (1 + gearSpell) * might,
-    healPower: (1 + HEAL_PER_WIS * level(state, 'wis')) * (1 + gearHeal),
+    manaRegen: (MANA_REGEN_BASE + MANA_REGEN_PER_WIS * level(state, 'wis')) * (1 + gearMana + stars.manaRegen),
+    spellPower: (1 + SPELL_DAMAGE_PER_INT * level(state, 'int')) * (1 + (weapon?.spellBonus ?? 0)) * (1 + gearSpell) * might * (1 + stars.spellDamage),
+    healPower: (1 + HEAL_PER_WIS * level(state, 'wis')) * (1 + gearHeal) * (1 + stars.healing),
+    stars,
   };
 }
 
-/** Where an enemy's attack timer starts when a fight begins: a bow makes it close the distance first. */
+/** What a spell costs the hero right now. */
+export function spellMana(hero: HeroStats, spell: SpellDef): number {
+  return spell.mana * (1 - hero.stars.manaCost);
+}
+
+/** Where an enemy's attack timer starts when a fight begins: a bow makes it close the distance first, and the Hawk adds to that. */
 export function openingTimerMs(state: GameState): number {
   const weapon = state.equipment.weapon;
-  return weapon && itemView(weapon)?.def.gear?.ranged ? -BOW_OPENING_MS : 0;
+  const ms = (weapon && itemView(weapon)?.def.gear?.ranged ? BOW_OPENING_MS : 0) + starEffects(state).openingMs;
+  return ms ? -ms : 0;
+}
+
+/** A new enemy: what constellations track per fight starts over. (Weapon attacks keep counting from fight to fight.) */
+export function freshFoe(c: CombatState): void {
+  c.struck = false;
+  c.poised = false;
+  c.rallied = false;
 }
 
 /** An enemy's (or a trap's) chance to hit after the hero's dodge from leather armor; never below 10%. */
@@ -258,11 +282,11 @@ export function enemyMasteryBonus(state: GameState, enemyId: string): number {
 }
 
 
-/** How much one piece of a food heals right now (base + Cooking mastery bonus). */
+/** How much one piece of a food heals right now (base, Cooking mastery and planet, and the Stag). */
 export function foodHeal(state: GameState, key: string): number {
   const def = itemView(key)?.def;
   if (!def?.food) return 0;
-  return def.food.heals * (1 + foodHealBonus(state, def));
+  return def.food.heals * (1 + foodHealBonus(state, def)) * (1 + starEffects(state).healing);
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -306,7 +330,7 @@ export interface Battle {
 
 /** A fresh fight state: no action on the bar, no cooldowns. */
 export function newBattle(enemyId: string, enemyHp: number, respawnMs: number): CombatState {
-  return { enemyId, enemyHp, heroAction: null, enemyTimerMs: 0, respawnMs, cooldowns: {}, healOverTime: null, poison: null };
+  return { enemyId, enemyHp, heroAction: null, enemyTimerMs: 0, respawnMs, cooldowns: {}, healOverTime: null, poison: null, attacks: 0, struck: false, poised: false, rallied: false };
 }
 
 /** The fight in progress, on the Fight page or while exploring. */
@@ -332,6 +356,11 @@ export function bestFood(state: GameState): string | null {
   return best;
 }
 
+/** The Stag: spells and food heal more while the hero is below half HP. */
+function lowHpHealing(state: GameState, hero: HeroStats): number {
+  return state.hero.hp < hero.maxHp / 2 ? 1 + hero.stars.lowHpHealing : 1;
+}
+
 /** Eats food (instantly) while HP is below "eat below". With Packed Lunch, running out of one food moves on to the next. */
 export function autoEat(state: GameState, hero: HeroStats, summary: Summary, lines: string[]): void {
   let key = state.combatSettings.foodKey;
@@ -350,7 +379,7 @@ export function autoEat(state: GameState, hero: HeroStats, summary: Summary, lin
       summary.outOfFood = true;
       return;
     }
-    const heal = foodHeal(state, key);
+    const heal = foodHeal(state, key) * lowHpHealing(state, hero);
     if (heal <= 0) return;
     removeItem(state, key, 1, summary);
     state.hero.hp = Math.min(hero.maxHp, state.hero.hp + heal);
@@ -368,6 +397,9 @@ function onKill(b: Battle, enemy: EnemyDef): void {
   state.stats.kills[enemy.id] = (state.stats.kills[enemy.id] ?? 0) + 1;
   summary.kills[enemy.id] = (summary.kills[enemy.id] ?? 0) + 1;
   addMasteryXp(state, enemyMasteryKey(enemy.id), enemy.masteryPerKill, summary);
+  // A kill with the class's own gear also raises the class, by as much.
+  const heroClass = state.heroClass ? CLASS_BY_ID[state.heroClass] : null;
+  if (heroClass && holdsClassGear(state, heroClass)) addMasteryXp(state, classKey(heroClass.id), enemy.masteryPerKill, summary);
   log(b, `You defeated ${theName(enemy)}!`);
 
   for (const d of enemy.drops) {
@@ -432,7 +464,7 @@ function startCast(b: Battle, hero: HeroStats, spell: SpellDef): void {
   const { state, c, summary } = b;
   const free = hero.freeSpell > 0 && Math.random() < hero.freeSpell;
   if (free) log(b, `Your ring pays for ${spell.name}: no mana, no cooldown.`);
-  else state.hero.mana = Math.max(0, state.hero.mana - spell.mana);
+  else state.hero.mana = Math.max(0, state.hero.mana - spellMana(hero, spell));
   c.heroAction = { kind: 'spell', spellId: spell.id, durationMs: spell.castMs, progressMs: 0, ...(free ? { free } : {}) };
   addMasteryXp(state, spellMasteryKey(spell.id), spell.mana * SPELL_MASTERY_XP_PER_MANA, summary);
   summary.spellCasts[spell.id] = (summary.spellCasts[spell.id] ?? 0) + 1;
@@ -460,8 +492,8 @@ export function cooldownLeft(state: GameState, spellId: string): number {
  */
 export function attackSpellManaNeeded(state: GameState, hero: HeroStats, spell: SpellDef): number {
   const support = slottedSpell(state, 'support');
-  const withReserve = spell.mana + (support?.mana ?? 0);
-  return withReserve <= hero.maxMana ? withReserve : spell.mana;
+  const withReserve = spellMana(hero, spell) + (support ? spellMana(hero, support) : 0);
+  return withReserve <= hero.maxMana ? withReserve : spellMana(hero, spell);
 }
 
 /** Whether the support spell is needed (HP below "heal below") and ready (off cooldown, enough mana). */
@@ -469,7 +501,7 @@ function supportReady(b: Battle, hero: HeroStats, spell: SpellDef): boolean {
   const { state, c } = b;
   if (state.hero.hp >= state.combatSettings.healBelow * hero.maxHp) return false;
   if ((c.cooldowns[spell.id] ?? 0) > EPSILON) return false;
-  if (state.hero.mana + EPSILON < spell.mana) return false;
+  if (state.hero.mana + EPSILON < spellMana(hero, spell)) return false;
   if (spell.overMs && c.healOverTime) return false; // already healing over time
   return true;
 }
@@ -513,9 +545,9 @@ function startNextAction(b: Battle, hero: HeroStats, enemyPresent: boolean): voi
 function supportWaitMs(b: Battle, hero: HeroStats): number {
   const { state, c } = b;
   const spell = slottedSpell(state, 'support');
-  if (!spell || spell.mana > hero.maxMana) return Infinity;
+  if (!spell || spellMana(hero, spell) > hero.maxMana) return Infinity;
   if (state.hero.hp >= state.combatSettings.healBelow * hero.maxHp) return Infinity;
-  const short = spell.mana - state.hero.mana;
+  const short = spellMana(hero, spell) - state.hero.mana;
   const manaWait = short > EPSILON ? (short / hero.manaRegen) * 1000 : 0;
   const hotWait = spell.overMs && c.healOverTime ? c.healOverTime.msLeft : 0;
   return Math.max(c.cooldowns[spell.id] ?? 0, manaWait, hotWait);
@@ -540,9 +572,9 @@ function passTime(b: Battle, hero: HeroStats, ms: number): void {
   }
 }
 
-/** A support spell goes off: heals at once, or starts healing over time. */
-function castHeal(b: Battle, hero: HeroStats, spell: SpellDef): void {
-  const amount = spellHeal(b.state, hero, spell);
+/** A support spell goes off: heals at once, or starts healing over time. Returns how much it heals in all. */
+function castHeal(b: Battle, hero: HeroStats, spell: SpellDef): number {
+  const amount = spellHeal(b.state, hero, spell) * lowHpHealing(b.state, hero);
   if (spell.overMs) {
     b.c.healOverTime = { perMs: amount / spell.overMs, msLeft: spell.overMs };
     log(b, `You cast ${spell.name} (+${round1(amount)} HP over ${spell.overMs / 1000}s).`);
@@ -552,6 +584,34 @@ function castHeal(b: Battle, hero: HeroStats, spell: SpellDef): void {
     log(b, `You cast ${spell.name} (+${round1(healed)} HP).`);
     if (healed > 0) pushFightFx(b.summary, { on: 'hero', kind: 'heal', amount: round1(healed) });
   }
+  return amount;
+}
+
+/** The Stag: part of a healing spell hits the enemy as magic damage. It never misses or crits, and trains Wisdom. */
+function smite(b: Battle, hero: HeroStats, enemy: EnemyDef, healing: number): boolean {
+  const dmg = Math.max(0.5, round1(healing * hero.stars.smite * (1 + enemyMasteryBonus(b.state, enemy.id)) * (1 - magicReduction(enemy.magicResist))));
+  log(b, `The Stag's light burns ${theName(enemy)} for ${dmg}.`);
+  pushFightFx(b.summary, { on: 'enemy', kind: 'hit', amount: dmg });
+  return hitEnemy(b, enemy, dmg, ['wis'], false);
+}
+
+/** Damage bonuses that depend on how the fight stands: the hero below half HP (Bear), the enemy above (Hawk) or below half (Fox). */
+function situation(b: Battle, hero: HeroStats, enemy: EnemyDef): number {
+  const { stars } = hero;
+  const half = enemy.maxHp / 2;
+  return (
+    (b.state.hero.hp < hero.maxHp / 2 ? 1 + stars.lowHpDamage : 1) *
+    (b.c.enemyHp > half ? 1 + stars.opener : b.c.enemyHp < half ? 1 + stars.finisher : 1)
+  );
+}
+
+/** A hit lands: whether it's a critical hit. The Fox makes some of them certain. */
+function rollCrit(b: Battle, hero: HeroStats): boolean {
+  const { c } = b;
+  const sure = (hero.stars.firstCrit > 0 && !c.struck) || (hero.stars.dodgeCrit > 0 && c.poised);
+  c.struck = true;
+  c.poised = false;
+  return sure || Math.random() < hero.critChance;
 }
 
 /** Damage dealt to the enemy; returns true if it was defeated. Only damage it had left trains attributes. */
@@ -587,8 +647,8 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
     if (!spell) return false;
     if (!act.free) c.cooldowns[spell.id] = spell.cooldownMs;
     if (spell.kind === 'support') {
-      castHeal(b, hero, spell);
-      return false;
+      const healing = castHeal(b, hero, spell);
+      return enemy !== null && hero.stars.smite > 0 && smite(b, hero, enemy, healing);
     }
     if (!enemy) return false; // no enemy to hit (attack spells only start with one there)
     if (Math.random() >= heroHitChance(hero.dex, enemy.level, hero.accuracy)) {
@@ -597,22 +657,37 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
       return false;
     }
     // Magic damage: the enemy's magic resistance applies instead of armor.
-    const crit = Math.random() < hero.critChance;
-    let dmg =
-      spellDamage(state, hero, spell) *
-      variance() *
-      (1 + enemyMasteryBonus(state, enemy.id)) *
-      (1 - magicReduction(enemy.magicResist));
-    if (crit) dmg *= hero.critMultiplier;
-    dmg = Math.max(0.5, round1(dmg));
-    log(b, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits ${theName(enemy)} for ${dmg}.`);
-    pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
-    return hitEnemy(b, enemy, dmg, ['int'], crit);
+    let refunded = !!act.free;
+    const strike = (again: boolean) => {
+      const crit = rollCrit(b, hero);
+      let dmg =
+        spellDamage(state, hero, spell) *
+        variance() *
+        (1 + enemyMasteryBonus(state, enemy.id)) *
+        (1 - magicReduction(enemy.magicResist)) *
+        situation(b, hero, enemy);
+      if (crit) dmg *= hero.critMultiplier;
+      dmg = Math.max(0.5, round1(dmg));
+      // The Owl gives the mana of a critical cast back (once).
+      const refund = crit && hero.stars.critRefund > 0 && !refunded;
+      if (refund) {
+        refunded = true;
+        state.hero.mana = Math.min(hero.maxMana, state.hero.mana + spellMana(hero, spell));
+      }
+      log(b, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits ${theName(enemy)} ${again ? 'again ' : ''}for ${dmg}${refund ? ', and its mana comes back' : ''}.`);
+      pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
+      return hitEnemy(b, enemy, dmg, ['int'], crit);
+    };
+    if (strike(false)) return true;
+    return hero.stars.echo > 0 && Math.random() < hero.stars.echo && strike(true);
   }
 
   if (!enemy) return false;
   const main: Strike = { damage: hero.damage, magic: hero.magicWeapon, trains: hero.trains, hand: 'main', leech: hero.leech };
-  if (weaponStrike(b, hero, enemy, main)) return true;
+  // The Bear: every 5th weapon attack's main hit is a strong one.
+  c.attacks = ((c.attacks || 0) + 1) % STRONG_ATTACK_EVERY;
+  const strong = hero.stars.fifthAttack > 0 && c.attacks === 0;
+  if (weaponStrike(b, hero, enemy, strong ? { ...main, damage: main.damage * (1 + hero.stars.fifthAttack), strong } : main)) return true;
   // An off-hand dagger strikes right after, with its own roll to hit (it trains Dexterity, as daggers do).
   if (
     hero.offhandDamage > 0 &&
@@ -635,6 +710,8 @@ interface Strike {
   hand: 'main' | 'off' | 'extra';
   /** Share of the damage dealt that heals the hero (Leeching). */
   leech: number;
+  /** The Bear's strong attack (its damage is already in `damage`). */
+  strong?: boolean;
 }
 
 /** One weapon strike, from either hand. Returns true if the enemy was defeated. */
@@ -646,16 +723,17 @@ function weaponStrike(b: Battle, hero: HeroStats, enemy: EnemyDef, strike: Strik
     pushFightFx(b.summary, { on: 'enemy', kind: 'miss', amount: 0 });
     return false;
   }
-  const crit = Math.random() < hero.critChance;
-  const reduction = strike.magic ? magicReduction(enemy.magicResist) : armorReduction(enemy.armor);
-  let dmg = strike.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction);
+  const crit = rollCrit(b, hero);
+  const through = 1 - hero.stars.pierce;
+  const reduction = strike.magic ? magicReduction(enemy.magicResist * through) : armorReduction(enemy.armor * through);
+  let dmg = strike.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction) * situation(b, hero, enemy);
   if (crit) dmg *= hero.critMultiplier;
   dmg = Math.max(0.5, round1(dmg));
   // Leeching heals from the damage the enemy had left to take. It isn't a spell, so it doesn't train Wisdom.
   const leeched = Math.min(strike.leech * Math.min(dmg, c.enemyHp), hero.maxHp - state.hero.hp);
   if (leeched > 0) state.hero.hp += leeched;
   const drained = leeched >= 0.05 ? ` (+${round1(leeched)} HP)` : '';
-  if (strike.hand === 'main') log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} for ${dmg}${drained}.`);
+  if (strike.hand === 'main') log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} ${strike.strong ? 'with all your strength ' : ''}for ${dmg}${drained}.`);
   else log(b, `${crit ? 'Critical! ' : ''}Your ${strike.hand === 'off' ? 'off-hand dagger' : 'extra attack'} hits ${theName(enemy)} for ${dmg}${drained}.`);
   pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
   // A coated weapon poisons the enemy: a new hit restarts the poison (it doesn't stack). Only the main
@@ -674,26 +752,38 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
     addAttributeXp(state, 'dex', raw * XP_PER_DAMAGE_DODGED, summary);
     log(b, magic ? `You dodge ${theName(enemy)}'s spell.` : `You dodge ${theName(enemy)}'s attack.`);
     pushFightFx(summary, { on: 'hero', kind: 'dodge', amount: 0 });
+    b.c.poised = true;
     return;
   }
   // A shield can block a physical hit, halving it (v0.15.0).
   const blocked = !magic && hero.blockChance > 0 && Math.random() < hero.blockChance;
+  // The Tortoise sometimes shrugs off half of a hit, whatever it was.
+  const shrugged = hero.stars.softHit > 0 && Math.random() < hero.stars.softHit;
   // A Potion of Warding cuts the damage that gets through (Milestone 9).
   const dmg = Math.max(
     0.5,
-    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (1 - hero.protection) * (blocked ? BLOCKED_DAMAGE_SHARE : 1)),
+    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (1 - hero.protection) * (blocked ? BLOCKED_DAMAGE_SHARE : 1) * (shrugged ? 0.5 : 1)),
   );
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
   if (blocked) log(b, `You block ${theName(enemy)}'s attack and take ${dmg}.`);
+  else if (shrugged) log(b, `You shrug off half of ${theName(enemy)}'s ${magic ? 'spell' : 'attack'} and take ${dmg}.`);
   else log(b, magic ? `${TheName(enemy)}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
-  pushFightFx(summary, { on: 'hero', kind: blocked ? 'block' : 'hit', amount: dmg });
+  pushFightFx(summary, { on: 'hero', kind: blocked || shrugged ? 'block' : 'hit', amount: dmg });
   if (state.hero.hp <= 0) {
     state.hero.hp = 0;
     b.c.poison = null;
     endFight(state);
     b.hooks.stop(`Your hero was defeated by ${theName(enemy)} and retreated to camp. Nothing was lost.`);
     return;
+  }
+  // The Tortoise's second wind, once a fight. It isn't a spell, so it doesn't train Wisdom.
+  if (hero.stars.secondWind > 0 && !b.c.rallied && state.hero.hp < hero.maxHp * SECOND_WIND_BELOW) {
+    b.c.rallied = true;
+    const heal = hero.maxHp * hero.stars.secondWind;
+    state.hero.hp = Math.min(hero.maxHp, state.hero.hp + heal);
+    log(b, `You get your second wind (+${round1(heal)} HP).`);
+    pushFightFx(summary, { on: 'hero', kind: 'heal', amount: round1(heal) });
   }
   // Food is instant and doesn't use the action bar.
   autoEat(state, hero, summary, b.lines);
@@ -803,6 +893,7 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
           if (!enemy) return;
           c.enemyHp = enemy.maxHp;
           c.enemyTimerMs = openingTimerMs(state);
+          freshFoe(c);
           beginFight(state, summary, (line) => pushLine(summary.combatLog, line));
         },
         killed() {

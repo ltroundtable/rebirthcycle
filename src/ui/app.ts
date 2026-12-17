@@ -5,6 +5,8 @@ import { describeMasteryKey, spotLock } from '../game/actions';
 import { autoExploreWaiting } from '../game/camp';
 import { luck } from '../game/attributes';
 import { ATTRIBUTES } from '../game/data/attributes';
+import { PLANETS } from '../game/data/astrology';
+import { CLASSES } from '../game/data/classes';
 import { maxHp } from '../game/combat';
 import { areaForFind, enemyAppearLevel, EXPLORE_AREAS, exploreArea } from '../game/data/exploration';
 import { bossAppears } from '../game/explore';
@@ -31,6 +33,7 @@ import {
   isGrowingSkill,
   SKILL_IDS,
   SKILLS,
+  STUDY_SKILL_IDS,
   type SkillId,
 } from '../game/data/skills';
 import type { Game, TickResult } from '../game/game';
@@ -45,6 +48,7 @@ import { showOfflineReport } from './offline';
 import { popupSettings, setPopupSetting, type PopupSettings } from './popups';
 import { createToaster, type ToastKind, type ToastOptions } from './toast';
 import type { AppContext, TabId, View } from './types';
+import { astrologyView } from './views/astrology';
 import { bankView } from './views/bank';
 import { craftingView } from './views/crafting';
 import { exploreView, recordExploreSummary } from './views/explore';
@@ -69,6 +73,7 @@ function makeView(ctx: AppContext, tab: TabId): View {
     if (isGatheringSkill(tab)) return gatheringView(ctx, tab);
     if (isCraftingSkill(tab)) return craftingView(ctx, tab);
     if (isGrowingSkill(tab)) return growingView(ctx, tab);
+    if (tab === 'astrology') return astrologyView(ctx);
   }
   switch (tab) {
     case 'fight':
@@ -128,6 +133,9 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
         }),
       ),
     ];
+  }
+  if (skill === 'astrology') {
+    return PLANETS.map((p) => ({ level: p.level, name: `planet:${p.id}`, text: `${p.name} is in view: ${p.skills.map((s) => SKILLS[s].name).join(', ')} (Astrology)` }));
   }
   if (skill === 'farming') {
     // Each tier's three crops come together.
@@ -256,6 +264,7 @@ export class App implements AppContext {
     addSkillButtons('Gathering', GATHERING_SKILL_IDS);
     addSkillButtons('Crafting', CRAFTING_SKILL_IDS.filter((id) => !CAMP_SKILL_IDS.includes(id)));
     addSkillButtons('Camp', CAMP_SKILL_IDS);
+    addSkillButtons('Study', STUDY_SKILL_IDS);
     nav.append(h('div', { class: 'nav-section desktop-only' }, 'Adventure'));
     this.workIndicators.push({
       btn: addButton('Fight', 'icon_swords', 'fight', (t) => t === 'fight', '', h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Fighting now' }))),
@@ -379,11 +388,18 @@ export class App implements AppContext {
     if (popups.masteryLevels) {
       for (const up of summary.masteryUps) {
         const target = describeMasteryKey(up.key);
-        if (target) pop(`mastery:${up.key}`, `${target.name} mastery ${up.to}`, 'mastery');
+        if (target) pop(`mastery:${up.key}`, up.key.startsWith('class:') ? `${target.name} level ${up.to}` : `${target.name} mastery ${up.to}`, 'mastery');
       }
       for (const up of summary.attributeMasteryUps) {
         const attr = ATTRIBUTES.find((a) => a.id === up.attribute);
         if (attr) pop(`attribute-mastery:${up.attribute}`, `${attr.name} mastery ${up.to}`, 'mastery');
+      }
+    }
+    // A class level that opens one of its constellation's upgrades.
+    for (const up of summary.masteryUps) {
+      const def = CLASSES.find((c) => up.key === `class:${c.id}`);
+      for (const star of def?.stars ?? []) {
+        if (star.level > up.from && star.level <= up.to) this.toaster.toast(`The ${def!.constellation} can be upgraded: ${star.text} (Astrology)`, 'good', { key: `star:${star.key}`, icon: sprite(def!.sprite, 24) });
       }
     }
     if (popups.attributeLevels) {
@@ -441,6 +457,12 @@ export class App implements AppContext {
       this.itemPopupCounts.set(key, count);
       const bench = buildingSprite('workbench', this.game.state.camp.workbench);
       this.toaster.toast(`Workbench: no materials used${count > 1 ? ` ×${fmt(count)}` : ''}`, 'good', { key, icon: sprite(bench, 24) });
+    }
+    if (popups.items && summary.sky.saved > 0) {
+      const key = 'sky:saved';
+      const count = (this.toaster.isShowing(key) ? (this.itemPopupCounts.get(key) ?? 0) : 0) + summary.sky.saved;
+      this.itemPopupCounts.set(key, count);
+      this.toaster.toast(`Your planets: no materials used${count > 1 ? ` ×${fmt(count)}` : ''}`, 'good', { key, icon: sprite('icon_astrology', 24) });
     }
     for (const [key, qty] of Object.entries(summary.items)) {
       if (key === LUCKY_COIN_ID || qty <= 0 || !(key === GOLD_ID ? popups.gold : popups.items)) continue;

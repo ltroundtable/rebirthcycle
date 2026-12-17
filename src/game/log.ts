@@ -4,6 +4,8 @@
 
 import type { SpriteId } from '../art/spriteData';
 import { ACHIEVEMENTS } from './achievements';
+import { MOONLIGHT_ID, PLANETS, STARLIGHT_ID } from './data/astrology';
+import { CLASSES } from './data/classes';
 import { ENEMIES } from './data/combat';
 import { BURNT_FISH_ID, CRAFTING } from './data/crafting';
 import { BUILDING_LEVELS, BUILDINGS, buildingSprite } from './data/construction';
@@ -15,6 +17,7 @@ import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, SKILLS, type GatheringSkillId 
 import { SPELLS, spellMasteryKey } from './data/spells';
 import { TOOL_TIERS, toolName, toolSprite, TOWNS } from './data/towns';
 import { masteryKey } from './mastery';
+import { classLevel, starCount } from './stars';
 import type { GameState } from './state';
 
 export interface LogEntry {
@@ -41,7 +44,7 @@ const nodesInGame = (skill: GatheringSkillId) => (skill === 'thieving' ? GATHERI
 
 /** Every item the game can give right now: gathered, dropped, found, or crafted from those. */
 function obtainableItems(): Set<string> {
-  const got = new Set<string>([LUCKY_COIN_ID, BURNT_FISH_ID]);
+  const got = new Set<string>([LUCKY_COIN_ID, BURNT_FISH_ID, STARLIGHT_ID, MOONLIGHT_ID]);
   for (const skill of GATHERING_SKILL_IDS) {
     const def = GATHERING[skill];
     nodesInGame(skill).forEach((n) => {
@@ -156,6 +159,19 @@ export function completionLog(state: GameState): LogSection[] {
     ...ANIMALS_RAISED.map((a) => ({ key: masteryKey('husbandry', a.id), name: a.name, sprite: a.sprite, note: SKILLS.husbandry.name })),
   ].map((e) => ({ ...e, done: mastered(e.key) }));
 
+  const planets: LogEntry[] = PLANETS.map((p) => ({
+    key: masteryKey('astrology', p.id),
+    name: p.name,
+    sprite: p.sprite,
+    done: mastered(masteryKey('astrology', p.id)),
+    note: p.skills.map((s) => SKILLS[s].name).join(', '),
+  }));
+
+  const constellations: LogEntry[] = CLASSES.map((c) => {
+    const have = starCount(state, c.id);
+    return { key: `class:${c.id}`, name: `The ${c.constellation}`, sprite: c.sprite, done: have === c.stars.length, note: `${c.name} level ${classLevel(state, c.id)} · ${have} / ${c.stars.length} upgrades` };
+  });
+
   const spells: LogEntry[] = SPELLS.map((sp) => ({
     key: spellMasteryKey(sp.id),
     name: sp.name,
@@ -186,6 +202,8 @@ export function completionLog(state: GameState): LogSection[] {
     { id: 'recipes', title: 'Recipes', goal: 'Crafted at least once', entries: recipes },
     { id: 'camp', title: 'Camp', goal: 'Built at least once, in any life', entries: buildings },
     { id: 'growing', title: 'Crops and animals', goal: 'Harvested or raised at least once', entries: growing },
+    { id: 'planets', title: 'Planets', goal: 'Studied at least once', entries: planets },
+    { id: 'constellations', title: 'Constellations', goal: 'All five upgrades bought', entries: constellations },
     { id: 'spells', title: 'Spells', goal: 'Cast at least once', entries: spells },
     { id: 'items', title: 'Items', goal: 'Obtained at least once', entries: items },
     { id: 'achievements', title: 'Achievements', goal: 'Earned', entries: achievements },

@@ -6,15 +6,17 @@ import { ATTRIBUTES, TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './da
 import { AREAS } from './data/combat';
 import { BUILDING_IDS } from './data/construction';
 import { EXPLORE_AREAS, type ExploreAreaDef } from './data/exploration';
+import { PLANETS } from './data/astrology';
 import { ANIMALS_RAISED, HERD_FULL } from './data/growing';
 import { LUCKY_COIN_ID, type GearSlot } from './data/items';
-import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, GROWING_SKILL_IDS, SKILL_IDS } from './data/skills';
+import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, GROWING_SKILL_IDS, SKILL_IDS, STUDY_SKILL_IDS } from './data/skills';
 import { TOOL_TIERS } from './data/towns';
 import { buildingsStanding } from './buildings';
 import { areaChartProgress } from './finds';
 import { fullHerds } from './growing';
 import { masteryLevel } from './mastery';
 import { addItem } from './rewards';
+import { planetProgress } from './stars';
 import type { GameState } from './state';
 import type { Summary } from './summary';
 import { levelForXp } from './xp';
@@ -33,7 +35,7 @@ export interface AchievementDef {
 const FULLY_EQUIPPED_SLOTS: GearSlot[] = ['weapon', 'helmet', 'body', 'boots'];
 
 /** Every skill with work of its own: all but Exploration. */
-const WORK_SKILL_IDS = [...ACTION_SKILL_IDS, ...GROWING_SKILL_IDS];
+const WORK_SKILL_IDS = [...ACTION_SKILL_IDS, ...GROWING_SKILL_IDS, ...STUDY_SKILL_IDS];
 
 const bestSkill = (s: GameState) => Math.max(...SKILL_IDS.map((id) => levelForXp(s.skills[id].xp)));
 const bestAttribute = (s: GameState) => Math.max(...TRAINED_ATTRIBUTE_IDS.map((id) => attributeLevel(s.attributes[id].xp)));
@@ -84,7 +86,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'all_25',
     name: 'Jack of All Trades',
-    goal: 'Reach level 25 in every gathering, crafting and camp skill',
+    goal: 'Reach level 25 in every skill except Exploration',
     coins: 1,
     icon: 'icon_bag',
     progress: (s) => ({ have: WORK_SKILL_IDS.filter((id) => levelForXp(s.skills[id].xp) >= 25).length, need: WORK_SKILL_IDS.length }),
@@ -165,6 +167,23 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     coins: 1,
     icon: 'tool_pickaxe_cobalt',
     progress: (s) => ({ have: GATHERING_SKILL_IDS.filter((id) => s.tools[id] >= TOOL_TIERS).length, need: GATHERING_SKILL_IDS.length }),
+  },
+  {
+    id: 'planet_full',
+    name: 'Full Orbit',
+    goal: 'Own every upgrade of one planet',
+    coins: 1,
+    icon: 'planet_rove',
+    // The planet that's closest to done.
+    progress: (s) => PLANETS.map((p) => planetProgress(s, p)).reduce((a, b) => (b.have / b.need > a.have / a.need ? b : a)),
+  },
+  {
+    id: 'attuned',
+    name: 'Second Sign',
+    goal: 'Attune to another class\'s constellation',
+    coins: 1,
+    icon: 'icon_astrology',
+    progress: (s) => ({ have: s.attuned ? 1 : 0, need: 1 }),
   },
   {
     id: 'kills_100',

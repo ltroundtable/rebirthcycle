@@ -1,5 +1,5 @@
 import { sprite } from '../../art/sprites';
-import { heroStats, spellDamage, spellHeal, spellMasteryBonus, spellUnlocked } from '../../game/combat';
+import { heroStats, spellDamage, spellHeal, spellMana, spellMasteryBonus, spellUnlocked } from '../../game/combat';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { ATTACK_SPELLS, spellMasteryKey, SUPPORT_SPELLS, type SpellDef } from '../../game/data/spells';
 import { MAX_MASTERY, masteryProgress } from '../../game/mastery';
@@ -59,7 +59,7 @@ export function spellbookSection(ctx: AppContext): { el: HTMLElement; update: ()
       const unlocked = spellUnlocked(s, spell);
       card.classList.toggle('locked', !unlocked);
       req.classList.toggle('lock', !unlocked);
-      setText(req, unlocked ? `${spell.mana} mana` : `Needs ${attributeName(spell.requires.attribute)} ${spell.requires.level}`);
+      setText(req, unlocked ? `${Math.round(spellMana(hero, spell) * 100) / 100} mana` : `Needs ${attributeName(spell.requires.attribute)} ${spell.requires.level}`);
       setText(
         effect,
         spell.kind === 'attack'

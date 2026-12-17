@@ -1,24 +1,40 @@
 import type { SpriteId } from '../art/spriteData';
 import type { TrainedAttributeId } from './data/attributes';
+import {
+  BURN_MULTIPLIER,
+  CHOP_PLANK_CHANCE,
+  FORAGE_EXTRA_CHANCE,
+  HUNT_CUT_CHANCE,
+  MOONLIGHT_ID,
+  NEXUS_MOON_CHANCE,
+  PLANET_BY_ID,
+  RARE_FIND_CHANCE,
+  SAVE_CHANCE,
+  SECOND_CHANCE,
+  STARLIGHT_ID,
+  STUDY_TRAINS,
+  type PlanetDef,
+} from './data/astrology';
+import { CLASS_BY_ID, isClassId } from './data/classes';
 import { ENEMIES } from './data/combat';
 import {
   BUILDING_BY_ID,
   BUILDING_LEVELS,
   buildingDurationMs,
-  buildingInputs,
   buildingSprite,
   buildingXp,
   EXTRA_CHANCE_PER_LEVEL,
   isBuildingId,
+  plankId,
   type BuildingId,
 } from './data/construction';
-import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe } from './data/crafting';
+import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe, type Recipe } from './data/crafting';
 import { areaForFind, exploreArea, gatherFindKey } from './data/exploration';
-import { CROP_BY_ID, RAISED_BY_ID } from './data/growing';
+import { ANIMALS_RAISED, CROP_BY_ID, RAISED_BY_ID } from './data/growing';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type GatherNode, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID } from './data/spells';
-import { buildProblem, campBonus } from './buildings';
+import { buildingCost, buildProblem, campBonus } from './buildings';
 import { GOLD_ID, type MarkInfo } from './data/thieving';
 import { TOWN_BY_ID } from './data/towns';
 import { areaFindsNeeded, foundCount, isFound } from './finds';
@@ -33,6 +49,7 @@ import {
 import { MASTERY_XP_PER_SECOND, LUCK_MASTERY_BONUS_PER_COIN, masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { itemKey, rollQuality } from './quality';
 import { addAttributeXp, addItem, addMasteryXp, addXp, removeItem } from './rewards';
+import { hasPlanet, lieLowShare, moonChance, planetSpeed, qualityMastery } from './stars';
 import type { ActiveAction, GameState } from './state';
 import { caughtChance, rollFind } from './steal';
 import type { Summary } from './summary';
@@ -109,10 +126,39 @@ export function rollLuckyCoin(st: GameState, summary: Summary, multiplier = 1): 
   return true;
 }
 
+/** The chance of a spot's extra item right now. Bramble makes toxic plants and seeds turn up more often. */
+export function bonusChance(state: GameState, skillId: GatheringSkillId, bonus: { chance: number }): number {
+  return skillId === 'foraging' && hasPlanet(state, 'foraging', 'major2') ? Math.max(bonus.chance, FORAGE_EXTRA_CHANCE) : bonus.chance;
+}
+
+/** What a skill's planet adds to a spot: planks from trees, cuts of meat from animals, Moonlight from nexuses. */
+export function planetFinds(state: GameState, skillId: GatheringSkillId, node: GatherNode): { itemId: string; chance: number }[] {
+  if (!hasPlanet(state, skillId, 'major2')) return [];
+  const tier = GATHERING[skillId].nodes.indexOf(node) + 1;
+  if (skillId === 'woodcutting') return [{ itemId: plankId(tier), chance: CHOP_PLANK_CHANCE }];
+  if (skillId === 'extracting') return [{ itemId: MOONLIGHT_ID, chance: NEXUS_MOON_CHANCE }];
+  const cut = skillId === 'hunting' ? ANIMALS_RAISED.find((a) => a.tier === tier)?.cutId : undefined;
+  return cut ? [{ itemId: cut, chance: HUNT_CUT_CHANCE }] : [];
+}
+
+/** Chance of a gem (Mining) or a piece of treasure (Fishing) per action. */
+export function rareFindChance(state: GameState, skillId: GatheringSkillId): number {
+  const base = GATHERING[skillId].rareFinds?.chance ?? 0;
+  return base > 0 && hasPlanet(state, skillId, 'major2') ? RARE_FIND_CHANCE : base;
+}
+
+/** What one gathering action gave: the spot's own item first, then any extras (not gems or treasure). */
+export interface GatherResult {
+  /** The camp's Storehouse doubled it. */
+  doubled: boolean;
+  got: { itemId: string; qty: number }[];
+}
+
 /**
  * One gathering action's rewards. While exploring, a rich spot multiplies the materials, skill XP
  * and attribute XP (mastery stays normal), and the encounter rolls the Lucky Coin instead.
- * The camp's Storehouse sometimes doubles the materials (not gems, treasure or XP). Returns whether it did.
+ * The camp's Storehouse sometimes doubles the materials (not gems, treasure or XP), and the skill's planet
+ * sometimes adds a second one.
  */
 export function gatherRewards(
   st: GameState,
@@ -120,18 +166,28 @@ export function gatherRewards(
   node: GatherNode,
   summary: Summary,
   options: { multiplier?: number; rollCoin?: boolean } = {},
-): boolean {
+): GatherResult {
   const def = GATHERING[skillId];
   const m = options.multiplier ?? 1;
   const doubled = Math.random() < campBonus(st, 'storehouse');
   const qty = doubled ? m * 2 : m;
   if (doubled) summary.camp.doubled++;
-  addItem(st, node.itemId, qty, summary);
-  // Some spots give a second item too (Mining's stone, Foraging's toxic plants).
-  for (const b of node.bonuses ?? []) if (Math.random() < b.chance) addItem(st, b.itemId, qty, summary);
+  const second = hasPlanet(st, skillId, 'major1') && Math.random() < SECOND_CHANCE ? m : 0;
+  if (second) summary.sky.extra++;
+  const got: GatherResult['got'] = [];
+  const give = (itemId: string, n: number) => {
+    addItem(st, itemId, n, summary);
+    got.push({ itemId, qty: n });
+  };
+  give(node.itemId, qty + second);
+  // Some spots give a second item too (Mining's stone, Foraging's toxic plants). A second hide comes with a second fur.
+  for (const b of node.bonuses ?? []) {
+    if (Math.random() < bonusChance(st, skillId, b)) give(b.itemId, qty + (ITEMS[b.itemId]?.category === 'hides' ? second : 0));
+  }
+  for (const f of planetFinds(st, skillId, node)) if (Math.random() < f.chance) give(f.itemId, f.itemId === MOONLIGHT_ID ? 1 : m);
   addXp(st, skillId, node.xp * m, summary);
   if (def.rareFinds) {
-    const found = rollRareFind(def.rareFinds);
+    const found = rollRareFind({ ...def.rareFinds, chance: rareFindChance(st, skillId) });
     if (found) {
       addItem(st, found, 1, summary);
       summary.rareFinds.push(found);
@@ -141,7 +197,7 @@ export function gatherRewards(
     attributeMultiplier: m,
     rollCoin: options.rollCoin,
   });
-  return doubled;
+  return { doubled, got };
 }
 
 /** What the hero came away with from a mark: the gold and finds, or nothing if they were caught. */
@@ -228,10 +284,26 @@ export function gatherBlockedReason(state: GameState, skillId: GatheringSkillId,
   return null;
 }
 
-/** One gathering action's time, after that spot's mastery speed-up, the skill's tool and Quick Hands. */
+/** One gathering action's time, after that spot's mastery speed-up, the skill's tool, its planet and Quick Hands. */
 export function gatherDurationMs(state: GameState, skillId: GatheringSkillId, node: GatherNode): number {
   const mastery = masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey(skillId, node.id)] ?? 0));
-  return node.durationMs * mastery * toolMultiplier(state, skillId) * quickHandsMultiplier(state);
+  return node.durationMs * mastery * toolMultiplier(state, skillId) * planetSpeed(state, skillId) * quickHandsMultiplier(state);
+}
+
+/** How long a thief who was just caught robbing a mark lies low: as long as the try took, or half with Magpie's help. */
+export function lieLowMs(state: GameState, node: GatherNode): number {
+  return gatherDurationMs(state, 'thieving', node) * lieLowShare(state);
+}
+
+/** One craft's time, after the skill's planet and Quick Hands. (Mastery improves what comes out instead.) */
+export function craftDurationMs(state: GameState, skillId: CraftingSkillId, recipe: Recipe): number {
+  return recipe.durationMs * planetSpeed(state, skillId) * quickHandsMultiplier(state);
+}
+
+/** One look at a planet's time, after that planet's mastery, Zenith and Quick Hands. */
+export function studyMs(state: GameState, planet: PlanetDef): number {
+  const mastery = masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey('astrology', planet.id)] ?? 0));
+  return planet.durationMs * mastery * planetSpeed(state, 'astrology') * quickHandsMultiplier(state);
 }
 
 function describeGathering(state: GameState, skillId: GatheringSkillId, target: string): ActionInfo | null {
@@ -253,7 +325,33 @@ function describeGathering(state: GameState, skillId: GatheringSkillId, target: 
         return;
       }
       // A caught hero lies low for as long as the try took: the next one starts that far behind.
-      if (stealRewards(st, node, mark, summary).caught && st.action) st.action.progressMs = -gatherDurationMs(st, skillId, node);
+      if (stealRewards(st, node, mark, summary).caught && st.action) st.action.progressMs = -lieLowMs(st, node);
+    },
+  };
+}
+
+/** Studying a planet (Astrology): Starlight every time, and now and then a Moonlight. */
+function describeStudy(state: GameState, target: string): ActionInfo | null {
+  const planet = PLANET_BY_ID[target];
+  if (!planet) return null;
+  const key = masteryKey('astrology', planet.id);
+  const level = levelForXp(state.skills.astrology.xp);
+  return {
+    durationMs: studyMs(state, planet),
+    label: `${SKILLS.astrology.verb} ${planet.name}`,
+    sprite: planet.sprite,
+    masteryKey: key,
+    blockedReason: level < planet.level ? `You need ${SKILLS.astrology.name} level ${planet.level} to study ${planet.name}.` : null,
+    complete(st, summary) {
+      const twice = hasPlanet(st, 'astrology', 'major1') && Math.random() < SECOND_CHANCE;
+      if (twice) summary.sky.extra++;
+      addItem(st, STARLIGHT_ID, planet.starlight * (twice ? 2 : 1), summary);
+      if (Math.random() < moonChance(st, planet)) {
+        addItem(st, MOONLIGHT_ID, 1, summary);
+        summary.rareFinds.push(MOONLIGHT_ID);
+      }
+      addXp(st, 'astrology', planet.xp, summary);
+      finishAction(st, summary, key, planet.durationMs / 1000, planet.xp, STUDY_TRAINS);
     },
   };
 }
@@ -263,14 +361,14 @@ function describeBuilding(state: GameState, id: BuildingId): ActionInfo {
   const def = BUILDING_BY_ID[id];
   const level = Math.min(BUILDING_LEVELS, state.camp[id] + 1);
   return {
-    durationMs: buildingDurationMs(def, level) * quickHandsMultiplier(state),
+    durationMs: buildingDurationMs(def, level) * planetSpeed(state, 'construction') * quickHandsMultiplier(state),
     label: `Building ${def.name} (level ${level})`,
     sprite: buildingSprite(id, level),
     masteryKey: null,
     blockedReason: buildProblem(state, id),
     complete(st, summary) {
       const xp = buildingXp(def, level);
-      for (const input of buildingInputs(def, level)) removeItem(st, input.itemId, input.qty, summary);
+      for (const input of buildingCost(st, def, level)) removeItem(st, input.itemId, input.qty, summary);
       st.camp[id] = level;
       st.stats.campBuilt[id] = Math.max(st.stats.campBuilt[id], level);
       summary.built.push({ id, level });
@@ -279,6 +377,14 @@ function describeBuilding(state: GameState, id: BuildingId): ActionInfo {
       st.action = null;
     },
   };
+}
+
+/** Crafts whose planet can save the materials. */
+const THRIFTY: CraftingSkillId[] = ['tailoring', 'leatherworking', 'smithing', 'woodworking'];
+
+/** Chance a dish burns at a Cooking level, after Kettle's help. */
+export function burnChanceNow(state: GameState, recipeLevel: number): number {
+  return burnChance(levelForXp(state.skills.cooking.xp), recipeLevel) * (hasPlanet(state, 'cooking', 'major1') ? BURN_MULTIPLIER : 1);
 }
 
 function describeCrafting(state: GameState, skillId: CraftingSkillId, target: string): ActionInfo | null {
@@ -299,29 +405,40 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
 
   return {
     // Crafting mastery improves quality, healing and the like instead of speed (Quick Hands still speeds it up).
-    durationMs: recipe.durationMs * quickHandsMultiplier(state),
+    durationMs: craftDurationMs(state, skillId, recipe),
     label: `${skill.verb} ${recipe.name}`,
     sprite: recipe.sprite,
     masteryKey: key,
     blockedReason,
     complete(st, summary) {
       const masteryNow = masteryLevel(st.mastery[key] ?? 0);
-      const levelNow = levelForXp(st.skills[skillId].xp);
       // The Workbench sometimes saves the materials, all of them, whatever comes of the craft.
       if (Math.random() < campBonus(st, 'workbench')) summary.camp.saved++;
-      else for (const input of recipe.inputs) removeItem(st, input.itemId, input.qty, summary);
+      else if (THRIFTY.includes(skillId) && hasPlanet(st, skillId, 'major2') && Math.random() < SAVE_CHANCE) summary.sky.saved++;
+      else {
+        for (const input of recipe.inputs) removeItem(st, input.itemId, input.qty, summary);
+        // Magpie sometimes brings the gem or essence back.
+        const precious = skillId === 'jewelcrafting' && hasPlanet(st, skillId, 'major2') ? recipe.inputs.find((i) => ['gems', 'treasure', 'essence'].includes(ITEMS[i.itemId]?.category)) : undefined;
+        if (precious && Math.random() < SECOND_CHANCE) {
+          addItem(st, precious.itemId, precious.qty, summary);
+          summary.sky.extra++;
+        }
+      }
 
-      if (def.burns && Math.random() < burnChance(levelNow, recipe.level)) {
+      if (def.burns && Math.random() < burnChanceNow(st, recipe.level)) {
         addItem(st, BURNT_FISH_ID, 1, summary);
         summary.burnt++;
       } else {
-        const quality = def.masteryEffect === 'quality' ? rollQuality(masteryNow) : 'common';
+        const quality = def.masteryEffect === 'quality' ? rollQuality(qualityMastery(st, skillId, masteryNow)) : 'common';
         const made = itemKey(recipe.outputId, quality);
         // A free extra one: the Cookfire's portion, or plank and brick mastery.
         const portion = skillId === 'cooking' && Math.random() < campBonus(st, 'cookfire');
         if (portion) summary.camp.portions++;
         const extra = portion || (def.masteryEffect === 'extra' && Math.random() < masteryNow * EXTRA_CHANCE_PER_LEVEL);
-        addItem(st, made, extra ? 2 : 1, summary);
+        // A second brew, plank or brick from the skill's planet.
+        const second = (skillId === 'alchemy' || skillId === 'construction') && hasPlanet(st, skillId, 'major1') && Math.random() < SECOND_CHANCE;
+        if (second) summary.sky.extra++;
+        addItem(st, made, 1 + (extra ? 1 : 0) + (second ? 1 : 0), summary);
         addXp(st, skillId, recipe.xp, summary);
         if (quality === 'superior' || quality === 'masterwork') summary.notableCrafts.push(made);
         if (quality === 'masterwork') st.stats.masterworks++;
@@ -334,6 +451,7 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
 export function describeAction(state: GameState, action: ActiveAction): ActionInfo | null {
   if (isGatheringSkill(action.skill)) return describeGathering(state, action.skill, action.target);
   if (isCraftingSkill(action.skill)) return describeCrafting(state, action.skill, action.target);
+  if (action.skill === 'astrology') return describeStudy(state, action.target);
   return null;
 }
 
@@ -360,6 +478,11 @@ export function describeMasteryKey(key: string): { name: string; sprite: SpriteI
     const animal = RAISED_BY_ID[target];
     return animal ? { name: animal.name, sprite: animal.sprite } : null;
   }
+  if (skill === 'astrology' && target) {
+    const planet = PLANET_BY_ID[target];
+    return planet ? { name: planet.name, sprite: planet.sprite } : null;
+  }
+  if (skill === 'class') return isClassId(target) ? { name: CLASS_BY_ID[target].name, sprite: CLASS_BY_ID[target].sprite } : null;
   if (!target || !(ACTION_SKILL_IDS as string[]).includes(skill)) return null;
   const id = skill as GatheringSkillId | CraftingSkillId;
   if (isGatheringSkill(id)) {

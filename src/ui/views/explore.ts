@@ -36,6 +36,7 @@ import { pageIntro } from '../intro';
 import { fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 import { campScene as makeCampScene, sceneryLayer } from './campScene';
+import { classLine } from './classes';
 import { skillHeader } from './skillHeader';
 import { suppliesRow } from './supplies';
 import { selectTown } from './towns';
@@ -111,6 +112,7 @@ export function exploreView(ctx: AppContext): View {
   const foeBars = [foeHp.el, foeHpText, foeAtk.el];
   const spotBars = [spotXp.el, spotXpText, spotMastery.el, spotMasteryText];
   const shrineLine = h('p', { class: 'battle-stats shrine-line' });
+  const classEl = h('p', { class: 'battle-stats class-line' });
   const supplies = suppliesRow(game);
   const fightLog = h('ul', { class: 'combat-log explore-fight-log', 'aria-live': 'off' });
 
@@ -138,6 +140,7 @@ export function exploreView(ctx: AppContext): View {
       h('div', { class: 'battle-side' }, foeArt, foeName, ...foeBars, ...spotBars),
     ),
     shrineLine,
+    classEl,
     supplies.el,
     fightLog,
   );
@@ -507,6 +510,7 @@ export function exploreView(ctx: AppContext): View {
     }
 
     const shrine = s.buffs.shrineMs;
+    setText(classEl, classLine(s));
     shrineLine.hidden = shrine <= 0;
     if (shrine > 0) {
       setText(shrineLine, `Blessing: +${Math.round(SHRINE_XP_BONUS * 100)}% skill and attribute XP for ${fmtDuration(shrine)}`);

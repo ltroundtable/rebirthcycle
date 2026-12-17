@@ -62,6 +62,8 @@ export interface Summary {
   built: { id: BuildingId; level: number }[];
   /** Times the camp helped: the Workbench saved the materials, the Storehouse doubled a haul, the Cookfire gave a portion. */
   camp: { saved: number; doubled: number; portions: number };
+  /** Times a planet upgrade helped: a craft used no materials, or something came twice. */
+  sky: { saved: number; extra: number };
   /**
    * The Garden and Pasture: harvests per crop id, meals eaten per animal id (a whole herd is one), and the
    * seeds or vegetables that ran out, so something is waiting for more.
@@ -122,6 +124,7 @@ export function emptySummary(): Summary {
     hideouts: [],
     built: [],
     camp: { saved: 0, doubled: 0, portions: 0 },
+    sky: { saved: 0, extra: 0 },
     growing: { harvests: {}, meals: {}, ranOut: [] },
     kills: {},
     combatLog: [],

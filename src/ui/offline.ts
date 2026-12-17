@@ -107,6 +107,8 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
   }
   if (s.camp.doubled) gains.push(h('li', null, sprite('camp_storehouse_1', 24), `Storehouse doubled the materials ${times(s.camp.doubled)}`));
   if (s.camp.portions) gains.push(h('li', null, sprite('camp_cookfire_1', 24), `Cookfire gave an extra portion ${times(s.camp.portions)}`));
+  if (s.sky.extra) gains.push(h('li', null, sprite('icon_astrology', 24), `Your planets gave something extra ${times(s.sky.extra)}`));
+  if (s.sky.saved) gains.push(h('li', null, sprite('icon_astrology', 24), `Your planets saved the materials ${times(s.sky.saved)}`));
   if (s.camp.saved) gains.push(h('li', null, sprite('camp_workbench_1', 24), `Workbench used no materials ${times(s.camp.saved)}`));
   for (const [key, qty] of Object.entries(s.consumed)) {
     const item = itemView(key);
@@ -124,7 +126,7 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
   for (const up of s.masteryUps) {
     const target = describeMasteryKey(up.key);
     if (!target) continue;
-    gains.push(h('li', { class: 'mastery-line' }, sprite(target.sprite, 24), `${target.name} mastery ${up.from} → ${up.to}`));
+    gains.push(h('li', { class: 'mastery-line' }, sprite(target.sprite, 24), up.key.startsWith('class:') ? `${target.name} level ${up.from} → ${up.to}` : `${target.name} mastery ${up.from} → ${up.to}`));
   }
   for (const up of s.attributeUps) {
     const attr = ATTRIBUTES.find((a) => a.id === up.attribute);

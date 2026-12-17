@@ -1,5 +1,5 @@
 import { sprite } from '../../art/sprites';
-import { CAMP_SKILL_IDS, CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, isGrowingSkill, SKILLS, type SkillId } from '../../game/data/skills';
+import { CAMP_SKILL_IDS, CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, isGrowingSkill, SKILLS, STUDY_SKILL_IDS, type SkillId } from '../../game/data/skills';
 import { growingStatus } from '../../game/growing';
 import { levelProgress, MAX_LEVEL } from '../../game/xp';
 import { bar, h, setText } from '../dom';
@@ -59,8 +59,9 @@ export function skillsView(ctx: AppContext): View {
   const gathering = GATHERING_SKILL_IDS.map(makeRow);
   const crafting = CRAFTING_SKILL_IDS.filter((id) => !CAMP_SKILL_IDS.includes(id)).map(makeRow);
   const camp = CAMP_SKILL_IDS.map(makeRow);
+  const study = STUDY_SKILL_IDS.map(makeRow);
   const exploring = makeRow('exploration');
-  const rows = [...gathering, ...crafting, ...camp, exploring];
+  const rows = [...gathering, ...crafting, ...camp, ...study, exploring];
 
   function update() {
     for (const r of rows) r.update();
@@ -78,6 +79,8 @@ export function skillsView(ctx: AppContext): View {
       h('div', { class: 'skill-list' }, ...crafting.map((r) => r.row)),
       h('h2', { class: 'section-title' }, 'Camp'),
       h('div', { class: 'skill-list' }, ...camp.map((r) => r.row)),
+      h('h2', { class: 'section-title' }, 'Study'),
+      h('div', { class: 'skill-list' }, ...study.map((r) => r.row)),
       h('h2', { class: 'section-title' }, 'Adventure'),
       h('div', { class: 'skill-list' }, exploring.row),
     ),

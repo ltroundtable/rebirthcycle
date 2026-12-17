@@ -3293,3 +3293,360 @@ textarea.code[hidden] {
 .sell-actions .btn {
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- Astrology and classes (v0.21.0) ---- */
+.light-stock strong {
+  color: var(--accent-2);
+}
+
+/* The night sky: a few fixed stars behind the planets or constellations to pick from. */
+.night-sky {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background:
+    radial-gradient(1px 1px at 4% 22%, #fff, transparent 100%),
+    radial-gradient(1px 1px at 13% 78%, #cfd8ff, transparent 100%),
+    radial-gradient(2px 2px at 21% 12%, #fff6c8, transparent 100%),
+    radial-gradient(1px 1px at 33% 60%, #fff, transparent 100%),
+    radial-gradient(1px 1px at 42% 18%, #cfd8ff, transparent 100%),
+    radial-gradient(2px 2px at 55% 88%, #cfe6ff, transparent 100%),
+    radial-gradient(1px 1px at 63% 30%, #fff, transparent 100%),
+    radial-gradient(1px 1px at 74% 70%, #fff, transparent 100%),
+    radial-gradient(2px 2px at 86% 14%, #fff6c8, transparent 100%),
+    radial-gradient(1px 1px at 95% 56%, #cfd8ff, transparent 100%),
+    linear-gradient(#0c0b24, #1d1a44 70%, #2c2558);
+}
+
+.night-sky.signs {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.sky-thing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 2px 6px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #eef0ff;
+  cursor: pointer;
+}
+
+.sky-thing:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
+.sky-thing.open {
+  border-color: var(--accent);
+  background: rgb(255 255 255 / 10%);
+}
+
+.sky-thing.dim .sprite {
+  filter: brightness(0.45) saturate(0.5);
+}
+
+.sky-thing.active .sprite {
+  filter: drop-shadow(0 0 5px #cfe0ff);
+}
+
+.sky-name {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sky-sub {
+  max-width: 100%;
+  color: #b4b8dc;
+  font-size: 11px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-thing.done .sky-sub {
+  color: #ffe680;
+}
+
+.sky-detail {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.card.sign-card {
+  cursor: default;
+}
+
+.card.sign-card:hover {
+  border-color: var(--border);
+}
+
+/* Bigger pictures than the other cards have. */
+.study-card .card-art,
+.sign-card .card-art {
+  width: 96px;
+  height: 96px;
+}
+
+.sign-card .btn,
+.sign-card .card-mastery {
+  align-self: stretch;
+}
+
+.sign-card .btn[hidden] {
+  display: none;
+}
+
+.star-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.star-groups > p {
+  margin: 0;
+}
+
+.star-group {
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.star-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.star-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.star-group h3 .star-count {
+  margin-left: auto;
+}
+
+.star-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+}
+
+.star-group > .star-row:first-child {
+  border-top: none;
+}
+
+.star-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.star-text {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.star-row.major .star-text {
+  color: var(--accent-2);
+}
+
+.star-row.owned .star-text {
+  color: var(--good);
+}
+
+.star-row.locked .star-text {
+  opacity: 0.65;
+}
+
+.star-lock {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.star-tick {
+  flex: none;
+  padding: 0 10px;
+  color: var(--good);
+  font-weight: 800;
+}
+
+.star-tick[hidden],
+.star-lock[hidden] {
+  display: none;
+}
+
+.sign-status {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sign-status.problem,
+.class-card-line.problem {
+  color: var(--warn);
+}
+
+.class-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.class-card.none {
+  border-color: var(--accent);
+}
+
+.class-card > .sprite,
+.class-card > .btn {
+  flex: none;
+}
+
+.class-card-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.class-card-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-weight: 700;
+}
+
+.class-card-level {
+  margin-left: auto;
+  color: var(--mastery);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.class-card-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.class-card-line[hidden] {
+  display: none;
+}
+
+.class-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.class-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.class-choice:hover {
+  border-color: var(--border-hover);
+}
+
+.class-choice.selected {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.class-choice .sprite {
+  flex: none;
+}
+
+.class-choice-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.class-choice-name {
+  font-weight: 700;
+}
+
+.class-choice-sign {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.class-card-name .class-choice-sign {
+  margin-left: 0;
+}
+
+.class-choice-line {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.class-choice-line.gear {
+  color: var(--text);
+}
+
+.class-choice-line.have {
+  color: var(--mastery);
+}
+
+@media (max-width: 767px) {
+  .night-sky {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .night-sky.signs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sky-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .class-card {
+    flex-wrap: wrap;
+  }
+
+  .class-card > .btn {
+    flex: 1 1 100%;
+  }
+}

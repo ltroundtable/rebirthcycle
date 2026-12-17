@@ -25,7 +25,7 @@ export const POPUP_SECONDS = { min: 1, max: 10, step: 0.5, default: 3.5 };
 export const POPUP_OPTIONS: { id: PopupOption; name: string; example: string }[] = [
   { id: 'skillLevels', name: 'Skill levels', example: '"Woodcutting level 12!" and new unlocks' },
   { id: 'attributeLevels', name: 'Attribute levels', example: '"Strength 15"' },
-  { id: 'masteryLevels', name: 'Mastery levels', example: 'Action, enemy and attribute mastery' },
+  { id: 'masteryLevels', name: 'Mastery levels', example: 'Action, enemy and attribute mastery, and class levels' },
   { id: 'items', name: 'Items', example: 'Every item you get, like "+1 Pine Log"' },
   { id: 'bankTotals', name: 'Bank totals on items', example: 'Adds how many you now have, like "(245 in bank)"' },
   { id: 'gold', name: 'Gold', example: 'Gold from enemies and stealing, like "+12 Gold"' },

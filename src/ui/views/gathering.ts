@@ -1,18 +1,19 @@
 import { sprite } from '../../art/sprites';
-import { gatherBlockedReason, gatherDurationMs, spotLock } from '../../game/actions';
+import { bonusChance, gatherBlockedReason, gatherDurationMs, planetFinds, rareFindChance, spotLock } from '../../game/actions';
+import { PLANET_FOR_SKILL, PLANET_UPGRADES } from '../../game/data/astrology';
 import { campBonus } from '../../game/buildings';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { EXPLORE_AREAS } from '../../game/data/exploration';
 import { GATHERING, type GatherNode } from '../../game/data/gathering';
 import { ITEMS } from '../../game/data/items';
-import type { GatheringSkillId } from '../../game/data/skills';
+import type { GatheringSkillId, SkillId } from '../../game/data/skills';
 import { TOOL_SPEED_PER_TIER, toolName, TOWNS } from '../../game/data/towns';
 import { caughtChance } from '../../game/steal';
 import { canSell } from '../../game/town';
 import { offlineCapHours } from '../../game/upgrades';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
 import { bar, h, setText } from '../dom';
-import { fmtSeconds } from '../format';
+import { fmtSeconds, lowerFirst } from '../format';
 import type { AppContext, View } from '../types';
 import { skillHeader } from './skillHeader';
 
@@ -23,7 +24,7 @@ function attributeName(id: string): string {
 const oneIn = (chance: number) => `1 in ${Math.round(1 / chance)}`;
 
 /** What a spot gives, one line each: its item and any extras, or a mark's gold and finds. */
-function yieldLines(ctx: AppContext, node: GatherNode): HTMLElement[] {
+function yieldLines(ctx: AppContext, skill: GatheringSkillId, node: GatherNode): HTMLElement[] {
   const line = (art: HTMLElement, text: string, bonus = false) => h('div', { class: `card-yield${bonus ? ' bonus-yield' : ''}` }, art, text);
   if (node.mark) {
     const [min, max] = node.mark.gold;
@@ -39,10 +40,17 @@ function yieldLines(ctx: AppContext, node: GatherNode): HTMLElement[] {
   const item = ITEMS[node.itemId];
   return [
     line(sprite(item.sprite, 20), item.name),
-    ...(node.bonuses ?? [])
+    ...[...(node.bonuses ?? []).map((b) => ({ itemId: b.itemId, chance: bonusChance(ctx.game.state, skill, b) })), ...planetFinds(ctx.game.state, skill, node)]
       .filter((b) => ITEMS[b.itemId])
       .map((b) => line(sprite(ITEMS[b.itemId].sprite, 20), b.chance >= 1 ? ITEMS[b.itemId].name : `${ITEMS[b.itemId].name} (${oneIn(b.chance)})`, true)),
   ];
+}
+
+/** What a skill's planet adds right now, for its page's hint, or null if nothing is bought. */
+export function planetHint(ctx: AppContext, skill: SkillId): string | null {
+  const bought = PLANET_UPGRADES[skill].filter((u) => ctx.game.state.planets[u.key]);
+  const short: Record<string, string> = { speed: '5% faster', xp: '+5% XP', mastery: '+5% mastery XP' };
+  return bought.length ? `${PLANET_FOR_SKILL[skill].name} gives: ${bought.map((u) => short[u.slot] ?? lowerFirst(u.text)).join('; ')}.` : null;
 }
 
 /** One card per tree, rock or mark. Tapping an unlocked one starts it, and tapping it again stops. Towns use these too. */
@@ -85,7 +93,7 @@ export function gatherCards(ctx: AppContext, skill: GatheringSkillId, nodes: Gat
       h('div', { class: 'card-title' }, node.name),
       meta,
       risk,
-      ...yieldLines(ctx, node),
+      ...yieldLines(ctx, skill, node),
       h('div', { class: 'card-mastery' }, masteryText, masteryBar.el),
       progress.el,
     );
@@ -146,13 +154,14 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
     `Keeps going while the game is closed (up to ${offlineCapHours(game.state)} hours).`,
     stealing ? 'A caught hero gets nothing and lies low for as long as the try took. Every level above a mark makes that 2% less likely.' : null,
     `Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`,
-    def.rareHint,
+    def.rareHint && def.rareFinds ? def.rareHint.replace('1 in 100', oneIn(rareFindChance(game.state, skill))) : def.rareHint,
     storehouse ? `Your Storehouse gives a ${Math.round(storehouse * 100)}% chance of double materials.` : null,
     tool
       ? `${toolName(skill, tool)}: ${Math.round(tool * TOOL_SPEED_PER_TIER * 100)}% faster.`
       : canSell(game.state)
         ? 'Towns sell a tool that makes this faster.'
         : null,
+    planetHint(ctx, skill),
   ]
     .filter(Boolean)
     .join(' ');

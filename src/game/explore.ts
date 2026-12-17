@@ -2,10 +2,11 @@
 // up: an enemy, a gathering spot or an event. Finding spots and enemies enough times unlocks them
 // for idle play. Fights use the same action bar as the Fight page (see runBattle in combat.ts).
 
-import { gatherDurationMs, gatherRewards, rollGold, rollLuckyCoin, rollRareFind, stealRewards } from './actions';
+import { gatherDurationMs, gatherRewards, lieLowMs, rollGold, rollLuckyCoin, rollRareFind, stealRewards } from './actions';
 import { luck } from './attributes';
 import { campBonus } from './buildings';
-import { autoEat, heroStats, landChance, newBattle, openingTimerMs, pushLine, runBattle, theName } from './combat';
+import { EVENT_MULTIPLIER, PLANET_FOR_SKILL, SECOND_CHANCE } from './data/astrology';
+import { autoEat, freshFoe, heroStats, landChance, newBattle, openingTimerMs, pushLine, runBattle, theName } from './combat';
 import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN } from './data/combat';
 import {
   BOSS_SHARE,
@@ -39,6 +40,7 @@ import { upgradeRank } from './upgrades';
 import { itemView } from './itemInfo';
 import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
+import { hasPlanet, planetSpeed } from './stars';
 import { TRIP_LOG_LINES, type ExploreState, type GameState } from './state';
 import { pushFightFx, type Summary } from './summary';
 import { beginFight } from './potions';
@@ -105,9 +107,9 @@ export function areaMasteryLevel(state: GameState, areaId: string): number {
   return masteryLevel(state.mastery[areaMasteryKey(areaId)] ?? 0);
 }
 
-/** Time between encounters: 5 seconds, 0.25% faster per area mastery level. */
+/** Time between encounters: 5 seconds, 0.25% faster per area mastery level, and 5% with Rove's help. */
 export function walkMs(state: GameState, area: ExploreAreaDef): number {
-  return WALK_MS * masterySpeedMultiplier(areaMasteryLevel(state, area.id));
+  return WALK_MS * masterySpeedMultiplier(areaMasteryLevel(state, area.id)) * planetSpeed(state, 'exploration');
 }
 
 /** A new trip into an area: it starts with a walk. */
@@ -125,8 +127,17 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 export const aOrAn = (name: string) => (/^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`);
 
-function rollKind(): EncounterKind {
-  const entries = Object.entries(ENCOUNTER_WEIGHTS) as [EncounterKind, number][];
+/** How likely each kind of encounter is (weights out of 100). With Rove's help, caches and shrines double and the rest makes room. */
+export function encounterWeights(state: GameState): Record<EncounterKind, number> {
+  const w = ENCOUNTER_WEIGHTS;
+  if (!hasPlanet(state, 'exploration', 'major2')) return w;
+  const more = (w.cache + w.shrine) * (EVENT_MULTIPLIER - 1);
+  const rest = 1 - more / (w.enemy + w.gather);
+  return { enemy: w.enemy * rest, gather: w.gather * rest, cache: w.cache * EVENT_MULTIPLIER, trap: w.trap, shrine: w.shrine * EVENT_MULTIPLIER };
+}
+
+function rollKind(state: GameState): EncounterKind {
+  const entries = Object.entries(encounterWeights(state)) as [EncounterKind, number][];
   const total = entries.reduce((sum, [, w]) => sum + w, 0);
   let roll = Math.random() * total;
   for (const [kind, weight] of entries) {
@@ -136,13 +147,19 @@ function rollKind(): EncounterKind {
   return 'enemy';
 }
 
-/** Counts a find. When it reaches the area's find count, it unlocks for idle play. */
+/** Counts a find (sometimes as two, with Rove's help). When it reaches the area's find count, it unlocks for idle play. */
 function countFind(state: GameState, summary: Summary, key: string, unlockLine: string): void {
   const before = foundCount(state, key);
-  state.found[key] = before + 1;
-  summary.finds[key] = (summary.finds[key] ?? 0) + 1;
   const needed = findsNeededFor(state, key);
-  if (needed !== null && before < needed && before + 1 >= needed) {
+  const twice = needed !== null && before < needed && hasPlanet(state, 'exploration', 'major1') && Math.random() < SECOND_CHANCE;
+  const after = before + (twice ? 2 : 1);
+  state.found[key] = after;
+  summary.finds[key] = (summary.finds[key] ?? 0) + 1;
+  if (twice) {
+    summary.sky.extra++;
+    journal(summary, `${PLANET_FOR_SKILL.exploration.name} is bright today: this find counts twice.`);
+  }
+  if (needed !== null && before < needed && after >= needed) {
     summary.unlocks.push(key);
     journal(summary, unlockLine);
   }
@@ -176,6 +193,7 @@ function meetEnemy(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
   c.enemyTimerMs = openingTimerMs(state);
   c.respawnMs = 0;
   c.poison = null;
+  freshFoe(c);
   beginFight(state, summary, (line) => pushLine(summary.exploreFightLog, line));
 }
 
@@ -225,7 +243,7 @@ function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, su
     const loot = stealRewards(state, node, node.mark, summary, { multiplier: qty, rollCoin: false });
     if (loot.caught) {
       journal(summary, `You try to rob ${name} and get caught. You slip away with nothing and lie low for a moment (${gainFindXp(state, findXp(area) * qty, summary)}).`);
-      return gatherDurationMs(state, spot.skill, node);
+      return lieLowMs(state, node);
     }
     const things = [`+${loot.gold} Gold`, ...loot.finds.map((f) => `+${f.qty} ${itemView(f.key)?.name ?? f.key}`)].join(', ');
     const xp = round1(state.skills.thieving.xp - xpBefore);
@@ -233,21 +251,14 @@ function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, su
     journal(summary, `Robbed ${name}: ${things}, +${xp} Thieving XP, +${mastery} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`);
     return 0;
   }
-  const bonuses = node.bonuses ?? [];
-  const bonusBefore = bonuses.map((b) => state.inventory[b.itemId] ?? 0);
-  const doubled = gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
-  const item = ITEMS[node.itemId];
-  const bonusText = bonuses
-    .map((b, i) => ({ b, got: (state.inventory[b.itemId] ?? 0) - bonusBefore[i] }))
-    .filter((x) => x.got > 0)
-    .map((x) => `, +${x.got} ${ITEMS[x.b.itemId]?.name ?? x.b.itemId}`)
-    .join('');
+  const { doubled, got } = gatherRewards(state, spot.skill, node, summary, { multiplier: qty, rollCoin: false });
+  const gotText = got.map((g) => `+${g.qty} ${ITEMS[g.itemId]?.name ?? g.itemId}`).join(', ');
   const xpGained = round1(state.skills[spot.skill].xp - xpBefore);
   const masteryGained = round1((state.mastery[key] ?? 0) - masteryBefore);
   journal(
     summary,
     `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${spotName(spot.skill, node.name)}` : aOrAn(spotName(spot.skill, node.name))}: ` +
-      `+${doubled ? qty * 2 : qty} ${item?.name ?? node.itemId}${bonusText}${doubled ? ' (doubled by your Storehouse)' : ''}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`,
+      `${gotText}${doubled ? ' (doubled by your Storehouse)' : ''}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`,
   );
   return 0;
 }
@@ -355,7 +366,7 @@ function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
     return;
   }
 
-  const kind = rollKind();
+  const kind = rollKind(state);
   if (kind === 'enemy') {
     meetEnemy(state, ex, area, summary); // the kill counts as the action
     return;

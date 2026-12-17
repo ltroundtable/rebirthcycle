@@ -8,6 +8,8 @@ import { h, setText } from '../dom';
 import { fmt } from '../format';
 import { openModal } from '../modal';
 import type { AppContext } from '../types';
+import { CLASS_BY_ID, type ClassId } from '../../game/data/classes';
+import { classChooser } from './classes';
 import { clearExploreJournal } from './explore';
 
 const LOSE = [
@@ -16,12 +18,14 @@ const LOSE = [
   'The Bank, gold, tools and worn gear (but not your Lucky Coins or heirloom)',
   'Finds: spots and enemies lock again',
   'The camp’s buildings, crops and herds',
+  'Planet upgrades, unspent Starlight and Moonlight, and your class for this life',
 ];
 const KEEP = [
   'Lucky Coins you don’t spend, and the Luck they give',
   'Everything bought in the rebirth shop',
   'Achievements',
   'All mastery: actions, enemies, spells, areas, attributes and Luck',
+  'Class levels and constellation upgrades',
 ];
 
 const coinWord = (n: number) => `${fmt(n)} Lucky Coin${n === 1 ? '' : 's'}`;
@@ -106,6 +110,7 @@ function openRebirthScreen(ctx: AppContext): void {
   const s = game.state;
   const buys: Partial<Record<UpgradeId, number>> = {};
   let heirloom: string | null = null;
+  let heroClass: ClassId | null = null;
   const nextLife = s.rebirth.life + 1;
   const held = coinsHeld(s);
 
@@ -214,10 +219,15 @@ function openRebirthScreen(ctx: AppContext): void {
       ),
       rowsEl,
       heirloomBox,
+      h('h3', { class: 'rebirth-sub' }, `Your class in Life ${nextLife}`),
+      h('p', { class: 'hint' }, 'It lasts the whole life. You can also leave it and pick one on the Hero page later. Whatever you pick, you can attune to a constellation you upgraded in an earlier life.'),
+      classChooser(s, null, (id) => {
+        heroClass = id;
+      }),
       h(
         'p',
         { class: 'hint' },
-        `Lost on rebirth: skill and attribute levels, the Bank, gold, tools, worn gear, finds, and everything at camp. Kept: coins, upgrades, achievements and all mastery. Your Life ${s.rebirth.life} grave will hold ${Math.round(GRAVE_SHARE * 100)}% of each Bank stack you leave behind.`,
+        `Lost on rebirth: skill and attribute levels, the Bank, gold, tools, worn gear, finds, planet upgrades, and everything at camp. Kept: coins, upgrades, achievements, all mastery, class levels and constellations. Your Life ${s.rebirth.life} grave will hold ${Math.round(GRAVE_SHARE * 100)}% of each Bank stack you leave behind.`,
       ),
     ],
     [
@@ -237,7 +247,7 @@ function openRebirthScreen(ctx: AppContext): void {
   document.querySelector('.rebirth-modal')?.scrollTo(0, 0);
 
   function confirmRebirth() {
-    const plan: RebirthPlan = { buys: { ...buys }, heirloom };
+    const plan: RebirthPlan = { buys: { ...buys }, heirloom, heroClass };
     const cost = spent();
     const bought = UPGRADES.filter((u) => (buys[u.id] ?? 0) > 0).map((u) => `${u.name} ${upgradeRank(s, u.id) + (buys[u.id] ?? 0)}`);
     openModal(
@@ -250,6 +260,7 @@ function openRebirthScreen(ctx: AppContext): void {
           h('li', null, bought.length ? `Buying: ${bought.join(', ')} (${coinWord(cost)})` : 'Buying nothing'),
           h('li', null, `Luck after rebirth: ${1 + held - cost}`),
           heirloom ? h('li', null, `Keeping: ${itemView(heirloom)?.name ?? heirloom}`) : null,
+          h('li', null, heroClass ? `Class: ${CLASS_BY_ID[heroClass].name}` : 'Class: picked later'),
         ),
       ],
       [
@@ -274,7 +285,7 @@ function openRebirthScreen(ctx: AppContext): void {
                 h(
                   'p',
                   { class: 'muted' },
-                  'Your Lucky Coins, mastery, achievements and upgrades came with you. Somewhere out there, your past life’s grave waits to be found while exploring.',
+                  'Your Lucky Coins, mastery, constellations, achievements and upgrades came with you. Somewhere out there, your past life’s grave waits to be found while exploring.',
                 ),
               ],
               [{ label: 'Begin', kind: 'primary' }],

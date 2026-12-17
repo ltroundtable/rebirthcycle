@@ -7,6 +7,7 @@ import {
   slottedSpell,
   spellDamage,
   spellHeal,
+  spellMana,
   type HeroStats,
 } from '../../game/combat';
 import { AREAS, ENEMIES, heroHitChance, type EnemyDef } from '../../game/data/combat';
@@ -25,6 +26,7 @@ import { pageIntro } from '../intro';
 import { fmt, fmtDuration, fmtSeconds } from '../format';
 import { restHpPerSecond } from '../../game/camp';
 import type { AppContext, View } from '../types';
+import { classLine } from './classes';
 import { suppliesRow } from './supplies';
 
 /** Remembers the open area while the page is rebuilt. */
@@ -72,6 +74,7 @@ export function fightView(ctx: AppContext): View {
   const logEl = h('ul', { class: 'combat-log', 'aria-live': 'off' });
   const statsLine = h('p', { class: 'battle-stats' });
   const spellLine = h('p', { class: 'battle-stats' });
+  const classEl = h('p', { class: 'battle-stats class-line' });
 
   // ---------- Food and healing (shared with exploring) ----------
   const supplies = suppliesRow(game);
@@ -105,6 +108,7 @@ export function fightView(ctx: AppContext): View {
     status,
     statsLine,
     spellLine,
+    classEl,
     supplies.el,
     h('div', { class: 'btn-row' }, retreatBtn),
     logEl,
@@ -283,6 +287,7 @@ export function fightView(ctx: AppContext): View {
       `${hero.weaponName}: ${r1(hero.damage)} ${hero.magicWeapon ? 'magic ' : ''}damage every ${fmtSeconds(Math.round(hero.intervalMs))}${hero.offhandDamage ? ` + ${r1(hero.offhandDamage)} off-hand` : ''} · Armor ${r1(hero.armor)} (−${pct(hero.damageReduction)} physical) · Magic resist ${r1(hero.magicResist)} (−${pct(hero.magicReduction)} magic)${hero.blockChance ? ` · Block ${pct(hero.blockChance)}` : ''}${hero.dodge ? ` · Dodge ${pct(hero.dodge)}` : ''} · Crit ${pct(hero.critChance)} (×${r1(hero.critMultiplier)})${heroExtras(hero).map((t) => ` · ${t.charAt(0).toUpperCase()}${t.slice(1)}`).join('')}`,
     );
     setText(spellLine, spellSummary(s, hero));
+    setText(classEl, classLine(s));
     for (const card of cards) card.update();
   }
 
@@ -334,10 +339,10 @@ function spellSummary(s: GameState, hero: HeroStats): string {
   const support = slottedSpell(s, 'support');
   return [
     attack
-      ? `${attack.name}: ${r1(spellDamage(s, hero, attack))} magic damage, ${readyText(s, attack)} (${attack.mana} mana)`
+      ? `${attack.name}: ${r1(spellDamage(s, hero, attack))} magic damage, ${readyText(s, attack)} (${r2(spellMana(hero, attack))} mana)`
       : 'No attack spell',
     support
-      ? `${support.name}: heals ${r1(spellHeal(s, hero, support))}${support.overMs ? ` over ${fmtSeconds(support.overMs)}` : ''}, ${readyText(s, support)} (${support.mana} mana)`
+      ? `${support.name}: heals ${r1(spellHeal(s, hero, support))}${support.overMs ? ` over ${fmtSeconds(support.overMs)}` : ''}, ${readyText(s, support)} (${r2(spellMana(hero, support))} mana)`
       : 'No support spell',
     `HP +${r2(hero.maxHp * hero.hpRegen)}/s`,
     `Mana +${r2(hero.manaRegen)}/s`,

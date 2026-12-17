@@ -3,15 +3,18 @@
 // fights; a poison coats the weapon and lasts a number of weapon hits that land.
 
 import { ALCHEMY_DURATION_BONUS_PER_LEVEL, type PoisonInfo, type PotionInfo } from './data/alchemy';
+import { BREW_DURATION_BONUS } from './data/astrology';
 import { ITEMS } from './data/items';
 import { masteryKey, masteryLevel } from './mastery';
 import { removeItem } from './rewards';
+import { hasPlanet } from './stars';
 import type { GameState } from './state';
 import type { Summary } from './summary';
 
-/** How much longer a brew lasts from its Alchemy recipe's mastery (0 to 0.5). */
+/** How much longer a brew lasts from its Alchemy recipe's mastery (0 to 0.5) and its planet. */
 export function alchemyDurationBonus(state: GameState, recipeId: string): number {
-  return masteryLevel(state.mastery[masteryKey('alchemy', recipeId)] ?? 0) * ALCHEMY_DURATION_BONUS_PER_LEVEL;
+  const mastery = masteryLevel(state.mastery[masteryKey('alchemy', recipeId)] ?? 0) * ALCHEMY_DURATION_BONUS_PER_LEVEL;
+  return mastery + (hasPlanet(state, 'alchemy', 'major2') ? BREW_DURATION_BONUS : 0);
 }
 
 export function potionInfo(itemId: string | null | undefined): PotionInfo | null {

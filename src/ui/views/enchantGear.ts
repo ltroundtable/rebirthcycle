@@ -2,7 +2,6 @@
 
 import { sprite } from '../../art/sprites';
 import {
-  ENCHANT_ESSENCE_COST,
   ENCHANT_TIERS_IN_GAME,
   ENCHANTMENTS,
   enchantName,
@@ -13,6 +12,7 @@ import { ITEMS } from '../../game/data/items';
 import { essenceId } from '../../game/data/jewelry';
 import { enchantedKey, enchantLevel, enchantProblem, enchantTargetKey, enchantXp, type EnchantTarget } from '../../game/enchant';
 import { itemView, type ItemView } from '../../game/itemInfo';
+import { enchantCost } from '../../game/stars';
 import { GEAR_SLOTS } from '../../game/state';
 import { h } from '../dom';
 import { fmt } from '../format';
@@ -50,6 +50,7 @@ export function enchantGearPanel(ctx: AppContext): { el: HTMLElement; render: ()
   function tierRow(target: EnchantTarget, view: ItemView, def: EnchantDef, tier: number): HTMLElement {
     const essence = ITEMS[essenceId(tier)];
     const have = game.state.inventory[essence.id] ?? 0;
+    const cost = enchantCost(game.state);
     const locked = game.level('enchanting') < enchantLevel(def, tier);
     const current = enchantedKey(view.key, def.id, tier) === view.key;
     const name = enchantName({ id: def.id, tier });
@@ -65,9 +66,9 @@ export function enchantGearPanel(ctx: AppContext): { el: HTMLElement; render: ()
           ? h('div', { class: 'enchant-cost' }, `Requires Enchanting ${enchantLevel(def, tier)}`)
           : h(
               'div',
-              { class: `enchant-cost${have < ENCHANT_ESSENCE_COST ? ' short' : ''}` },
+              { class: `enchant-cost${have < cost ? ' short' : ''}` },
               sprite(essence.sprite, 16),
-              `${ENCHANT_ESSENCE_COST}× ${essence.name} (${fmt(have)}) · ${fmt(enchantXp(tier))} XP`,
+              `${cost}× ${essence.name} (${fmt(have)}) · ${fmt(enchantXp(tier))} XP`,
             ),
       ),
       h(
@@ -111,7 +112,7 @@ export function enchantGearPanel(ctx: AppContext): { el: HTMLElement; render: ()
       h(
         'p',
         { class: 'hint' },
-        `Spend ${ENCHANT_ESSENCE_COST} essence to put an enchantment on a weapon, a shield or a piece of armor. Each item holds one, and a new one replaces the old. It happens at once, and your hero can keep doing something else. Essence comes from Extracting.`,
+        `Spend ${enchantCost(s)} essence to put an enchantment on a weapon, a shield or a piece of armor. Each item holds one, and a new one replaces the old. It happens at once, and your hero can keep doing something else. Essence comes from Extracting.`,
       ),
       h(
         'div',

@@ -1,8 +1,10 @@
 import { sprite } from '../../art/sprites';
 import { ATTRIBUTES } from '../../game/data/attributes';
+import { burnChanceNow, craftDurationMs } from '../../game/actions';
 import { campBonus } from '../../game/buildings';
+import { SECOND_CHANCE } from '../../game/data/astrology';
 import { EXTRA_CHANCE_PER_LEVEL } from '../../game/data/construction';
-import { burnChance, COOKING_HEAL_BONUS_PER_LEVEL, CRAFTING, type Recipe } from '../../game/data/crafting';
+import { CRAFTING, type Recipe } from '../../game/data/crafting';
 import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potions';
 import { brewEffectText } from './supplies';
 import { ITEMS } from '../../game/data/items';
@@ -12,7 +14,10 @@ import { baseIdOf, QUALITIES, QUALITY_INFO, qualityOdds } from '../../game/quali
 import { bar, h, setText } from '../dom';
 import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
-import { gearStats } from '../../game/itemInfo';
+import { foodHealBonus, gearStats } from '../../game/itemInfo';
+import { foodHeal } from '../../game/combat';
+import { hasPlanet, qualityMastery } from '../../game/stars';
+import { planetHint } from './gathering';
 import { armorExtras } from './bank';
 import { CAMP_HINT, campPanel } from './campPanel';
 import { enchantGearPanel } from './enchantGear';
@@ -112,7 +117,7 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
     const key = masteryKey(skill, recipe.id);
     const output = ITEMS[recipe.outputId];
     const meta = unlocked
-      ? h('div', { class: 'card-meta' }, `${fmtSeconds(recipe.durationMs)} · ${recipe.xp} XP`)
+      ? h('div', { class: 'card-meta' }, `${fmtSeconds(craftDurationMs(game.state, skill, recipe))} · ${recipe.xp} XP`)
       : h('div', { class: 'card-meta lock' }, `Requires level ${recipe.level}`);
 
     const inputRows = recipe.inputs.map((input) => {
@@ -169,7 +174,7 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
         shownMastery = mastery.level;
         setText(masteryText, `Mastery ${mastery.level} / ${MAX_MASTERY}`);
         if (def.masteryEffect === 'quality') {
-          const odds = qualityOdds(mastery.level);
+          const odds = qualityOdds(qualityMastery(game.state, skill, mastery.level));
           // Rings and amulets say what they do (at Common quality) before you spend a gem on one.
           const stats = output.category === 'jewelry' ? gearStats(output.id) : null;
           effect.replaceChildren(
@@ -185,11 +190,11 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
             h('span', { class: 'heal' }, `Lasts ${lasts} (+${pct(bonus)})`),
           );
         } else if (def.masteryEffect === 'extra') {
-          effect.replaceChildren(h('span', { class: 'heal' }, `${pct(mastery.level * EXTRA_CHANCE_PER_LEVEL)} chance of a free extra one`));
+          effect.replaceChildren(h('span', { class: 'heal' }, `${pct(mastery.level * EXTRA_CHANCE_PER_LEVEL + (hasPlanet(game.state, skill, 'major1') ? SECOND_CHANCE : 0))} chance of a free extra one`));
         } else {
-          const burn = burnChance(game.level(skill), recipe.level);
-          const bonus = mastery.level * COOKING_HEAL_BONUS_PER_LEVEL;
-          const heals = output.food ? Math.round(output.food.heals * (1 + bonus) * 10) / 10 : 0;
+          const burn = burnChanceNow(game.state, recipe.level);
+          const bonus = foodHealBonus(game.state, output);
+          const heals = Math.round(foodHeal(game.state, output.id) * 10) / 10;
           effect.replaceChildren(
             h('span', { class: 'burn' }, `Burn ${pct(burn)}`),
             h('span', { class: 'heal' }, `Heals ${heals} (+${pct(bonus)})`),
@@ -232,6 +237,7 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
   const campHints = [
     workbench ? ` Your Workbench gives a ${pct(workbench)} chance to use up no materials.` : '',
     cookfire ? ` Your Cookfire gives a ${pct(cookfire)} chance of an extra portion.` : '',
+    ` ${planetHint(ctx, skill) ?? ''}`,
   ].join('');
 
   const hintEl = h('p', { class: 'hint' });

@@ -1,11 +1,13 @@
 // Looks up anything in the inventory/equipment by its key, including quality ("copper_sword@fine").
 
 import type { SpriteId } from '../art/spriteData';
+import { FOOD_HEAL_BONUS } from './data/astrology';
 import { COOKING_HEAL_BONUS_PER_LEVEL } from './data/crafting';
 import { ENCHANT_BY_ID, enchantName, enchantValue, type Enchant, type EnchantId } from './data/enchantments';
 import { ITEMS, type ItemDef } from './data/items';
 import { masteryKey, masteryLevel } from './mastery';
 import { parseItemKey, QUALITY_INFO, type Quality } from './quality';
+import { hasPlanet } from './stars';
 import type { GameState } from './state';
 
 export interface ItemView {
@@ -95,8 +97,9 @@ export function gearStats(key: string): GearStats | null {
   };
 }
 
-/** Extra healing for a cooked food from its Cooking recipe's mastery (0 to 0.2). */
+/** Extra healing for a cooked food from its Cooking recipe's mastery (0 to 0.2) and Cooking's planet. */
 export function foodHealBonus(state: GameState, def: ItemDef): number {
   if (!def.food) return 0;
-  return masteryLevel(state.mastery[masteryKey('cooking', def.food.recipeId)] ?? 0) * COOKING_HEAL_BONUS_PER_LEVEL;
+  const mastery = masteryLevel(state.mastery[masteryKey('cooking', def.food.recipeId)] ?? 0) * COOKING_HEAL_BONUS_PER_LEVEL;
+  return mastery + (hasPlanet(state, 'cooking', 'major2') ? FOOD_HEAL_BONUS : 0);
 }

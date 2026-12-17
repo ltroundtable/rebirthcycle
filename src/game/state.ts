@@ -1,4 +1,5 @@
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
+import type { ClassId } from './data/classes';
 import { HP_BASE, HP_PER_CON, MANA_BASE, MANA_PER_INT } from './data/combat';
 import { BUILDING_IDS, type BuildingId } from './data/construction';
 import { MAX_PENS, MAX_PLOTS } from './data/growing';
@@ -39,8 +40,10 @@ import { noTools } from './data/towns';
  *      two new skills (older saves start them at 0).
  * v21: towns, gold and Thieving: `tools`, `bossesBeaten` and `uniquesFound` (this life), `stats.steals`,
  *      `stats.toolsOwned` and `stats.townsReached`. Gold is an item in the Bank.
+ * v22: Astrology and classes: `planets`, `heroClass` and `attuned` (this life), `constellations` (kept through
+ *      rebirth), class levels in `mastery` ("class:warrior"), and what constellations track in a fight.
  */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -79,6 +82,15 @@ export interface CombatState {
   healOverTime: { perMs: number; msLeft: number } | null;
   /** Poison on the enemy from a coated weapon (v14): damage per ms, and how long it has left. */
   poison: { perMs: number; msLeft: number } | null;
+  // ---- What constellations keep track of (v22) ----
+  /** Weapon attacks since the last strong one (Bear). */
+  attacks: number;
+  /** A hit has landed on this enemy (Fox: the first one is a crit). */
+  struck: boolean;
+  /** The hero dodged since their last hit (Fox: the next one is a crit). */
+  poised: boolean;
+  /** The second wind was used in this fight (Tortoise). */
+  rallied: boolean;
 }
 
 /** A gathering spot the hero is working while exploring. */
@@ -155,6 +167,14 @@ export interface GameState {
   farm: { plots: PlotState[]; pens: PenState[] };
   /** The best tool bought in this life for each gathering skill: 0 (none), then 1 for Copper and up. */
   tools: Record<GatheringSkillId, number>;
+  /** Planet upgrades bought in this life, by key ("mining:speed"). */
+  planets: Record<string, boolean>;
+  /** The hero's class in this life, or null until the player picks one. It can't change until the next life. */
+  heroClass: ClassId | null;
+  /** Another class's constellation the hero is attuned to, with at least one upgrade from an earlier life. */
+  attuned: ClassId | null;
+  /** Constellation upgrades bought, by key ("warrior:1"). They survive rebirth. (Class levels are in `mastery`.) */
+  constellations: Record<string, boolean>;
   /** Bosses beaten in this life, which opens their hideouts to Thieving. (`stats` has the lifetime counts.) */
   bossesBeaten: string[];
   /** Once-per-life items already stolen in this life (the thief's outfit and the Weighted Scales). */
@@ -268,6 +288,10 @@ export function newGame(now: number): GameState {
     camp: emptyCamp(),
     farm: emptyFarm(),
     tools: noTools(),
+    planets: {},
+    heroClass: null,
+    attuned: null,
+    constellations: {},
     bossesBeaten: [],
     uniquesFound: [],
     action: null,

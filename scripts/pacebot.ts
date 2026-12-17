@@ -1,6 +1,6 @@
 // Pace bot (Milestone 8). Run it with:
 //   node_modules/.bin/rolldown scripts/pacebot.ts --platform node --format esm -o pacebot.mjs
-//   node pacebot.mjs <max hours=200> <runs=1> <stop at Drake 1|0> <explore minutes=30> <train minutes=20> [life2]
+//   node pacebot.mjs <max hours=200> <runs=1> <stop at Drake 1|0> <explore minutes=30> <train minutes=20> [life2|life3]
 // See PACE-REPORT.md for what it found.
 //
 // Pace bot (Milestone 8): plays a first life from a new game to the first Cinder Drake win, headless,
@@ -24,9 +24,9 @@ import { ITEMS } from '../src/game/data/items';
 import { itemView, gearStats } from '../src/game/itemInfo';
 import { baseIdOf, parseItemKey } from '../src/game/quality';
 import { enchantLevel } from '../src/game/enchant';
-import { ENCHANT_BY_ID, ENCHANT_ESSENCE_COST } from '../src/game/data/enchantments';
+import { ENCHANT_BY_ID } from '../src/game/data/enchantments';
 import { essenceId } from '../src/game/data/jewelry';
-import { BRICK_ID, BUILDING_LEVELS, BUILDINGS, buildingInputs, buildingSkillLevel } from '../src/game/data/construction';
+import { BRICK_ID, BUILDING_LEVELS, BUILDINGS, buildingSkillLevel } from '../src/game/data/construction';
 import { ANIMALS_RAISED, CROPS, MEAL_RECIPES } from '../src/game/data/growing';
 import { penCount, plotCount } from '../src/game/growing';
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from '../src/game/data/attributes';
@@ -36,6 +36,10 @@ import { caughtChance } from '../src/game/steal';
 import { goldHeld, saleNeedsCare, sellValue, townOpen } from '../src/game/town';
 import { TOOL_PRICES, TOWNS, toolName } from '../src/game/data/towns';
 import { performRebirth, rebirthError } from '../src/game/rebirth';
+import { MOONLIGHT_ID, PLANET_UPGRADES, PLANETS, STARLIGHT_ID } from '../src/game/data/astrology';
+import { CLASS_BY_ID, isClassId, type ClassId } from '../src/game/data/classes';
+import { attuneChoices, canAfford, classLevel, enchantCost, holdsClassGear, planetLock, starCount, starLock } from '../src/game/stars';
+import { buildingCost } from '../src/game/buildings';
 import type { UpgradeId } from '../src/game/data/rebirth';
 import type { GearSlot } from '../src/game/data/items';
 
@@ -59,6 +63,12 @@ const USE_FARM = USE_CAMP && (process.env.PACE_FARM ?? '1') === '1';
 // cycles while there's a tool left to buy (0, the default, never steals).
 const USE_TOWN = (process.env.PACE_TOWN ?? '1') === '1';
 const STEAL_EVERY = Number(process.env.PACE_STEAL ?? 0);
+// Astrology and classes (v0.21.0). PACE_CLASSES lists a class per life ("" for none). PACE_STUDY=N studies for one
+// training block every N cycles while there's an upgrade it wants (0, the default, never studies).
+const LIFE_CLASSES = (process.env.PACE_CLASSES ?? 'warrior,rogue,guardian').split(',');
+const STUDY_EVERY = Number(process.env.PACE_STUDY ?? 0);
+/** Skills it buys planet upgrades for, in the order it uses them most. PACE_PLANETS=0 saves all light for the class. */
+const PLANET_ORDER: SkillId[] = (process.env.PACE_PLANETS ?? '1') === '1' ? ['exploration', 'cooking', 'fishing', 'mining', 'smithing', 'woodcutting', 'construction', 'extracting', 'foraging'] : [];
 const CAMP_PLAN = BUILDINGS.filter((b) => USE_FARM || (b.id !== 'garden' && b.id !== 'pasture'));
 
 type Kind = 'explore' | 'gather' | 'craft' | 'rest';
@@ -104,10 +114,15 @@ export interface RunResult {
   gear: Record<string, string | null>;
 }
 
-export function runLife(initial?: GameState): RunResult & { state: GameState } {
+export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state: GameState } {
   const start = initial ? initial.lastTick : 1_800_000_000_000;
   const s: GameState = initial ?? newGame(start);
   const game = new Game(s);
+  const classId = LIFE_CLASSES[lifeIndex];
+  if (isClassId(classId) && !s.heroClass) game.pickClass(classId);
+  const myClass = s.heroClass ? CLASS_BY_ID[s.heroClass] : null;
+  // PACE_STARS=all starts with every constellation finished: the most they could ever help.
+  if (process.env.PACE_STARS === 'all') for (const c of Object.values(CLASS_BY_ID)) for (const star of c.stars) s.constellations[star.key] = true;
   const startKills = { ...s.stats.kills };
   const beat = (id: string) => (s.stats.kills[id] ?? 0) > (startKills[id] ?? 0);
   let t = 0;
@@ -138,7 +153,12 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     const prev = s.equipment[slot];
     s.equipment[slot] = key;
     const h = heroStats(s);
+    // It sticks to its class's gear, once it has any.
+    const suits = !myClass || myClass.slot !== slot || holdsClassGear(s, myClass);
     s.equipment[slot] = prev;
+    if (slot === 'weapon' && !suits) return 0.4 * (h.damage * 1000) / h.intervalMs;
+    if (slot === 'offhand') return suits && myClass?.slot === 'offhand' ? 1000 + h.armor : h.armor;
+    if (slot === 'weapon' && myClass?.slot === 'offhand' && key && itemView(key)?.def.gear?.twoHanded) return 0.4 * (h.damage * 1000) / h.intervalMs;
     if (slot === 'weapon') return ((h.damage * 1000) / h.intervalMs) * (1 + (key ? (gearStats(key)?.spellBonus ?? 0) : 0));
     // Rings by the weapon damage they add, amulets by max HP.
     if (slot === 'ring') return (0.8 + h.accuracy) * (1 + h.extraAttack) * (1 + h.critChance * (h.critMultiplier - 1));
@@ -159,7 +179,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
       if (!key) continue;
       const tier = [3, 2, 1].find((n) => lvl('enchanting') >= enchantLevel(def, n) && canGather(essenceId(n)));
       if (!tier || (itemView(key)?.enchant?.tier ?? 0) >= tier) continue;
-      if (inv(essenceId(tier)) < ENCHANT_ESSENCE_COST) return gatherStep(essenceId(tier), ENCHANT_ESSENCE_COST);
+      if (inv(essenceId(tier)) < enchantCost(s)) return gatherStep(essenceId(tier), enchantCost(s));
       if (game.enchantGear({ worn: slot }, def.id, tier) === null) ev(`enchant:${slot}:${tier}`, `${def.name} ${tier} on ${key}`);
     }
     return null;
@@ -195,6 +215,38 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     foods.sort((a, b) => worth(b) - worth(a));
     game.setFood(foods[0] ?? null);
     game.setEatBelow(0.5);
+  }
+
+  // ---- The stars ----
+  const studied: { starlight: number; moonlight: number } = { starlight: 0, moonlight: 0 };
+  /** Everything it would buy with light, best first: Exploration, its constellation, then the skills it uses. */
+  function wishes(): { key: string; star: boolean; price: { itemId: typeof STARLIGHT_ID | typeof MOONLIGHT_ID; qty: number } }[] {
+    const planet = (skill: SkillId) => PLANET_UPGRADES[skill].filter((u) => !s.planets[u.key] && (planetLock(s, u.key) === null || u.major && lvl('astrology') >= PLANETS.find((p) => p.skills.includes(skill))!.level)).map((u) => ({ key: u.key, star: false, price: u.price }));
+    const mine = (myClass?.stars ?? []).filter((x) => !s.constellations[x.key] && (starLock(s, x.key) === null)).map((x) => ({ key: x.key, star: true, price: x.price }));
+    const [first, ...rest] = PLANET_ORDER;
+    return [...(first ? planet(first) : []), ...mine, ...rest.flatMap(planet)];
+  }
+  /** Attunes, spends light, and now and then studies the best planet for a while. */
+  function starStep(): Step | null {
+    const best = attuneChoices(s).sort((a, b) => starCount(s, b) - starCount(s, a))[0];
+    if (best && s.attuned !== best && game.attune(best) === null) ev(`attune:${best}`, `Attunes to the ${CLASS_BY_ID[best].constellation} (${starCount(s, best)} upgrades)`);
+    for (const light of [STARLIGHT_ID, MOONLIGHT_ID]) for (;;) {
+      const next = wishes().find((w) => w.price.itemId === light);
+      if (!next || !canAfford(s, next.price)) break;
+      if ((next.star ? game.buyStar(next.key) : game.buyPlanet(next.key)) !== null) break;
+      studied[light] += next.price.qty;
+      ev(`buy:${next.key}`, `Buys ${next.key}`);
+    }
+    if (!STUDY_EVERY || !wishes().length || studyCycle === cycle || cycle % STUDY_EVERY) return null;
+    studyCycle = cycle;
+    const planet = [...PLANETS].reverse().find((p) => lvl('astrology') >= p.level)!;
+    let until = 0;
+    return {
+      kind: 'gather', skill: 'astrology', label: `study ${planet.id}`,
+      start: () => { until = t + TRAIN_MS; return game.startAction('astrology', planet.id); },
+      done: () => t >= until || !s.action,
+      end: () => game.stopAction(),
+    };
   }
 
   // ---- Towns ----
@@ -281,7 +333,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
       if (!def) continue;
       const recipes = CRAFTING.construction.recipes;
       const made = (itemId: string) => recipes.find((r) => r.outputId === itemId);
-      const inputs = buildingInputs(def, level);
+      const inputs = buildingCost(s, def, level);
       if (!inputs.every((i) => canGather(made(i.itemId)?.inputs[0].itemId ?? i.itemId))) return null;
       const steps: Step[] = [];
       const make = (recipe: Recipe, times: number) => {
@@ -347,6 +399,8 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
     const steps: Step[] = [];
     const town = townStep();
     if (town) return [town];
+    const star = starStep();
+    if (star) return [star];
     const enchant = enchantStep();
     if (enchant) return [enchant];
 
@@ -502,6 +556,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   let cycle = 0;
   let campCycle = -1;
   let stealCycle = -1;
+  let studyCycle = -1;
   let cur: Step | null = null;
   let stuck = 0;
   while (t < MAX_HOURS * 3_600_000 && !(STOP_AT_DRAKE && beat('cinder_drake'))) {
@@ -532,6 +587,7 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
   const fallsByArea: Record<string, number> = {};
   for (const f of falls) fallsByArea[f.area] = (fallsByArea[f.area] ?? 0) + 1;
   events.push({ h: t / 3_600_000, text: `gold: sold ${trade.sold}, stolen ${trade.stolen}, on tools ${trade.tools}, on gems ${trade.gems}, left ${goldHeld(s)}; tools ${Object.values(s.tools).join('')}; found ${s.uniquesFound.join(', ') || 'nothing unique'}` });
+  events.push({ h: t / 3_600_000, text: `stars: ${myClass ? `${myClass.name} level ${classLevel(s, myClass.id)}, ${starCount(s, myClass.id)} upgrades` : 'no class'}, attuned ${s.attuned ?? 'to nothing'}, ${Object.keys(s.planets).length} planet upgrades, Astrology ${lvl('astrology')}, spent ${studied.starlight}/${studied.moonlight}, left ${inv(STARLIGHT_ID)}/${inv(MOONLIGHT_ID)}` });
   events.push({ h: t / 3_600_000, text: 'falls by area ' + JSON.stringify(fallsByArea) + ' · by enemy ' + JSON.stringify(fallsBy) });
   return {
     state: s,
@@ -551,20 +607,20 @@ export function runLife(initial?: GameState): RunResult & { state: GameState } {
 }
 
 const runs = Number(process.argv[3] ?? 1);
-const LIFE2 = process.argv[7] === 'life2';
+const LIVES = Number(/^life(\d)$/.exec(process.argv[7] ?? '')?.[1] ?? 1);
 const BUY_ORDER: UpgradeId[] = ['quick_study', 'born_strong', 'old_trails', 'quick_hands', 'quick_study', 'wanderlust', 'born_strong', 'old_trails', 'quick_hands', 'long_rest'];
 const results: RunResult[] = [];
 for (let i = 0; i < runs; i++) {
   let r = runLife();
-  if (LIFE2) {
+  for (let life = 2; life <= LIVES; life++) {
     const buys: Partial<Record<UpgradeId, number>> = {};
     for (const id of BUY_ORDER) {
       const next = { ...buys, [id]: (buys[id] ?? 0) + 1 };
       if (rebirthError(r.state, { buys: next, heirloom: null }) === null) Object.assign(buys, next);
     }
-    console.log('life 1 Drake at', r.hours.toFixed(1), 'h; buys', JSON.stringify(buys));
+    console.log(`life ${life - 1} Drake at`, r.hours.toFixed(1), 'h; buys', JSON.stringify(buys), r.events.find((e) => e.text.startsWith('stars:'))?.text ?? '');
     const next = performRebirth(r.state, { buys, heirloom: null }, r.state.lastTick);
-    r = runLife(next);
+    r = runLife(next, life - 1);
   }
   results.push(r);
   console.log(`\n=== Run ${i + 1}: ${r.finished ? 'Drake beaten' : 'NOT finished'} at ${r.hours.toFixed(1)} h · falls ${r.falls} · coins held ${r.coinsHeld} (found ${r.coinsFound}, achievements ${r.achievementCoins}, bosses ${r.bossCoins})`);

@@ -22,6 +22,8 @@ import { emptySummary, somethingGrew, type Summary } from './summary';
 import type { EnchantId } from './data/enchantments';
 import { applyEnchant, enchantProblem, type EnchantTarget } from './enchant';
 import { beginFight, poisonInfo, potionInfo } from './potions';
+import type { ClassId } from './data/classes';
+import { attune, buyPlanet, buyStar, pickClass } from './stars';
 import { buyGoods, buyTool, lightCandle, noteTowns, sell } from './town';
 import type { GatheringSkillId } from './data/skills';
 import { offlineCapHours } from './upgrades';
@@ -331,7 +333,7 @@ export class Game {
     return null;
   }
 
-  /** Taking off an amulet can leave more HP or mana than the hero can hold. */
+  /** Taking off an amulet, or attuning to something else, can leave more HP or mana than the hero can hold. */
   private capVitals(): void {
     const hero = this.state.hero;
     hero.hp = Math.min(hero.hp, maxHp(this.state));
@@ -378,6 +380,42 @@ export class Game {
   lightCandle(): string | null {
     const problem = lightCandle(this.state);
     if (!problem) this.save();
+    return problem;
+  }
+
+  // ---- Astrology and classes (Milestone 16). These happen at once too. ----
+
+  /** Buys a planet upgrade ("mining:speed") for the rest of this life. Returns an error message, or null. */
+  buyPlanet(key: string): string | null {
+    const problem = buyPlanet(this.state, key);
+    if (!problem) this.save();
+    return problem;
+  }
+
+  /** Buys an upgrade of the hero's own constellation ("warrior:1"), for good. Returns an error message, or null. */
+  buyStar(key: string): string | null {
+    const problem = buyStar(this.state, key);
+    if (!problem) this.save();
+    return problem;
+  }
+
+  /** Picks this life's class. It can't change until the next life. Returns an error message, or null. */
+  pickClass(id: ClassId): string | null {
+    const problem = pickClass(this.state, id);
+    if (!problem) {
+      this.capVitals();
+      this.save();
+    }
+    return problem;
+  }
+
+  /** Attunes to another class's constellation (null: none). Returns an error message, or null. */
+  attune(id: ClassId | null): string | null {
+    const problem = attune(this.state, id);
+    if (!problem) {
+      this.capVitals();
+      this.save();
+    }
     return problem;
   }
 

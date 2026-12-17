@@ -4,6 +4,7 @@
 import { attributeXpForLevel } from './attributes';
 import { maxHp, maxMana, spellUnlocked } from './combat';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
+import type { ClassId } from './data/classes';
 import { LUCKY_COIN_ID } from './data/items';
 import { GRAVE_SHARE, UPGRADE_BY_ID, UPGRADES, type UpgradeId } from './data/rebirth';
 import { SPELL_BY_ID } from './data/spells';
@@ -12,10 +13,12 @@ import { itemView } from './itemInfo';
 import { GEAR_SLOTS, newGame, type GameState } from './state';
 import { bornStrongLevel, rebirthUnlocked, upgradeRank } from './upgrades';
 
-/** What the player picked on the rebirth screen: ranks to buy, and the item to keep (Heirloom). */
+/** What the player picked on the rebirth screen: ranks to buy, the item to keep (Heirloom) and the next life's class. */
 export interface RebirthPlan {
   buys: Partial<Record<UpgradeId, number>>;
   heirloom: string | null;
+  /** Null or left out: the new life starts without a class, and the player picks one later. */
+  heroClass?: ClassId | null;
 }
 
 export function coinsHeld(state: GameState): number {
@@ -79,14 +82,17 @@ export function graveGoods(state: GameState, heirloom: string | null): Record<st
 
 /**
  * Builds the next life. Lost: skill levels (Exploration too), the five trained attributes, the Bank,
- * gold, tools, worn gear, finds, the camp's buildings, crops and herds. Kept: Lucky Coins not spent, all mastery, achievements, shop upgrades,
- * lifetime stats and settings. Call rebirthError first.
+ * gold, tools, worn gear, finds, the camp's buildings, crops and herds, and planet upgrades. Kept: Lucky Coins not
+ * spent, all mastery (class levels too), constellation upgrades, achievements, shop upgrades, lifetime stats and
+ * settings. Call rebirthError first.
  */
 export function performRebirth(state: GameState, plan: RebirthPlan, now: number): GameState {
   const next = newGame(now);
   next.createdAt = state.createdAt;
   next.attributeMastery = { ...state.attributeMastery };
   next.mastery = { ...state.mastery };
+  next.constellations = { ...state.constellations };
+  next.heroClass = plan.heroClass ?? null;
   next.stats = {
     ...state.stats,
     kills: { ...state.stats.kills },

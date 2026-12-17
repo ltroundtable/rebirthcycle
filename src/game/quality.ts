@@ -47,9 +47,10 @@ export function parseItemKey(key: string): { baseId: string; quality: Quality; e
  * Quality odds at a recipe mastery level (first guess; tune after play).
  * Mastery 0: 90% Common, 9% Fine, 1% Superior, 0% Masterwork.
  * Mastery 100: 30% Common, 40% Fine, 20% Superior, 10% Masterwork.
+ * A planet upgrade adds 10 levels, so it goes on to 110 (v0.21.0).
  */
 export function qualityOdds(masteryLevel: number): Record<Quality, number> {
-  const m = Math.max(0, Math.min(100, masteryLevel));
+  const m = Math.max(0, Math.min(110, masteryLevel));
   const masterwork = 0.001 * m;
   const superior = 0.01 + 0.0019 * m;
   const fine = 0.09 + 0.0031 * m;

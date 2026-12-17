@@ -1,6 +1,8 @@
 import { ACHIEVEMENT_BY_ID } from './achievements';
 import { describeMasteryKey } from './actions';
 import { maxHp, maxMana } from './combat';
+import { PLANET_UPGRADE_BY_KEY } from './data/astrology';
+import { CLASS_BY_ID, isClassId, STAR_BY_KEY, STRONG_ATTACK_EVERY } from './data/classes';
 import { BOW_OPENING_MS, ENEMIES } from './data/combat';
 import { enemyFindKey, exploreArea, isFindKey, WALK_MS } from './data/exploration';
 import { findNode } from './data/gathering';
@@ -14,11 +16,12 @@ import { isUpgradeId, UPGRADE_BY_ID } from './data/rebirth';
 import { MAX_BLESSING_MS } from './data/thieving';
 import { TOOL_TIERS, TOWN_BY_ID } from './data/towns';
 import { SPELL_BY_ID, type SpellKind } from './data/spells';
-import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
+import { ACTION_SKILL_IDS, GATHERING_SKILL_IDS, SKILL_IDS, STUDY_SKILL_IDS, type GatheringSkillId, type SkillId } from './data/skills';
 import { itemView } from './itemInfo';
 import { MAX_MASTERY, masteryXpForLevel } from './mastery';
 import { baseIdOf } from './quality';
 import { poisonInfo, potionInfo } from './potions';
+import { starCount } from './stars';
 import { POISON_DURATION_MS } from './data/alchemy';
 import {
   GEAR_SLOTS,
@@ -136,6 +139,9 @@ function nonNegative(v: unknown, fallback = 0): number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
 }
 
+/** How much later the Hawk makes an enemy's first attack. */
+const HAWK_OPENING_MS = CLASS_BY_ID.ranger.stars.reduce((sum, s) => sum + (s.effect.openingMs ?? 0), 0);
+
 /** Longest any action on the bar can take (the slowest weapon or cast is a few seconds). */
 const MAX_ACTION_MS = 60_000;
 
@@ -177,15 +183,20 @@ function sanitizeBattle(v: Record<string, unknown>, version: number, exploring: 
     enemyHp: enemy ? Math.min(enemy.maxHp, nonNegative(v.enemyHp, enemy.maxHp)) : 0,
     // Saves before v9 had separate weapon and spell timers: the fight just starts a fresh action bar.
     heroAction: version >= 9 ? sanitizeHeroAction(v.heroAction) : null,
-    // Below 0 while an enemy is still closing in on an archer (save v16).
+    // Below 0 while an enemy is still closing in on an archer (save v16), a little longer with the Hawk (v22).
     enemyTimerMs:
       enemy && typeof v.enemyTimerMs === 'number' && Number.isFinite(v.enemyTimerMs)
-        ? Math.max(-BOW_OPENING_MS, Math.min(enemy.attackMs, v.enemyTimerMs))
+        ? Math.max(-BOW_OPENING_MS - HAWK_OPENING_MS, Math.min(enemy.attackMs, v.enemyTimerMs))
         : 0,
     respawnMs: Math.min(MAX_ACTION_MS, nonNegative(v.respawnMs)),
     cooldowns: version >= 9 ? sanitizeCooldowns(v.cooldowns) : {},
     healOverTime: null,
     poison: null,
+    // What constellations keep track of (save v22).
+    attacks: Math.floor(nonNegative(v.attacks)) % STRONG_ATTACK_EVERY,
+    struck: v.struck === true,
+    poised: v.poised === true,
+    rallied: v.rallied === true,
   };
   // Poison on the enemy (save v14).
   const poison = v.poison;
@@ -361,7 +372,7 @@ function sanitize(raw: unknown, now: number): GameState {
   if (
     isObject(action) &&
     typeof action.skill === 'string' &&
-    (ACTION_SKILL_IDS as string[]).includes(action.skill) &&
+    ([...ACTION_SKILL_IDS, ...STUDY_SKILL_IDS] as string[]).includes(action.skill) &&
     typeof action.target === 'string'
   ) {
     state.action = { skill: action.skill as SkillId, target: action.target, progressMs: nonNegative(action.progressMs) };
@@ -427,6 +438,15 @@ function sanitize(raw: unknown, now: number): GameState {
   state.uniquesFound = ids(raw.uniquesFound, (id) => !!ITEMS[id]);
   state.stats.steals = Math.floor(nonNegative(stats.steals));
   state.stats.townsReached = ids(stats.townsReached, (id) => !!TOWN_BY_ID[id]);
+
+  // ---- Astrology and classes (added in save v22); older saves have no class until the player picks one ----
+  // Read before the hero's HP and any fight, like the camp above.
+  const bought = (v: unknown, known: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(isObject(v) ? v : {}).filter(([key, on]) => on === true && key in known)) as Record<string, boolean>;
+  state.planets = bought(raw.planets, PLANET_UPGRADE_BY_KEY);
+  state.constellations = bought(raw.constellations, STAR_BY_KEY);
+  state.heroClass = isClassId(raw.heroClass) ? raw.heroClass : null;
+  state.attuned = isClassId(raw.attuned) && raw.attuned !== state.heroClass && starCount(state, raw.attuned) > 0 ? raw.attuned : null;
 
   // ---- Combat (added in save v7) ----
   const kills = isObject(stats.kills) ? stats.kills : {};

@@ -4,6 +4,7 @@ import { SHRINE_XP_BONUS } from './data/exploration';
 import type { SkillId } from './data/skills';
 import { ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL, masteryLevel } from './mastery';
 import { baseIdOf } from './quality';
+import { planetMastery, planetXp } from './stars';
 import { quickStudyMultiplier } from './upgrades';
 import type { GameState } from './state';
 import type { AttributeUp, Summary } from './summary';
@@ -39,7 +40,7 @@ export function tickBuffs(state: GameState, ms: number): void {
 }
 
 export function addXp(state: GameState, skill: SkillId, baseAmount: number, summary: Summary): void {
-  const amount = baseAmount * xpBoost(state) * quickStudyMultiplier(state);
+  const amount = baseAmount * xpBoost(state) * quickStudyMultiplier(state) * planetXp(state, skill);
   const before = levelForXp(state.skills[skill].xp);
   state.skills[skill].xp += amount;
   summary.xp[skill] = (summary.xp[skill] ?? 0) + amount;
@@ -51,9 +52,9 @@ export function addXp(state: GameState, skill: SkillId, baseAmount: number, summ
   }
 }
 
-export function addMasteryXp(state: GameState, key: string, amount: number, summary: Summary): void {
+export function addMasteryXp(state: GameState, key: string, baseAmount: number, summary: Summary): void {
   const before = masteryLevel(state.mastery[key] ?? 0);
-  state.mastery[key] = (state.mastery[key] ?? 0) + amount;
+  state.mastery[key] = (state.mastery[key] ?? 0) + baseAmount * planetMastery(state, key);
   const after = masteryLevel(state.mastery[key]);
   if (after > before) {
     const existing = summary.masteryUps.find((m) => m.key === key);

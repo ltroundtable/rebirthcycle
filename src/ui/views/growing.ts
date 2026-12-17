@@ -11,7 +11,6 @@ import {
   CROP_BY_ID,
   CROPS,
   GROWING_TRAINS,
-  HARVEST_QTY,
   HERD_FULL,
   HERD_START,
   RAISED_BY_ID,
@@ -22,11 +21,13 @@ import { ITEMS } from '../../game/data/items';
 import { SKILLS, type GrowingSkillId } from '../../game/data/skills';
 import { animalMs, cropMs, penCount, plotCount } from '../../game/growing';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
+import { harvestQty, hasPlanet, herdGrowth } from '../../game/stars';
 import { offlineCapHours } from '../../game/upgrades';
 import { bar, h, setText } from '../dom';
 import { fmt, fmtCountdown } from '../format';
 import { openModal } from '../modal';
 import type { AppContext, View } from '../types';
+import { planetHint } from './gathering';
 import { skillHeader } from './skillHeader';
 
 const attributeName = (id: string) => ATTRIBUTES.find((a) => a.id === id)?.name ?? id;
@@ -46,6 +47,7 @@ function page(ctx: AppContext, skill: GrowingSkillId, building: BuildingId, intr
     intro,
     `Trains ${attributeName(main)} and some ${attributeName(minor)}.`,
     storehouse ? `Your Storehouse gives a ${Math.round(storehouse * 100)}% chance of twice as much.` : null,
+    planetHint(ctx, skill),
   ]
     .filter(Boolean)
     .join(' ');
@@ -141,7 +143,7 @@ function infoCard(
       shown = mastery.level;
       setText(masteryText, `Mastery ${mastery.level} / ${MAX_MASTERY}`);
       el.title = `Mastery ${mastery.level}: ${Math.round((1 - masterySpeedMultiplier(mastery.level)) * 1000) / 10}% faster`;
-      if (unlocked) setText(meta, `${minutes(def.growMs * masterySpeedMultiplier(mastery.level))} · ${xp}`);
+      if (unlocked) setText(meta, `${minutes('seedId' in def ? cropMs(game.state, def) : animalMs(game.state, def))} · ${xp}`);
     },
   };
 }
@@ -214,7 +216,7 @@ function farmingView(ctx: AppContext): View {
   const cards = CROPS.map((c) =>
     infoCard(ctx, 'farming', c, `${fmt(c.xp)} XP`, [
       { itemId: c.seedId, text: `1× ${ITEMS[c.seedId].name}` },
-      { itemId: c.itemId, text: `Gives ${HARVEST_QTY}× ${ITEMS[c.itemId].name}` },
+      { itemId: c.itemId, text: `Gives ${harvestQty(game.state)}× ${ITEMS[c.itemId].name}` },
     ]),
   );
 
@@ -313,7 +315,7 @@ function husbandryView(ctx: AppContext): View {
     infoCard(ctx, 'husbandry', a, `${fmt(a.xpEach)} XP each`, [
       { itemId: a.feedId, text: `Eats 1× ${ITEMS[a.feedId].name}` },
       { itemId: a.cutId, text: `Gives 1× ${ITEMS[a.cutId].name}` },
-      { itemId: a.goodsId, text: `Gives 1× ${ITEMS[a.goodsId].name}` },
+      { itemId: a.goodsId, text: `Gives ${hasPlanet(game.state, 'husbandry', 'major2') ? 2 : 1}× ${ITEMS[a.goodsId].name}` },
     ]),
   );
 
@@ -321,7 +323,7 @@ function husbandryView(ctx: AppContext): View {
     ctx,
     'husbandry',
     'pasture',
-    `Pick an animal for each pen. They eat vegetables from your Bank and give cuts of meat and something to sell in town, by themselves while your hero does anything else (up to ${offlineCapHours(game.state)} hours while the game is closed). A herd starts at ${HERD_START} and grows by 1 each time it's fed, up to ${HERD_FULL}. Hungry animals just wait. A vegetable and a cut of meat cook into a meal.`,
+    `Pick an animal for each pen. They eat vegetables from your Bank and give cuts of meat and something to sell in town, by themselves while your hero does anything else (up to ${offlineCapHours(game.state)} hours while the game is closed). A herd starts at ${HERD_START} and grows by ${herdGrowth(game.state)} each time it's fed, up to ${HERD_FULL}. Hungry animals just wait. A vegetable and a cut of meat cook into a meal.`,
     [feed.el, h('div', { class: 'card-grid grow-grid' }, ...pens.map((p) => p.el))],
     { title: 'Animals', cards },
   );

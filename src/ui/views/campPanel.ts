@@ -1,14 +1,13 @@
 // The Construction page's Camp tab (v0.18.0): the camp, how fast it heals, and a card per building.
 
 import { sprite } from '../../art/sprites';
-import { buildingLevel, buildProblem } from '../../game/buildings';
+import { buildingCost, buildingLevel, buildProblem } from '../../game/buildings';
 import { restHpPerSecond } from '../../game/camp';
 import { heroStats } from '../../game/combat';
 import {
   BUILDING_LEVELS,
   BUILDINGS,
   buildingDurationMs,
-  buildingInputs,
   buildingSkillLevel,
   buildingSprite,
   buildingXp,
@@ -47,7 +46,7 @@ export function campPanel(ctx: AppContext): { el: HTMLElement; render: () => voi
     const locked = !maxed && game.level('construction') < need;
     const inputs = maxed
       ? []
-      : buildingInputs(def, next).map((input) => {
+      : buildingCost(game.state, def, next).map((input) => {
           const item = ITEMS[input.itemId];
           const have = h('span', { class: 'have' });
           const row = h('div', { class: 'recipe-input' }, sprite(item.sprite, 16), `${fmt(input.qty)}× ${item.name}`, have);

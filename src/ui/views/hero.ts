@@ -9,7 +9,8 @@ import { WOODWORKING_WEAPON_TYPES } from '../../game/data/woodworking';
 import { GATHERING } from '../../game/data/gathering';
 import { fitsSlot, LUCKY_COIN_ID, type GearSlot } from '../../game/data/items';
 import { GROWING_TRAINS } from '../../game/data/growing';
-import { ACTION_SKILL_IDS, GROWING_SKILL_IDS, isGatheringSkill, isGrowingSkill, SKILLS } from '../../game/data/skills';
+import { STUDY_TRAINS } from '../../game/data/astrology';
+import { ACTION_SKILL_IDS, GROWING_SKILL_IDS, isGatheringSkill, isCraftingSkill, isGrowingSkill, SKILLS, STUDY_SKILL_IDS } from '../../game/data/skills';
 import { heroStats } from '../../game/combat';
 import { gearStats, itemView } from '../../game/itemInfo';
 import { GEAR_SLOTS } from '../../game/state';
@@ -17,6 +18,8 @@ import { armorExtras, gearLines, heroExtras, ownedKeys } from './bank';
 import { equipWithToast, twoHandedWeaponName } from './equip';
 import { spellbookSection } from './spellbook';
 import { diffChips } from './gearDiff';
+import { showConstellations } from './astrology';
+import { classCard } from './classes';
 import { rebirthSection } from './rebirth';
 import { rebirthUnlocked } from '../../game/upgrades';
 import {
@@ -217,8 +220,8 @@ function combatTraining(id: TrainedAttributeId): string | null {
 
 function trainedBy(id: TrainedAttributeId): string {
   const sources: string[] = [];
-  for (const skill of [...ACTION_SKILL_IDS, ...GROWING_SKILL_IDS]) {
-    const trains = isGrowingSkill(skill) ? GROWING_TRAINS[skill] : isGatheringSkill(skill) ? GATHERING[skill].trains : CRAFTING[skill].trains;
+  for (const skill of [...ACTION_SKILL_IDS, ...GROWING_SKILL_IDS, ...STUDY_SKILL_IDS]) {
+    const trains = isGrowingSkill(skill) ? GROWING_TRAINS[skill] : isGatheringSkill(skill) ? GATHERING[skill].trains : isCraftingSkill(skill) ? CRAFTING[skill].trains : STUDY_TRAINS;
     if (trains.main === id) sources.push(SKILLS[skill].name);
     else if (trains.minor === id) sources.push(`${SKILLS[skill].name} (a little)`);
   }
@@ -304,6 +307,10 @@ export function heroView(ctx: AppContext): View {
     );
   });
 
+  const classes = classCard(ctx, () => {
+    showConstellations();
+    ctx.navigate('astrology');
+  });
   const equipment = equipmentSection(ctx);
   const book = spellbookSection(ctx);
   const rebirth = rebirthSection(ctx);
@@ -352,6 +359,7 @@ export function heroView(ctx: AppContext): View {
   }
 
   function update() {
+    classes.update();
     if (heroTab === 'attributes') for (const u of updaters) u();
     if (heroTab === 'spellbook') book.update();
     if (heroTab === 'rebirth') rebirth.update();
@@ -363,6 +371,7 @@ export function heroView(ctx: AppContext): View {
       'section',
       { class: 'page' },
       h('h1', { class: 'page-title' }, 'Hero', game.state.rebirth.life > 1 ? h('span', { class: 'life-chip' }, `Life ${game.state.rebirth.life}`) : null),
+      classes.el,
       tabs,
       panels.equipment,
       panels.spellbook,

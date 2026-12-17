@@ -359,7 +359,7 @@ export function bankView(ctx: AppContext): View {
         h(
           'p',
           { class: 'stat-line' },
-          `${brewEffectText(v.def.id)}. Lasts ${lasts} (+${Math.round(alchemyDurationBonus(game.state, (v.def.potion ?? v.def.poison)!.recipeId) * 1000) / 10}% from Alchemy mastery). Pick it next to Food on the Fight or Explore page.`,
+          `${brewEffectText(v.def.id)}. Lasts ${lasts} (+${Math.round(alchemyDurationBonus(game.state, (v.def.potion ?? v.def.poison)!.recipeId) * 1000) / 10}% from Alchemy). Pick it next to Food on the Fight or Explore page.`,
         ),
       );
     } else if (v.def.food) {
@@ -367,7 +367,7 @@ export function bankView(ctx: AppContext): View {
         h(
           'p',
           { class: 'stat-line' },
-          `Heals ${Math.round(foodHeal(game.state, v.key) * 10) / 10} HP (${v.def.food.heals} base, +${Math.round(foodHealBonus(game.state, v.def) * 1000) / 10}% from Cooking mastery). Choose it as food in the Fight tab.`,
+          `Heals ${Math.round(foodHeal(game.state, v.key) * 10) / 10} HP (${v.def.food.heals} base, +${Math.round(foodHealBonus(game.state, v.def) * 1000) / 10}% from Cooking). Choose it as food in the Fight tab.`,
         ),
       );
     }

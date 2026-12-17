@@ -14,7 +14,7 @@ export interface UpgradeDef {
   effect(rank: number): string;
 }
 
-/** Gathering and crafting actions get this much faster per rank. */
+/** Gathering, crafting and studying get this much faster per rank. */
 export const QUICK_HANDS_PER_RANK = 0.05;
 /** Skill XP (including Exploration) per rank. */
 export const QUICK_STUDY_PER_RANK = 0.1;
@@ -32,7 +32,7 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Quick Hands',
     icon: 'icon_pickaxe',
     costs: [2, 4, 6],
-    effect: (r) => `Gathering and crafting ${Math.round(r * QUICK_HANDS_PER_RANK * 100)}% faster`,
+    effect: (r) => `Gathering, crafting and studying ${Math.round(r * QUICK_HANDS_PER_RANK * 100)}% faster`,
   },
   {
     id: 'quick_study',
