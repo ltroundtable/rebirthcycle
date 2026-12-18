@@ -5,6 +5,7 @@ import { foodHeal, heroStats, type HeroStats } from '../../game/combat';
 import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potions';
 import { brewEffectText } from './supplies';
 import { ATTRIBUTES } from '../../game/data/attributes';
+import { DAMAGE_TYPES } from '../../game/data/damage';
 import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER, type GearSlot } from '../../game/data/items';
 import type { Game } from '../../game/game';
 import { foodHealBonus, gearStats, itemView, type ItemView, type GearStats } from '../../game/itemInfo';
@@ -78,6 +79,9 @@ export function gearLines(key: string, game?: Game, slot?: GearSlot): Child[] {
   const inOffhand = slot === 'offhand' && stats.damage !== null;
   if (inOffhand) lines.push(h('p', { class: 'stat-line' }, `Adds a ${Math.round(stats.damage! * OFFHAND_DAMAGE_SHARE * 10) / 10} damage strike to every attack`));
   else if (stats.damage !== null) lines.push(h('p', { class: 'stat-line' }, `Damage ${stats.damage}`));
+  // Damage types (v0.22.0).
+  if (gear.damageType === 'channel') lines.push(h('p', { class: 'stat-line' }, "Hits with the element of your attack spell (plain magic without one)"));
+  else if (gear.damageType) lines.push(h('p', { class: 'stat-line' }, `${DAMAGE_TYPES[gear.damageType].name} damage`));
   if (stats.speedMs !== null && !inOffhand) lines.push(h('p', { class: 'stat-line' }, `Attacks every ${fmtSeconds(stats.speedMs)}`));
   if (stats.armor !== null) lines.push(h('p', { class: 'stat-line' }, `Armor ${stats.armor}`));
   // Leather and cloth extras (v0.14.0).
@@ -88,7 +92,7 @@ export function gearLines(key: string, game?: Game, slot?: GearSlot): Child[] {
   if (stats.hpRegen) lines.push(h('p', { class: 'stat-line muted' }, 'HP regen works everywhere: in fights, exploring and at camp'));
   if (stats.freeSpell) lines.push(h('p', { class: 'stat-line muted' }, 'A free spell costs no mana and has no cooldown'));
   if (gear.twoHanded) lines.push(h('p', { class: 'stat-line muted' }, 'Two-handed: nothing fits in the off hand'));
-  if (stats.block) lines.push(h('p', { class: 'stat-line muted' }, 'A blocked physical hit does half damage'));
+  if (stats.block) lines.push(h('p', { class: 'stat-line muted' }, 'A blocked physical hit does no damage'));
   if (gear.offhand && !inOffhand) lines.push(h('p', { class: 'stat-line muted' }, 'Fits the off hand too, for an extra strike at half damage'));
   if (view.def.gear.scales) {
     const both = (view.def.gear.scaleAttrs?.length ?? 1) > 1;

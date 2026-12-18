@@ -6,6 +6,7 @@
 // has passed after it goes off.
 
 import type { SpriteId } from '../../art/spriteData';
+import type { DamageType } from './damage';
 
 export type SpellKind = 'attack' | 'support';
 
@@ -22,6 +23,8 @@ export interface SpellDef {
   cooldownMs: number;
   sprite: SpriteId;
   description: string;
+  /** Attack spells: their element (v0.22.0). Wands and staves channel it too. */
+  element?: DamageType;
   /** Attack spells: base damage per cast. */
   damage?: number;
   /** Support spells: base healing, at once or spread over `overMs`. */
@@ -66,6 +69,10 @@ export const SPELLS: SpellDef[] = [
   support('verdant_tide', 'Verdant Tide', 60, 80, 2000, 12000, 14, 'spell_verdant_tide', 'A wave of green light that heals over a few seconds.', 5000),
   support('dawnlight', 'Dawnlight', 80, 120, 2500, 10000, 20, 'spell_dawnlight', 'Morning light that knits even deep wounds.'),
 ];
+
+/** Each attack spell's element (v0.22.0). */
+const ELEMENTS: Record<string, DamageType> = { ember_dart: 'fire', frost_needle: 'water', stone_spear: 'earth', storm_lance: 'air', starfall: 'light' };
+for (const s of SPELLS) if (ELEMENTS[s.id]) s.element = ELEMENTS[s.id];
 
 export const SPELL_BY_ID: Record<string, SpellDef> = Object.fromEntries(SPELLS.map((s) => [s.id, s]));
 export const ATTACK_SPELLS = SPELLS.filter((s) => s.kind === 'attack');

@@ -47,6 +47,8 @@ export interface MarkInfo {
   /** With its article: "a Traveller", "the Reeve". */
   the: string;
   gold: readonly [number, number];
+  /** How hard the mark hits a thief it catches, before armor (v0.22.0). */
+  hits: number;
   finds: StealFind[];
   /** Shops and notables: the town they live in. */
   townId?: string;
@@ -62,7 +64,7 @@ const gems = (...ids: (keyof typeof GEMS)[]) => ids.map((itemId) => ({ itemId, q
 
 const COBALT_GEAR = one('cobalt_dagger', 'cobalt_sword', 'cobalt_rapier', 'cobalt_mace', 'cobalt_helmet', 'cobalt_chestplate', 'cobalt_boots');
 
-interface MarkDef extends Omit<MarkInfo, 'gold'> {
+interface MarkDef extends Omit<MarkInfo, 'gold' | 'hits'> {
   id: string;
   name: string;
   sprite: SpriteId;
@@ -142,14 +144,23 @@ const MARKS: MarkDef[] = [
   },
 ];
 
-/** Levels after the tier starts, gold at tier 1, and how much richer each tier is. */
-const KINDS: Record<MarkKind, { levelOffset: number; gold: readonly [number, number] }> = {
-  person: { levelOffset: 0, gold: [4, 12] },
-  shop: { levelOffset: 5, gold: [5, 15] },
-  notable: { levelOffset: 10, gold: [7, 21] },
-  hideout: { levelOffset: 15, gold: [10, 30] },
+/**
+ * Levels after the tier starts, and gold compared with the area's person. Since v0.22.0 the best mark pays at most
+ * half as much again as the person, and stealing pays about one and a half to two times what selling that area's
+ * gathering does (it was two to seven times).
+ */
+const KINDS: Record<MarkKind, { levelOffset: number; gold: number }> = {
+  person: { levelOffset: 0, gold: 1 },
+  shop: { levelOffset: 5, gold: 1.1 },
+  notable: { levelOffset: 10, gold: 1.25 },
+  hideout: { levelOffset: 15, gold: 1.5 },
 };
-const TIER_GOLD = [1, 2.5, 6];
+/** A person's gold in the first area, and how much richer each tier is. */
+const PERSON_GOLD = [4, 12] as const;
+const TIER_GOLD = [1, 2.5, 4];
+/** A mark that catches you hits for this much per level of the mark (at least MIN_HIT), before armor (v0.22.0). */
+const HIT_PER_LEVEL = 0.8;
+const MIN_HIT = 3;
 /** A steal gives this much of the tier's usual XP, since a caught hero gets none. */
 const XP_SHARE = 1.25;
 
@@ -159,7 +170,7 @@ export const THIEVING_NODES: GatherNode[] = MARKS.map(({ id, name, sprite, ...ma
   const kind = KINDS[mark.kind];
   // 1, 5, 10 and 15, then 20, 25, 30 and 35, and so on.
   const level = Math.max(1, 20 * (mark.tier - 1) + kind.levelOffset);
-  const rich = TIER_GOLD[mark.tier - 1];
+  const rich = TIER_GOLD[mark.tier - 1] * kind.gold;
   return {
     id,
     name,
@@ -168,7 +179,7 @@ export const THIEVING_NODES: GatherNode[] = MARKS.map(({ id, name, sprite, ...ma
     xp: stats.xp * XP_SHARE,
     itemId: GOLD_ID,
     sprite,
-    mark: { ...mark, gold: [Math.round(kind.gold[0] * rich), Math.round(kind.gold[1] * rich)] },
+    mark: { ...mark, gold: [Math.round(PERSON_GOLD[0] * rich), Math.round(PERSON_GOLD[1] * rich)], hits: Math.max(MIN_HIT, Math.round(HIT_PER_LEVEL * level)) },
   };
 });
 

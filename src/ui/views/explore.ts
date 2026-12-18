@@ -37,6 +37,8 @@ import { fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 import { campScene as makeCampScene, sceneryLayer } from './campScene';
 import { classLine } from './classes';
+import { matchupText } from './damageTypes';
+import { DAMAGE_TYPES } from '../../game/data/damage';
 import { skillHeader } from './skillHeader';
 import { suppliesRow } from './supplies';
 import { selectTown } from './towns';
@@ -61,6 +63,12 @@ export function recordExploreSummary(summary: Summary): void {
 export function clearExploreJournal(): void {
   fightLines.length = 0;
 }
+
+/** " · weak to slashing, fire · resists water" for a row about an enemy. */
+const weakText = (enemy: { weak: string[]; resists: string[] }) => {
+  const names = (list: string[]) => list.map((t) => DAMAGE_TYPES[t as keyof typeof DAMAGE_TYPES].name.toLowerCase()).join(', ');
+  return `${enemy.weak.length ? ` · weak to ${names(enemy.weak)}` : ''}${enemy.resists.length ? ` · resists ${names(enemy.resists)}` : ''}`;
+};
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
@@ -113,6 +121,7 @@ export function exploreView(ctx: AppContext): View {
   const spotBars = [spotXp.el, spotXpText, spotMastery.el, spotMasteryText];
   const shrineLine = h('p', { class: 'battle-stats shrine-line' });
   const classEl = h('p', { class: 'battle-stats class-line' });
+  const matchEl = h('p', { class: 'battle-stats match-line' });
   const supplies = suppliesRow(game);
   const fightLog = h('ul', { class: 'combat-log explore-fight-log', 'aria-live': 'off' });
 
@@ -140,6 +149,7 @@ export function exploreView(ctx: AppContext): View {
       h('div', { class: 'battle-side' }, foeArt, foeName, ...foeBars, ...spotBars),
     ),
     shrineLine,
+    matchEl,
     classEl,
     supplies.el,
     fightLog,
@@ -289,7 +299,7 @@ export function exploreView(ctx: AppContext): View {
           setText(
             r.subEl,
             appears
-              ? `Level ${enemy.level}${enemy.attackType === 'magic' ? ' · magic attacks' : ''} · defeated ${fmt(s.stats.kills[id] ?? 0)}${unlocked ? ' · on the Fight page' : ''}`
+              ? `Level ${enemy.level}${enemy.attackType === 'magic' ? ' · magic attacks' : ''}${weakText(enemy)} · defeated ${fmt(s.stats.kills[id] ?? 0)}${unlocked ? ' · on the Fight page' : ''}`
               : `Level ${enemy.level} · turns up from Exploration ${enemyAppearLevel(area, id)}`,
           );
         },
@@ -511,6 +521,10 @@ export function exploreView(ctx: AppContext): View {
 
     const shrine = s.buffs.shrineMs;
     setText(classEl, classLine(s));
+    if (ex) {
+      const foe = ex.phase === 'fight' ? ENEMIES[ex.battle.enemyId] : undefined;
+      setText(matchEl, matchupText(s, heroStats(s), foe ?? null));
+    }
     shrineLine.hidden = shrine <= 0;
     if (shrine > 0) {
       setText(shrineLine, `Blessing: +${Math.round(SHRINE_XP_BONUS * 100)}% skill and attribute XP for ${fmtDuration(shrine)}`);

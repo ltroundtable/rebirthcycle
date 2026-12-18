@@ -6,6 +6,7 @@ import { rollLuckyCoin, rollRareFind } from './actions';
 import { attributeLevel, luck } from './attributes';
 import { campBonus } from './buildings';
 import type { TrainedAttributeId } from './data/attributes';
+import { DAMAGE_TYPES, typeMultiplier, UNARMED_DAMAGE, type DamageType } from './data/damage';
 import { CLASS_BY_ID, SECOND_WIND_BELOW, STRONG_ATTACK_EVERY, type StarEffects } from './data/classes';
 import {
   armorReduction,
@@ -102,6 +103,10 @@ export interface HeroStats {
   weaponName: string;
   /** Weapon hits deal magic damage (wands, staves): magic resistance applies instead of armor. */
   magicWeapon: boolean;
+  /** What the weapon's hits are (v0.22.0): a wand or staff channels the slotted attack spell's element (null: plain magic). */
+  weaponType: DamageType | null;
+  /** What an off-hand dagger's strikes are. */
+  offhandType: DamageType | null;
   // ---- Rings and enchantments (v0.16.0) ----
   /** Topaz Ring: added to the hit chance of weapons and spells. */
   accuracy: number;
@@ -204,6 +209,8 @@ export function heroStats(state: GameState): HeroStats {
     trains: scaleAttrs,
     weaponName: weaponKey ? (itemView(weaponKey)?.name ?? 'Weapon') : 'Bare hands',
     magicWeapon: !!weapon?.magic,
+    weaponType: !gear ? UNARMED_DAMAGE : gear.damageType === 'channel' ? (slottedSpell(state, 'attack')?.element ?? null) : (gear.damageType ?? null),
+    offhandType: offhandKey ? (itemView(offhandKey)?.def.gear?.damageType as DamageType | undefined) ?? null : null,
     accuracy: accuracy + stars.accuracy,
     extraAttack,
     hpRegen,
@@ -587,10 +594,17 @@ function castHeal(b: Battle, hero: HeroStats, spell: SpellDef): number {
   return amount;
 }
 
-/** The Stag: part of a healing spell hits the enemy as magic damage. It never misses or crits, and trains Wisdom. */
+/** " (weak to fire)" or " (resists fire)" for the fight log, or nothing. */
+function typeNote(enemy: EnemyDef, type: DamageType | null): string {
+  const m = typeMultiplier(enemy, type);
+  if (m === 1 || !type) return '';
+  return ` (${m > 1 ? 'weak to' : 'resists'} ${DAMAGE_TYPES[type].name.toLowerCase()})`;
+}
+
+/** The Stag: part of a healing spell hits the enemy as magic damage (Light). It never misses or crits, and trains Wisdom. */
 function smite(b: Battle, hero: HeroStats, enemy: EnemyDef, healing: number): boolean {
-  const dmg = Math.max(0.5, round1(healing * hero.stars.smite * (1 + enemyMasteryBonus(b.state, enemy.id)) * (1 - magicReduction(enemy.magicResist))));
-  log(b, `The Stag's light burns ${theName(enemy)} for ${dmg}.`);
+  const dmg = Math.max(0.5, round1(healing * hero.stars.smite * (1 + enemyMasteryBonus(b.state, enemy.id)) * (1 - magicReduction(enemy.magicResist)) * typeMultiplier(enemy, 'light')));
+  log(b, `The Stag's light burns ${theName(enemy)} for ${dmg}${typeNote(enemy, 'light')}.`);
   pushFightFx(b.summary, { on: 'enemy', kind: 'hit', amount: dmg });
   return hitEnemy(b, enemy, dmg, ['wis'], false);
 }
@@ -665,6 +679,7 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
         variance() *
         (1 + enemyMasteryBonus(state, enemy.id)) *
         (1 - magicReduction(enemy.magicResist)) *
+        typeMultiplier(enemy, spell.element ?? null) *
         situation(b, hero, enemy);
       if (crit) dmg *= hero.critMultiplier;
       dmg = Math.max(0.5, round1(dmg));
@@ -674,7 +689,7 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
         refunded = true;
         state.hero.mana = Math.min(hero.maxMana, state.hero.mana + spellMana(hero, spell));
       }
-      log(b, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits ${theName(enemy)} ${again ? 'again ' : ''}for ${dmg}${refund ? ', and its mana comes back' : ''}.`);
+      log(b, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits ${theName(enemy)} ${again ? 'again ' : ''}for ${dmg}${typeNote(enemy, spell.element ?? null)}${refund ? ', and its mana comes back' : ''}.`);
       pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
       return hitEnemy(b, enemy, dmg, ['int'], crit);
     };
@@ -683,7 +698,7 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   }
 
   if (!enemy) return false;
-  const main: Strike = { damage: hero.damage, magic: hero.magicWeapon, trains: hero.trains, hand: 'main', leech: hero.leech };
+  const main: Strike = { damage: hero.damage, magic: hero.magicWeapon, trains: hero.trains, hand: 'main', leech: hero.leech, type: hero.weaponType };
   // The Bear: every 5th weapon attack's main hit is a strong one.
   c.attacks = ((c.attacks || 0) + 1) % STRONG_ATTACK_EVERY;
   const strong = hero.stars.fifthAttack > 0 && c.attacks === 0;
@@ -691,7 +706,7 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   // An off-hand dagger strikes right after, with its own roll to hit (it trains Dexterity, as daggers do).
   if (
     hero.offhandDamage > 0 &&
-    weaponStrike(b, hero, enemy, { damage: hero.offhandDamage, magic: false, trains: ['dex'], hand: 'off', leech: hero.offhandLeech })
+    weaponStrike(b, hero, enemy, { damage: hero.offhandDamage, magic: false, trains: ['dex'], hand: 'off', leech: hero.offhandLeech, type: hero.offhandType })
   ) {
     return true;
   }
@@ -712,6 +727,8 @@ interface Strike {
   leech: number;
   /** The Bear's strong attack (its damage is already in `damage`). */
   strong?: boolean;
+  /** Its damage type (v0.22.0), against the enemy's weaknesses and resistances. */
+  type: DamageType | null;
 }
 
 /** One weapon strike, from either hand. Returns true if the enemy was defeated. */
@@ -726,15 +743,16 @@ function weaponStrike(b: Battle, hero: HeroStats, enemy: EnemyDef, strike: Strik
   const crit = rollCrit(b, hero);
   const through = 1 - hero.stars.pierce;
   const reduction = strike.magic ? magicReduction(enemy.magicResist * through) : armorReduction(enemy.armor * through);
-  let dmg = strike.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction) * situation(b, hero, enemy);
+  let dmg = strike.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction) * typeMultiplier(enemy, strike.type) * situation(b, hero, enemy);
   if (crit) dmg *= hero.critMultiplier;
   dmg = Math.max(0.5, round1(dmg));
   // Leeching heals from the damage the enemy had left to take. It isn't a spell, so it doesn't train Wisdom.
   const leeched = Math.min(strike.leech * Math.min(dmg, c.enemyHp), hero.maxHp - state.hero.hp);
   if (leeched > 0) state.hero.hp += leeched;
   const drained = leeched >= 0.05 ? ` (+${round1(leeched)} HP)` : '';
-  if (strike.hand === 'main') log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} ${strike.strong ? 'with all your strength ' : ''}for ${dmg}${drained}.`);
-  else log(b, `${crit ? 'Critical! ' : ''}Your ${strike.hand === 'off' ? 'off-hand dagger' : 'extra attack'} hits ${theName(enemy)} for ${dmg}${drained}.`);
+  const note = typeNote(enemy, strike.type);
+  if (strike.hand === 'main') log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} ${strike.strong ? 'with all your strength ' : ''}for ${dmg}${note}${drained}.`);
+  else log(b, `${crit ? 'Critical! ' : ''}Your ${strike.hand === 'off' ? 'off-hand dagger' : 'extra attack'} hits ${theName(enemy)} for ${dmg}${note}${drained}.`);
   pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
   // A coated weapon poisons the enemy: a new hit restarts the poison (it doesn't stack). Only the main
   // hand is coated, so an off-hand dagger doesn't use the coating up twice as fast.
@@ -755,18 +773,18 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
     b.c.poised = true;
     return;
   }
-  // A shield can block a physical hit, halving it (v0.15.0).
+  // A shield can block a physical hit (v0.15.0). Since v0.22.0 a blocked hit does no damage at all.
   const blocked = !magic && hero.blockChance > 0 && Math.random() < hero.blockChance;
   // The Tortoise sometimes shrugs off half of a hit, whatever it was.
   const shrugged = hero.stars.softHit > 0 && Math.random() < hero.stars.softHit;
   // A Potion of Warding cuts the damage that gets through (Milestone 9).
-  const dmg = Math.max(
+  const dmg = blocked ? 0 : Math.max(
     0.5,
     round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (1 - hero.protection) * (blocked ? BLOCKED_DAMAGE_SHARE : 1) * (shrugged ? 0.5 : 1)),
   );
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
-  if (blocked) log(b, `You block ${theName(enemy)}'s attack and take ${dmg}.`);
+  if (blocked) log(b, `You block ${theName(enemy)}'s attack.`);
   else if (shrugged) log(b, `You shrug off half of ${theName(enemy)}'s ${magic ? 'spell' : 'attack'} and take ${dmg}.`);
   else log(b, magic ? `${TheName(enemy)}'s spell hits you for ${dmg}.` : `${enemy.name} hits you for ${dmg}.`);
   pushFightFx(summary, { on: 'hero', kind: blocked || shrugged ? 'block' : 'hit', amount: dmg });

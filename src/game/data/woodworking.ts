@@ -10,6 +10,7 @@ import { WOODS } from './equipment';
 import { hideId } from './hunting';
 import type { GearSlot, ItemDef } from './items';
 import { TIER_POWER, TIER_STATS } from './tiers';
+import { WEAPON_DAMAGE } from './damage';
 
 interface WoodType {
   id: string;
@@ -37,10 +38,10 @@ interface WoodType {
 
 const WOOD_TYPES: WoodType[] = [
   { id: 'club', name: 'Club', slot: 'weapon', levelOffset: 0, logs: 2, damage: 4.5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A heavy stick with opinions.' },
-  { id: 'shortbow', name: 'Shortbow', slot: 'weapon', levelOffset: 3, logs: 3, fibre: 1, damage: 4.5, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', twoHanded: true, ranged: true, blurb: 'Quick to draw and quick to draw again.' },
-  { id: 'shield', name: 'Shield', slot: 'offhand', levelOffset: 6, logs: 4, hides: 1, armor: 3, block: 0.1, requires: 'con', blurb: 'Planks, straps and stubbornness.' },
+  { id: 'shortbow', name: 'Shortbow', slot: 'weapon', levelOffset: 3, logs: 3, fibre: 1, damage: 4, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', twoHanded: true, ranged: true, blurb: 'Quick to draw and quick to draw again.' },
+  { id: 'shield', name: 'Shield', slot: 'offhand', levelOffset: 6, logs: 4, hides: 1, armor: 5, block: 0.2, requires: 'con', blurb: 'Planks, straps and stubbornness.' },
   { id: 'spear', name: 'Spear', slot: 'weapon', levelOffset: 10, logs: 3, damage: 7, speedMs: 2600, scales: 'Strength and Dexterity', scaleAttrs: ['str', 'dex'], requires: 'str', twoHanded: true, blurb: 'Keeps trouble at arm\'s length.' },
-  { id: 'longbow', name: 'Longbow', slot: 'weapon', levelOffset: 14, logs: 5, fibre: 2, damage: 9, speedMs: 3200, scales: 'Dexterity and Strength', scaleAttrs: ['dex', 'str'], requires: 'dex', twoHanded: true, ranged: true, blurb: 'Tall as its archer, and it hits like it.' },
+  { id: 'longbow', name: 'Longbow', slot: 'weapon', levelOffset: 14, logs: 5, fibre: 2, damage: 8.5, speedMs: 3200, scales: 'Dexterity and Strength', scaleAttrs: ['dex', 'str'], requires: 'dex', twoHanded: true, ranged: true, blurb: 'Tall as its archer, and it hits like it.' },
 ];
 
 /** Weapon kinds and the attributes their damage grows with (and trains in combat). */
@@ -73,6 +74,7 @@ WOODS.forEach((wood, i) => {
         block: w.block,
         scales: w.scales,
         scaleAttrs: w.scaleAttrs,
+        damageType: WEAPON_DAMAGE[w.id],
         requires: { attribute: w.requires, level: stats.level },
         twoHanded: w.twoHanded,
         ranged: w.ranged,

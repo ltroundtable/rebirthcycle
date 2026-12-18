@@ -667,7 +667,9 @@ export class App implements AppContext {
         } else {
           const done = current ? current.action.progressMs : 0;
           progress.set(current ? Math.abs(done) / current.info.durationMs : 0);
-          setText(timer, current ? fmtCountdown(lyingLow ? -done : current.info.durationMs - done) : '');
+          // A thief can get hurt (v0.22.0), so their HP shows too.
+          const hp = current?.action.skill === 'thieving' ? ` · HP ${Math.round(s.hero.hp)}/${fullHp}` : '';
+          setText(timer, current ? `${fmtCountdown(lyingLow ? -done : current.info.durationMs - done)}${hp}` : '');
         }
       },
     };

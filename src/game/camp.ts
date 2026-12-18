@@ -13,11 +13,14 @@ export function restHpPerSecond(hero: HeroStats): number {
   return hero.maxHp * (hero.hpRegen + hero.campRegen);
 }
 
-/** Refills HP and mana for `ms` of rest. */
-export function restFor(state: GameState, ms: number): void {
+/**
+ * Refills HP and mana for `ms` at camp. Away from camp (`atCamp` false: stealing in town, v0.22.0) only the hero's
+ * own regen works, not the Shelter.
+ */
+export function restFor(state: GameState, ms: number, atCamp = true): void {
   const seconds = ms / 1000;
   const hero = heroStats(state);
-  state.hero.hp = Math.min(hero.maxHp, state.hero.hp + restHpPerSecond(hero) * seconds);
+  state.hero.hp = Math.min(hero.maxHp, state.hero.hp + (atCamp ? restHpPerSecond(hero) : hero.maxHp * hero.hpRegen) * seconds);
   state.hero.mana = Math.min(hero.maxMana, state.hero.mana + hero.manaRegen * seconds);
 }
 

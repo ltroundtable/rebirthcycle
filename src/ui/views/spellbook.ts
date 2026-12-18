@@ -1,6 +1,7 @@
 import { sprite } from '../../art/sprites';
 import { heroStats, spellDamage, spellHeal, spellMana, spellMasteryBonus, spellUnlocked } from '../../game/combat';
 import { ATTRIBUTES } from '../../game/data/attributes';
+import { DAMAGE_TYPES } from '../../game/data/damage';
 import { ATTACK_SPELLS, spellMasteryKey, SUPPORT_SPELLS, type SpellDef } from '../../game/data/spells';
 import { MAX_MASTERY, masteryProgress } from '../../game/mastery';
 import { bar, h, setText } from '../dom';
@@ -63,7 +64,7 @@ export function spellbookSection(ctx: AppContext): { el: HTMLElement; update: ()
       setText(
         effect,
         spell.kind === 'attack'
-          ? `${r1(spellDamage(s, hero, spell))} magic damage`
+          ? `${r1(spellDamage(s, hero, spell))} ${spell.element ? DAMAGE_TYPES[spell.element].name.toLowerCase() : 'magic'} damage`
           : `Heals ${r1(spellHeal(s, hero, spell))}${spell.overMs ? ` over ${fmtSeconds(spell.overMs)}` : ''}`,
       );
       const slotted = slot() === spell.id;

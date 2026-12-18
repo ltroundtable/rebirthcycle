@@ -8,7 +8,7 @@ import { GATHERING, type GatherNode } from '../../game/data/gathering';
 import { ITEMS } from '../../game/data/items';
 import type { GatheringSkillId, SkillId } from '../../game/data/skills';
 import { TOOL_SPEED_PER_TIER, toolName, TOWNS } from '../../game/data/towns';
-import { caughtChance } from '../../game/steal';
+import { caughtChance, stealHitDamage } from '../../game/steal';
 import { canSell } from '../../game/town';
 import { offlineCapHours } from '../../game/upgrades';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
@@ -110,7 +110,7 @@ export function gatherCards(ctx: AppContext, skill: GatheringSkillId, nodes: Gat
       setText(meta, unlocked ? `${fmtSeconds(gatherDurationMs(game.state, skill, node))} · ${node.xp} XP` : lockText());
       if (risk) {
         const caught = caughtChance(game.state, node);
-        setText(risk, caught > 0 ? `Caught ${Math.round(caught * 1000) / 10}% of the time` : 'Never caught');
+        setText(risk, caught > 0 ? `Caught ${Math.round(caught * 1000) / 10}% of the time · hits for ${stealHitDamage(game.state, node)}` : 'Never caught');
       }
       card.classList.toggle('active', activeFraction !== null);
       progress.set(activeFraction ?? 0);
@@ -152,7 +152,9 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
       : 'Find a spot enough times while exploring to unlock it here.',
     'Tap a card to start, and tap it again to stop.',
     `Keeps going while the game is closed (up to ${offlineCapHours(game.state)} hours).`,
-    stealing ? 'A caught hero gets nothing and lies low for as long as the try took. Every level above a mark makes that 2% less likely.' : null,
+    stealing
+      ? 'A caught hero gets nothing, takes a hit (harder from higher marks, less with armor) and lies low for as long as the try took. Every level above a mark makes that 2% less likely. Your hero eats the food picked on the Fight page when HP drops below "Eat below". Stealing isn\'t resting, so the Shelter doesn\'t heal you meanwhile, and a beaten thief goes back to camp.'
+      : null,
     `Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`,
     def.rareHint && def.rareFinds ? def.rareHint.replace('1 in 100', oneIn(rareFindChance(game.state, skill))) : def.rareHint,
     storehouse ? `Your Storehouse gives a ${Math.round(storehouse * 100)}% chance of double materials.` : null,

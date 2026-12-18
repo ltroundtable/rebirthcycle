@@ -7,6 +7,9 @@ import { tickBuffs } from './rewards';
 import type { GameState } from './state';
 import type { Summary } from './summary';
 
+/** Robbing people (v0.22.0) happens away from camp: only the hero's own regen works, and getting caught hurts. */
+const stealing = (state: GameState) => state.action?.skill === 'thieving';
+
 /** Safety limit so a bad duration can never freeze the page. */
 const MAX_COMPLETIONS_PER_ADVANCE = 1_000_000;
 
@@ -23,7 +26,8 @@ export function advance(state: GameState, ms: number, summary: Summary): void {
     // At camp (not fighting or exploring), HP and mana refill, and the Shelter speeds up the HP. Fights
     // and exploring refill both themselves, without the Shelter. A hero waiting to head back out
     // (Auto-explore) rests inside the simulation instead, so it can set out on time.
-    if (!state.combat && !state.explore && !autoExploreWaiting(state)) restFor(state, step);
+    // Stealing isn't resting either: it heals as it goes, without the Shelter (in advanceHero).
+    if (!state.combat && !state.explore && !autoExploreWaiting(state) && !stealing(state)) restFor(state, step);
     advanceHero(state, step, summary);
     advanceGrowing(state, step, summary);
     remaining -= step;
@@ -64,6 +68,7 @@ function advanceHero(state: GameState, ms: number, summary: Summary): void {
     return;
   }
   let completions = 0;
+  const wasStealing = stealing(state);
   while (state.action && remaining > 0) {
     const info = describeAction(state, state.action);
     if (!info) {
@@ -78,12 +83,15 @@ function advanceHero(state: GameState, ms: number, summary: Summary): void {
     }
     // Max(0) because a mastery level-up can make the action shorter than the progress already made.
     const needed = Math.max(0, info.durationMs - state.action.progressMs);
+    const away = stealing(state);
     if (remaining < needed) {
       state.action.progressMs += remaining;
+      if (away) restFor(state, remaining, false);
       tickBuffs(state, remaining);
       return;
     }
     remaining -= needed;
+    if (away) restFor(state, needed, false);
     tickBuffs(state, needed);
     state.action.progressMs = 0;
     info.complete(state, summary);
@@ -91,6 +99,8 @@ function advanceHero(state: GameState, ms: number, summary: Summary): void {
     state.stats.actionsCompleted++;
     if (++completions >= MAX_COMPLETIONS_PER_ADVANCE) return;
   }
+  // A thief who stopped part-way (beaten, or out of reach) spends the rest of the time back at camp.
+  if (wasStealing && !state.action && remaining > 0) restFor(state, remaining);
   // Idle (or stopped part-way): the shrine's bonus still runs out.
   tickBuffs(state, remaining);
 }

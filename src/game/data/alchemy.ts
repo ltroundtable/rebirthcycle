@@ -46,7 +46,8 @@ export interface PoisonInfo {
 }
 
 const POTION_POWER = [0.1, 0.15, 0.2, 0.25, 0.3];
-const POISON_DPS = [2, 5, 9, 14, 20];
+// Halved in v0.22.0: poison added 55-70% more kills an hour, far more than anything else.
+const POISON_DPS = [1, 2.5, 4.5, 7, 10];
 export const POTION_FIGHTS = 10;
 export const POISON_HITS = 30;
 export const POISON_DURATION_MS = 5000;

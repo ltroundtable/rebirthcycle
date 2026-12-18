@@ -1,6 +1,7 @@
 // Combat areas, enemies and the numbers behind fights. All first guesses; tune after play.
 
 import type { SpriteId } from '../../art/spriteData';
+import type { DamageType } from './damage';
 
 /** A possible drop. `gem` rolls one gem from the Mining gem table. */
 export interface DropDef {
@@ -34,6 +35,10 @@ export interface EnemyDef {
   drops: DropDef[];
   boss: boolean;
   description: string;
+  /** Damage types (v0.22.0): what its attacks are, and what it's weak to and resists. */
+  hits: DamageType;
+  weak: DamageType[];
+  resists: DamageType[];
 }
 
 export interface AreaDef {
@@ -48,7 +53,7 @@ export interface AreaDef {
 // Gold (v0.20.0) comes from enemies who'd carry it. Animals have none, and the Cinder Drake's is in its hoard (Thieving).
 const drop = (itemId: string, chance: number, min = 1, max = min): DropDef => ({ itemId, chance, min, max });
 
-const ENEMY_LIST: EnemyDef[] = [
+const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists'>[] = [
   // Greenmeadow Road (Copper gear)
   {
     id: 'field_rat', name: 'Field Rat', areaId: 'greenmeadow', level: 2, masteryPerKill: 25, maxHp: 20, damage: 2, attackMs: 2000, armor: 0, magicResist: 0, attackType: 'physical',
@@ -116,7 +121,28 @@ const ENEMY_LIST: EnemyDef[] = [
   },
 ];
 
-export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(ENEMY_LIST.map((e) => [e.id, e]));
+/**
+ * Damage types (v0.22.0): what each enemy's attacks are, what it's weak to and what it resists. In each area, every
+ * kind of physical damage and every attack spell the area's heroes have is weak on one enemy and resisted by
+ * another, so no type comes out ahead overall (the oldest spell may be resisted more). Light, which only Wisdom
+ * heroes have, is never resisted yet.
+ */
+const TYPES: Record<string, Pick<EnemyDef, 'hits' | 'weak' | 'resists'>> = {
+  field_rat: { hits: 'piercing', weak: ['slashing'], resists: ['bludgeoning'] },
+  wild_boar: { hits: 'piercing', weak: ['piercing'], resists: ['slashing'] },
+  road_bandit: { hits: 'slashing', weak: ['bludgeoning'], resists: ['piercing'] },
+  bandit_captain: { hits: 'slashing', weak: ['fire'], resists: [] },
+  bog_toad: { hits: 'bludgeoning', weak: ['slashing'], resists: ['water'] },
+  marsh_lurker: { hits: 'piercing', weak: ['piercing', 'fire'], resists: ['bludgeoning'] },
+  fen_witch: { hits: 'dark', weak: ['bludgeoning', 'light'], resists: ['fire', 'slashing'] },
+  mire_king: { hits: 'bludgeoning', weak: ['water'], resists: ['piercing'] },
+  cave_bat: { hits: 'piercing', weak: ['piercing', 'light'], resists: ['earth'] },
+  rock_golem: { hits: 'bludgeoning', weak: ['bludgeoning'], resists: ['slashing', 'piercing', 'water'] },
+  ember_imp: { hits: 'fire', weak: ['water', 'slashing'], resists: ['fire'] },
+  cinder_drake: { hits: 'slashing', weak: ['earth'], resists: ['fire', 'bludgeoning'] },
+};
+
+export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(ENEMY_LIST.map((e) => [e.id, { ...e, ...TYPES[e.id] }]));
 
 export const AREAS: AreaDef[] = [
   { id: 'greenmeadow', name: 'Greenmeadow Road', gearHint: 'Copper', enemyIds: ['field_rat', 'wild_boar', 'road_bandit'], bossId: 'bandit_captain' },
@@ -149,8 +175,8 @@ export const UNARMED = { damage: 1, speedMs: 2400 };
 export const OFFHAND_DAMAGE_SHARE = 0.5;
 /** Bows: enemies have to close the distance, so their first attack comes this much later (v0.15.0). */
 export const BOW_OPENING_MS = 2000;
-/** A blocked hit (shields, physical attacks only) does this share of its damage (v0.15.0). */
-export const BLOCKED_DAMAGE_SHARE = 0.5;
+/** A blocked hit (shields, physical attacks only) does this share of its damage: half until v0.22.0, none since. */
+export const BLOCKED_DAMAGE_SHARE = 0;
 /** Each hit rolls between these multipliers. */
 export const DAMAGE_VARIANCE = [0.85, 1.15] as const;
 

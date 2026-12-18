@@ -1,4 +1,5 @@
 import type { HeroStats } from '../../game/combat';
+import { DAMAGE_TYPES } from '../../game/data/damage';
 import { h } from '../dom';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -26,6 +27,8 @@ export function diffChips(before: HeroStats, after: HeroStats): HTMLElement[] {
   const speed = Math.round(after.intervalMs - before.intervalMs) / 1000;
   if (Math.abs(speed) >= 0.05) chip(`${r1(Math.abs(speed))}s ${speed < 0 ? 'faster' : 'slower'}`, speed < 0);
   amount(before.offhandDamage, after.offhandDamage, 'off-hand damage');
+  // Damage types (v0.22.0).
+  if (after.weaponType !== before.weaponType) chips.push(h('span', { class: 'diff-chip' }, after.weaponType ? `${DAMAGE_TYPES[after.weaponType].name} damage` : 'Plain magic damage'));
   if (after.ranged !== before.ranged) chip(after.ranged ? 'Ranged' : 'Not ranged', after.ranged);
   if (after.magicWeapon !== before.magicWeapon) {
     chips.push(h('span', { class: 'diff-chip' }, after.magicWeapon ? 'Magic damage' : 'Physical damage'));

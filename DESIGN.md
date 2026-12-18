@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v3.0 · 2026-12-17 · Milestones 1–16 and the XP update are live (v0.21.0).
+**Status:** Draft v3.1 · 2026-12-17 · Milestones 1–16, the XP update and the first balance pass are live (v0.22.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -170,10 +170,10 @@ Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helme
 | Item | Made by, from (tier 1) | Level | Needs | Hands | Tier 1 numbers |
 |---|---|---|---|---|---|
 | **Club** | Woodworking, 2 logs | +0 | STR | One | 4.5 damage every 2.4s |
-| **Shortbow** | Woodworking, 3 logs + 1 fibre | +3 | DEX | Two, ranged | 4.5 every 1.8s |
-| **Shield** | Woodworking, 4 logs + 1 hide | +6 | CON | Off hand | 3 armor, 10% block |
+| **Shortbow** | Woodworking, 3 logs + 1 fibre | +3 | DEX | Two, ranged | 4 every 1.8s (4.5 before v0.22.0) |
+| **Shield** | Woodworking, 4 logs + 1 hide | +6 | CON | Off hand | 5 armor, 20% block (3 and 10% before v0.22.0) |
 | **Spear** | Woodworking, 3 logs | +10 | STR | Two | 7 every 2.6s |
-| **Longbow** | Woodworking, 5 logs + 2 fibre | +14 | DEX | Two, ranged | 9 every 3.2s |
+| **Longbow** | Woodworking, 5 logs + 2 fibre | +14 | DEX | Two, ranged | 8.5 every 3.2s (9 before v0.22.0) |
 | **Scepter** | Enchanting, 2 logs + 1 herb | +4 | WIS | One | 4 magic every 2s, +10% healing |
 | **Crook** | Enchanting, 4 logs + 1 herb | +14 | WIS | Two | 7 magic every 2.8s, +20% healing, +10% mana refill |
 
@@ -182,7 +182,7 @@ Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helme
 - **Bows don't use up arrows** (decided 2026-12-16): there's no arrow item, and the arrows' damage is part of the bow. **Ranged:** every enemy has to close in, so its first attack comes **2 seconds later**.
 - **Off hand:** a new gear slot for a **shield** or a **dagger**.
   - **Two-handed weapons** (bows, spears, staves and crooks) leave no room for it. Equipping one sends the off hand's item back to the Bank.
-  - **Shield:** adds armor, and has a chance to **block**, which halves a physical hit. Magic can't be blocked.
+  - **Shield:** adds armor, and has a chance to **block**, which stops a physical hit completely (it halved it before v0.22.0). Magic can't be blocked.
   - **Off-hand dagger:** every weapon attack is followed by an extra strike at **half the dagger's damage**. It rolls to hit by itself, grows with and trains DEX, and doesn't use up the poison on the main weapon.
 
 ### Rings, amulets and enchanted gear (v0.16.0, Milestone 12)
@@ -191,13 +191,13 @@ Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helme
 | Item | From | Level | Effect (tier 1 / 2 / 3) |
 |---|---|---|---|
 | **Amulet of Vigor** | 3 ore + 3 essence | +0 | +5 / 10 / 15% max HP |
-| **Quartz Ring** | 2 ore + 1 gem | +2 | Refills 0.2 / 0.3 / 0.4% of max HP a second, **in fights and while exploring too**. The cards show it as 1 / 1.5 / 2% every 5 seconds, next to every hero's 0.25% (v0.18.0). |
+| **Quartz Ring** | 2 ore + 1 gem | +2 | Refills 0.1 / 0.15 / 0.2% of max HP a second, **in fights and while exploring too** (halved in v0.22.0). The cards show it as 0.5 / 0.75 / 1% every 5 seconds, next to every hero's 0.25%. |
 | **Garnet Ring** | 2 ore + 1 gem | +4 | 5 / 10 / 15% chance of an extra main-hand attack after each weapon attack (never a chain) |
 | **Topaz Ring** | 2 ore + 1 gem | +6 | +5 / 8 / 12 points of hit chance, weapons and spells |
 | **Amulet of Clarity** | 3 ore + 3 essence | +8 | +10 / 20 / 30% max mana |
 | **Pearl Ring** | 2 ore + 1 Pearl | +10 | +15 / 30 / 45% mana refill |
 | **Sapphire Ring** | 2 ore + 1 gem | +12 | 5 / 10 / 15% chance a spell is free: no mana, no cooldown |
-| **Starstone Ring** | 2 ore + 1 gem | +15 | +5 / 10 / 15 points of crit chance (Luck itself is unchanged; the 50% cap stays) |
+| **Starstone Ring** | 2 ore + 1 gem | +15 | +8 / 14 / 20 points of crit chance (+5 / 10 / 15 before v0.22.0; Luck itself is unchanged; the 50% cap stays) |
 
 **Enchant gear** is a tab on the Enchanting page. Pick something you wear or own, pay **20 essence**, and it's done at once, with Enchanting XP (100 / 250 / 600).
 
@@ -308,13 +308,20 @@ Both run **in the background** while the hero does anything else, offline too (u
 
 | | Greenmeadow (3s, 12.5 XP) | Mirewood (4s, 31.25 XP) | Cinder (5s, 75 XP) |
 |---|---|---|---|
-| **Person in the area** | Traveller (1): 4–12 gold | Marsh Pilgrim (20): 10–30 | Ash Prospector (40): 24–72 |
-| **Town shop** | Market Stall (5): 5–15 | Apothecary (25): 13–38 | Jeweller (45): 30–90 |
-| **Important person** | Reeve (10): 7–21 | Moneylender (30): 18–53 | Guildmaster (50): 42–126 |
-| **Boss's hideout** | Bandit Camp (15): 10–30 | Sunken Court (35): 25–75 | Drake's Hoard (55): 60–180 |
+| **Person in the area** | Traveller (1): 4–12 gold | Marsh Pilgrim (20): 10–30 | Ash Prospector (40): 16–48 |
+| **Town shop** | Market Stall (5): 4–13 | Apothecary (25): 11–33 | Jeweller (45): 18–53 |
+| **Important person** | Reeve (10): 5–15 | Moneylender (30): 13–38 | Guildmaster (50): 20–60 |
+| **Boss's hideout** | Bandit Camp (15): 6–18 | Sunken Court (35): 15–45 | Drake's Hoard (55): 24–72 |
+
+- **Gold (v0.22.0):** a shop pays 1.1 times the area's person, an important person 1.25 times and a hideout 1.5 times. Ten levels above a mark, stealing pays about 1.5 to 2 times what selling that area's gathering does (it was 2 to 7 times, and a night of it bought every tool). All seven Cobalt tools take about 3.5 hours of stealing at the Drake's Hoard.
 
 - **Unlocking:** area people are found while exploring like any spot, town marks open with their town, and a hideout opens once its boss is beaten **in this life**.
-- **Getting caught:** 40% at the mark's level, 2 points less per level above it, gone 20 levels later (like burning food). A caught hero gets nothing and lies low for as long as the try took. No damage and no fine.
+- **Getting caught:** 40% at the mark's level, 2 points less per level above it, gone 20 levels later (like burning food). A caught hero gets nothing and lies low for as long as the try took. No fine.
+- **Getting caught hurts (v0.22.0):** the mark hits back for **0.8 per level of the mark, at least 3** (3 / 4 / 8 / 12, 16 / 20 / 24 / 28, 32 / 36 / 40 / 44), reduced by armor and Protection like any physical hit. It trains CON.
+  - The hero eats the food picked on the Fight page when HP drops below "Eat below" (Packed Lunch works too).
+  - **Stealing isn't resting:** the Shelter doesn't heal a thief, only the always-on regen and a Quartz Ring.
+  - At 0 HP the hero stops and goes back to camp to rest, losing nothing, offline too. The same goes for people robbed while exploring, where it counts as a fall.
+  - At the Drake's Hoard at its own level, that's about 60 Cooked Pike an hour; ten levels above, half; twenty levels above, never caught.
 - **Every mark has finds of its own** on top of the gold (chance per successful steal):
 
 | Mark | Finds |
@@ -408,7 +415,7 @@ Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 
 |---|---|---|---|
 | **Potion of Might** (Minor, plain, Greater, Superior, Grand) | 2 Sunpetal + 1 Pine Log | +10 / 15 / 20 / 25 / 30% damage (weapon and spells) | 10 fights |
 | **Potion of Warding** | 2 Sunpetal + 1 Copper Ore | −10 / 15 / 20 / 25 / 30% damage taken | 10 fights |
-| **Weapon Poison** (Bitterweed, Bogshade, Ashcap, Moonshade, Dreadroot) | 2 Bitterweed + 1 Sunpetal | Each weapon hit that lands poisons the enemy for 2 / 5 / 9 / 14 / 20 damage a second for 5 seconds (a new hit restarts it; it doesn't stack). Poison ignores armor and magic resist, and can finish an enemy. Spells don't apply it. | 30 hits |
+| **Weapon Poison** (Bitterweed, Bogshade, Ashcap, Moonshade, Dreadroot) | 2 Bitterweed + 1 Sunpetal | Each weapon hit that lands poisons the enemy for 1 / 2.5 / 4.5 / 7 / 10 damage a second (halved in v0.22.0) for 5 seconds (a new hit restarts it; it doesn't stack). Poison ignores armor and magic resist, and can finish an enemy. Spells don't apply it. | 30 hits |
 
 - Higher tiers use that tier's herb, toxic plant, log and ore.
 - **Recipe mastery** makes what it brews last longer: +0.5% per level, so +50% at mastery 100 (15 fights, 45 hits).
@@ -440,7 +447,7 @@ Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 
 | Boots | 2 ore | 2 armor |
 | Sword | 2 ore + 1 log | 5 damage, every 2.4s, scales with STR |
 | Rapier | 2 ore + 1 log | 4 damage, every 2.0s, scales with STR + DEX (added in v0.7.1) |
-| Mace | 3 ore + 1 log | 8 damage, every 3.2s, scales with STR + CON |
+| Mace | 3 ore + 1 log | 7 damage (8 before v0.22.0), every 3.2s, scales with STR + CON |
 | Chestplate | 4 ore | 5 armor |
 
 - **Higher metals:** damage and armor are multiplied by ×2 (Iron), ×3.5 (Cobalt), ×5.5 (Moonsilver) and ×8 (Emberite).
@@ -605,6 +612,42 @@ When the chosen food runs out, the hero is out of food. With **Packed Lunch** fr
 
 - **Magic resistance** (v0.8.0): every enemy has armor and magic resistance, so some are better fought with spells and some with weapons. Rock Golem: 40 armor, 5 magic resist. Fen Witch: 8 armor, 25 magic resist. Ember Imp: 15 armor, 35 magic resist.
 - **Attack types** (v0.8.1): each enemy's attack is **physical** (reduced by your armor) or **magic** (reduced by your magic resist). Both can be dodged. The **Fen Witch** and **Ember Imp** attack with magic (v0.9.0); the rest are physical.
+### Damage types (v0.22.0)
+*(Decided 2026-12-17. All numbers are first guesses.)*
+
+Every hit has a type: three kinds of **physical** damage, as in D&D, and the magic **elements**.
+
+| Type | Comes from |
+|---|---|
+| Slashing | Swords, daggers (an off-hand dagger too) |
+| Piercing | Rapiers, spears, bows |
+| Bludgeoning | Maces, clubs, bare hands |
+| Fire / Water / Earth / Air | Ember Dart / Frost Needle / Stone Spear / Storm Lance |
+| Light | Starfall, scepters, crooks, and the Stag's burn |
+| Dark | Nothing of the hero's yet; the Fen Witch attacks with it |
+
+- **Wands and staves channel** the element of the attack spell in the hero's slot, and do plain magic damage without one.
+- **Every enemy is weak to some types and resists others:** **+25%** damage from types it's weak to and **−25%** from types it resists, on top of armor and magic resist. Poison has no type.
+- **Each area evens out:** every kind of physical damage, and every attack spell its heroes have, is weak on one enemy there and resisted by another, so no type comes out ahead overall (the oldest spell may be resisted more). Light, which only Wisdom heroes have, is never resisted yet. Enemy cards show what it's weak to and resists, and what its attacks are. The Fight and Explore pages show how the hero's weapon, off-hand dagger and attack spell match the enemy, and the fight log says when an enemy is weak to a hit or resists it.
+- **The hero has no resistances yet.** Enemy attacks already have a type, for gear that resists them later (with the region overhaul).
+
+| Enemy | Attacks with | Weak to | Resists |
+|---|---|---|---|
+| Field Rat | Piercing | Slashing | Bludgeoning |
+| Wild Boar | Piercing | Piercing | Slashing |
+| Road Bandit | Slashing | Bludgeoning | Piercing |
+| Bandit Captain | Slashing | Fire | none |
+| Bog Toad | Bludgeoning | Slashing | Water |
+| Marsh Lurker | Piercing | Piercing, Fire | Bludgeoning |
+| Fen Witch | Dark | Bludgeoning, Light | Fire, Slashing |
+| The Mire King | Bludgeoning | Water | Piercing |
+| Cave Bat | Piercing | Piercing, Light | Earth |
+| Rock Golem | Bludgeoning | Bludgeoning | Slashing, Piercing, Water |
+| Ember Imp | Fire | Water, Slashing | Fire |
+| Cinder Drake | Slashing | Earth | Fire, Bludgeoning |
+
+- **Classes come out close:** with their usual gear, the best attack spell for the area and a healing spell, every class kills within about 10% of the others in each area, except the Guardian. A shield makes it about 20% slower but it takes the least damage (pace sims, v0.22.0).
+
 - **Bosses** are only found while exploring, from Exploration 10, 30 and 50 (v0.9.0). The old rule (defeat 25 of the area's enemies) is gone.
 - **Moonsilver and Emberite areas** come later.
 
@@ -895,6 +938,8 @@ You approve each milestone's plan before it's built, and get a playable test bui
 16. ✅ **Towns, gold, shops + Thieving** (v0.20.0, Milestone 15): three towns, gold and selling, seven tools in three tiers, twelve marks with loot of their own, and goods from the animals. First Cinder Drake win in about 17.8 h, the same as before, whether the hero only sells and shops or also steals about a tenth of the time. Second life 15.3 h without stealing and 16 h with it (15.4 h before). Selling alone buys every Copper and Iron tool; the Cobalt ones take stealing (pace bot, 200 lives each).
 17. ✅ **Astrology + classes** (v0.21.0, Milestone 16): ten planets to study, Starlight and Moonlight, 100 planet upgrades for one life, six classes with a level that never resets, and constellations whose upgrades are kept for good. First Cinder Drake win in about 16.8 h when studying now and then (17.9 h before), 13.6 h in the second life as another class (15.2 h before) and 13.5 h in the third (14.8 h before). About an hour of the first life's gain comes from the bot sticking to its class's weapons. With every constellation finished, a hero would be about 16% faster at most. A first life reaches about class level 49, enough for four of the five upgrades; the fifth comes in about the third life as the same class (pace bot, 200 sets of three lives; 100 for the last two).
 
+18. ✅ **Balance pass** (v0.22.0): poison halved; shortbow, longbow and mace a little weaker; shields stronger and blocks stop the whole hit; the Quartz Ring halved and the Starstone Ring stronger; stealing pays less and getting caught hurts; and damage types for every weapon, spell and enemy. First Cinder Drake win in about 15.5 h (16.9 h before), and 12.5 h in the second and third lives as other classes (13.5 and 13.7 h before). Nearly all of that comes from the stronger shields: the test hero carries one, and falls about 5 times a life instead of 7 (17.5 h with shields as they were). Stealing about a tenth of the time: 16.8 h (17.8 h before), with about 20,000 gold stolen in a life instead of 34,000 (pace bot, 200 sets of three lives and 150 single lives each).
+
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses, and the rest of the new skills planned in **§16**.
 
 ---
@@ -909,7 +954,8 @@ These don't block early milestones and will be proposed when we reach them:
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
 - **Street encounters in towns:** exploring a town's streets (decided 2026-12-16: later, see TODO.md).
-- **Balance pass:** once every planned skill has its first three tiers (decided 2026-12-13). Includes the encounter mix and charting speed (more spots join with each skill), poison strength, the new armor numbers, off-hand daggers, bows, rings, amulets and enchantments, what the camp buildings give, how much farming gives, what planets and constellations give and cost, and gold: prices, and how much stealing pays (a night of it can buy every tool). Every planned skill is in since v0.21.0, so this is next. The Quartz Ring needs a look: it heals 4 to 8 times as much as the always-on HP regen.
+- ~~Balance pass~~: done in v0.22.0 (see §14). Measured and left as they were: armor sets, off-hand daggers, the other rings, amulets, enchantments, potions, the camp, farming, tool prices, planets and constellations, and charting (it sets the pace in Mirewood and Cinder, about 2 and 3 hours after the boss's Exploration level; left slow on purpose). Another balance check comes after the region overhaul.
+- **Regions:** break each tier into a region with a few areas that each offer different things, each with its own boss (the user's idea, 2026-12-17). Planned after the balance pass, with its own plan. It can bring Dark enemies and spells, and gear that resists damage types.
 - ~~Astrology details~~: decided (see §5). Planets are for skills, and constellations belong to the hero's class.
 - **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).
 - **World name and story.**

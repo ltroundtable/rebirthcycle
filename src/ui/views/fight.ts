@@ -27,6 +27,8 @@ import { fmt, fmtDuration, fmtSeconds } from '../format';
 import { restHpPerSecond } from '../../game/camp';
 import type { AppContext, View } from '../types';
 import { classLine } from './classes';
+import { matchupText, weaknessLine } from './damageTypes';
+import { DAMAGE_TYPES } from '../../game/data/damage';
 import { suppliesRow } from './supplies';
 
 /** Remembers the open area while the page is rebuilt. */
@@ -75,6 +77,7 @@ export function fightView(ctx: AppContext): View {
   const statsLine = h('p', { class: 'battle-stats' });
   const spellLine = h('p', { class: 'battle-stats' });
   const classEl = h('p', { class: 'battle-stats class-line' });
+  const matchEl = h('p', { class: 'battle-stats match-line' });
 
   // ---------- Food and healing (shared with exploring) ----------
   const supplies = suppliesRow(game);
@@ -108,6 +111,7 @@ export function fightView(ctx: AppContext): View {
     status,
     statsLine,
     spellLine,
+    matchEl,
     classEl,
     supplies.el,
     h('div', { class: 'btn-row' }, retreatBtn),
@@ -182,9 +186,10 @@ export function fightView(ctx: AppContext): View {
       h(
         'div',
         { class: `card-meta${enemy.attackType === 'magic' ? ' magic-attack' : ''}` },
-        `Hits ${enemy.damage}${enemy.attackType === 'magic' ? ' magic' : ''} every ${fmtSeconds(enemy.attackMs)}`,
+        `Hits ${enemy.damage} ${DAMAGE_TYPES[enemy.hits].name.toLowerCase()}${enemy.attackType === 'magic' ? ' magic' : ''} every ${fmtSeconds(enemy.attackMs)}`,
       ),
       h('div', { class: 'card-meta' }, `${enemy.armor} armor · ${enemy.magicResist} magic resist`),
+      weaknessLine(enemy),
       drops,
       lockText,
       coinText,
@@ -288,6 +293,7 @@ export function fightView(ctx: AppContext): View {
     );
     setText(spellLine, spellSummary(s, hero));
     setText(classEl, classLine(s));
+    setText(matchEl, matchupText(s, hero, c && enemy ? enemy : null));
     for (const card of cards) card.update();
   }
 
@@ -303,7 +309,7 @@ export function fightView(ctx: AppContext): View {
       pageIntro(
         'fight',
         'Pick an enemy you have found while exploring, and your hero fights it again and again.',
-        'Enemies unlock here once you have found them enough times while exploring; bosses are only found while exploring. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level).',
+        'Enemies unlock here once you have found them enough times while exploring; bosses are only found while exploring. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level). Every hit has a damage type: slashing, piercing or bludgeoning for weapons, and an element for magic. An enemy takes 25% more from types it\'s weak to and 25% less from types it resists. Wands and staves hit with the element of your attack spell.',
       ),
       battle,
       tabs,
@@ -339,7 +345,7 @@ function spellSummary(s: GameState, hero: HeroStats): string {
   const support = slottedSpell(s, 'support');
   return [
     attack
-      ? `${attack.name}: ${r1(spellDamage(s, hero, attack))} magic damage, ${readyText(s, attack)} (${r2(spellMana(hero, attack))} mana)`
+      ? `${attack.name}: ${r1(spellDamage(s, hero, attack))} ${attack.element ? DAMAGE_TYPES[attack.element].name.toLowerCase() : 'magic'} damage, ${readyText(s, attack)} (${r2(spellMana(hero, attack))} mana)`
       : 'No attack spell',
     support
       ? `${support.name}: heals ${r1(spellHeal(s, hero, support))}${support.overMs ? ` over ${fmtSeconds(support.overMs)}` : ''}, ${readyText(s, support)} (${r2(spellMana(hero, support))} mana)`

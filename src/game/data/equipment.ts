@@ -6,6 +6,7 @@ import type { TrainedAttributeId } from './attributes';
 import type { Recipe } from './crafting';
 import { FLORA } from './alchemy';
 import { TIER_POWER, TIER_STATS } from './tiers';
+import { WEAPON_DAMAGE } from './damage';
 import type { GearSlot, ItemDef } from './items';
 
 export const METALS = [
@@ -43,7 +44,7 @@ const GEAR_TYPES: GearType[] = [
   { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 5, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Metal-capped and sturdy.' },
   { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 8, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A well-balanced blade.' },
   { id: 'rapier', name: 'Rapier', slot: 'weapon', levelOffset: 10, ore: 2, logs: 1, damage: 4, speedMs: 2000, scales: 'Strength and Dexterity', scaleAttrs: ['str', 'dex'], requires: 'dex', blurb: 'Long, thin and precise.' },
-  { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 11, ore: 3, logs: 1, damage: 8, speedMs: 3200, scales: 'Strength and Constitution', scaleAttrs: ['str', 'con'], requires: 'str', blurb: 'Slow, heavy and crushing.' },
+  { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 11, ore: 3, logs: 1, damage: 7, speedMs: 3200, scales: 'Strength and Constitution', scaleAttrs: ['str', 'con'], requires: 'str', blurb: 'Slow, heavy and crushing.' },
   { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 14, ore: 4, logs: 0, armor: 5, requires: 'con', blurb: 'Heavy plate for the chest.' },
 ];
 
@@ -118,6 +119,7 @@ METALS.forEach((metal, tier) => {
         armor: g.armor !== undefined ? round1(g.armor * power) : undefined,
         scales: g.scales,
         scaleAttrs: g.scaleAttrs,
+        damageType: WEAPON_DAMAGE[g.id],
         offhand: g.offhand,
         // Copper (tier level 1) has no real requirement; Iron needs 20, Cobalt 40, and so on.
         requires: { attribute: g.requires, level: stats.level },
@@ -164,6 +166,7 @@ WOODS.forEach((wood, tier) => {
         scaleAttrs: [m.attribute],
         requires: { attribute: m.attribute, level: stats.level },
         magic: true,
+        damageType: WEAPON_DAMAGE[m.id],
         spellBonus: m.spellBonusPerTier ? round1(m.spellBonusPerTier * (tier + 1) * 100) / 100 : undefined,
         healPower: m.healPerTier ? round1(m.healPerTier * (tier + 1) * 100) / 100 : undefined,
         manaRegen: m.manaPerTier ? round1(m.manaPerTier * (tier + 1) * 100) / 100 : undefined,

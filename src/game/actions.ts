@@ -51,7 +51,7 @@ import { itemKey, rollQuality } from './quality';
 import { addAttributeXp, addItem, addMasteryXp, addXp, removeItem } from './rewards';
 import { hasPlanet, lieLowShare, moonChance, planetSpeed, qualityMastery } from './stars';
 import type { ActiveAction, GameState } from './state';
-import { caughtChance, rollFind } from './steal';
+import { caughtChance, rollFind, takeStealHit } from './steal';
 import type { Summary } from './summary';
 import { toolMultiplier, townClosedText, townOpen } from './town';
 import { quickHandsMultiplier } from './upgrades';
@@ -324,11 +324,20 @@ function describeGathering(state: GameState, skillId: GatheringSkillId, target: 
         gatherRewards(st, skillId, node, summary);
         return;
       }
-      // A caught hero lies low for as long as the try took: the next one starts that far behind.
-      if (stealRewards(st, node, mark, summary).caught && st.action) st.action.progressMs = -lieLowMs(st, node);
+      if (!stealRewards(st, node, mark, summary).caught || !st.action) return;
+      // Caught: the mark hits back (v0.22.0). A beaten thief goes back to camp to rest; otherwise they lie low for
+      // as long as the try took, so the next one starts that far behind.
+      if (takeStealHit(st, node, summary, [])) {
+        st.action = null;
+        summary.stopped = `${capitalize(mark.the)} caught you and beat you. Your hero went back to camp to rest. Nothing was lost.`;
+        return;
+      }
+      st.action.progressMs = -lieLowMs(st, node);
     },
   };
 }
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Studying a planet (Astrology): Starlight every time, and now and then a Moonlight. */
 function describeStudy(state: GameState, target: string): ActionInfo | null {

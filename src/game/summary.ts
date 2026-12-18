@@ -56,6 +56,8 @@ export interface Summary {
   /** Thieving: successful steals, and times the hero was caught. */
   steals: number;
   caught: number;
+  /** Damage taken from marks that caught the hero (v0.22.0). */
+  hurt: number;
   /** Bosses beaten for the first time in this life: their hideouts just opened to thieves. */
   hideouts: string[];
   /** Camp buildings finished, with the level each reached. */
@@ -121,6 +123,7 @@ export function emptySummary(): Summary {
     burnt: 0,
     steals: 0,
     caught: 0,
+    hurt: 0,
     hideouts: [],
     built: [],
     camp: { saved: 0, doubled: 0, portions: 0 },

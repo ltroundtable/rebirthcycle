@@ -7,7 +7,7 @@ import { luck } from './attributes';
 import { campBonus } from './buildings';
 import { EVENT_MULTIPLIER, PLANET_FOR_SKILL, SECOND_CHANCE } from './data/astrology';
 import { autoEat, freshFoe, heroStats, landChance, newBattle, openingTimerMs, pushLine, runBattle, theName } from './combat';
-import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN } from './data/combat';
+import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN, type EnemyDef } from './data/combat';
 import {
   BOSS_SHARE,
   CACHE_QTY,
@@ -32,6 +32,7 @@ import {
   enemyAppearLevel,
 } from './data/exploration';
 import { findNode, GATHERING } from './data/gathering';
+import { takeStealHit } from './steal';
 import { ITEMS } from './data/items';
 import { GRAVE_CHANCE } from './data/rebirth';
 import { SKILLS, type GatheringSkillId } from './data/skills';
@@ -229,8 +230,11 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
   ex.battle.respawnMs = time;
 }
 
-/** Works the spot. Returns how much longer the hero has to wait before moving on: a caught thief lies low for a bit. */
-function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): number {
+/**
+ * Works the spot. Returns how much longer the hero has to wait before moving on (a caught thief lies low for a bit),
+ * or 'beaten' if the person they tried to rob knocked them out.
+ */
+function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): number | 'beaten' {
   const spot = ex.spot;
   const node = spot ? findNode(spot.skill, spot.nodeId) : undefined;
   if (!spot || !node) return 0;
@@ -242,7 +246,12 @@ function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, su
     const name = spot.rich ? `a rich ${node.name}` : aOrAn(node.name);
     const loot = stealRewards(state, node, node.mark, summary, { multiplier: qty, rollCoin: false });
     if (loot.caught) {
-      journal(summary, `You try to rob ${name} and get caught. You slip away with nothing and lie low for a moment (${gainFindXp(state, findXp(area) * qty, summary)}).`);
+      const xp = gainFindXp(state, findXp(area) * qty, summary);
+      if (takeStealHit(state, node, summary, summary.exploreFightLog)) {
+        journal(summary, `You try to rob ${name} and get caught, and they beat you (${xp}).`);
+        return 'beaten';
+      }
+      journal(summary, `You try to rob ${name} and get caught. They hit you, and you slip away with nothing to lie low for a moment (${xp}).`);
       return lieLowMs(state, node);
     }
     const things = [`+${loot.gold} Gold`, ...loot.finds.map((f) => `+${f.qty} ${itemView(f.key)?.name ?? f.key}`)].join(', ');
@@ -393,16 +402,14 @@ export function advanceExplore(state: GameState, ms: number, summary: Summary): 
     summary.stopped = 'Your hero stopped exploring.';
     return 0;
   }
-  return runBattle(
-    {
-      state,
-      c: ex.battle,
-      summary,
-      lines: summary.exploreFightLog,
-      hooks: {
+  const hooks = {
         timerDone() {
           if (ex.phase === 'gather') {
             const lieLowMs = finishSpot(state, ex, area, summary);
+            if (lieLowMs === 'beaten') {
+              hooks.stop('Someone you tried to rob beat you, and you retreated to camp. Nothing was lost.');
+              return;
+            }
             startWalk(state, ex, area);
             ex.phaseMs += lieLowMs;
             ex.battle.respawnMs += lieLowMs;
@@ -410,11 +417,11 @@ export function advanceExplore(state: GameState, ms: number, summary: Summary): 
             encounter(state, ex, area, summary);
           }
         },
-        killed(enemy) {
+        killed(enemy: EnemyDef) {
           journal(summary, `You defeated ${theName(enemy)} (${gainFindXp(state, killXp(enemy), summary)}).`);
           startWalk(state, ex, area);
         },
-        stop(message) {
+        stop(message: string) {
           state.explore = null;
           // Wanderlust's Auto-explore: rest until healed, then head back out to this area.
           const auto = state.autoExplore.on && upgradeRank(state, 'wanderlust') > 0;
@@ -426,10 +433,8 @@ export function advanceExplore(state: GameState, ms: number, summary: Summary): 
         },
         active: () => state.explore === ex,
         killRollsCoin: false,
-      },
-    },
-    ms,
-  );
+  };
+  return runBattle({ state, c: ex.battle, summary, lines: summary.exploreFightLog, hooks }, ms);
 }
 
 function capitalize(text: string): string {

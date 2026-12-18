@@ -1,5 +1,6 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
+import type { DamageType } from './damage';
 import { LIGHT_ITEMS } from './astrology';
 import { CONSTRUCTION_ITEMS } from './construction';
 import { ALCHEMY_ITEMS, FLORA_ITEMS, type PoisonInfo, type PotionInfo } from './alchemy';
@@ -45,6 +46,8 @@ export interface GearInfo {
   scaleAttrs?: TrainedAttributeId[];
   /** Attribute level needed to equip it. */
   requires?: { attribute: TrainedAttributeId; level: number };
+  /** Weapons (v0.22.0): what their hits are. 'channel': the element of the attack spell in the hero's slot. */
+  damageType?: DamageType | 'channel';
   /** Magic weapons (wands, staves): hits deal magic damage, which enemy magic resistance reduces instead of armor. */
   magic?: boolean;
   /** Magic weapons: extra attack spell damage, e.g. 0.2 = +20%. */

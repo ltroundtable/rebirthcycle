@@ -80,7 +80,7 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
     const den = GATHERING.thieving.nodes.find((n) => n.mark?.bossId === bossId);
     if (den) gains.push(h('li', { class: 'level-line' }, sprite(den.sprite, 24), `${den.name} is open to thieves`));
   }
-  if (s.steals + s.caught > 0) gains.push(h('li', null, sprite('icon_thieving', 24), `Stole ${times(s.steals)}, caught ${times(s.caught)}`));
+  if (s.steals + s.caught > 0) gains.push(h('li', null, sprite('icon_thieving', 24), `Stole ${times(s.steals)}, caught ${times(s.caught)}${s.hurt >= 1 ? ` (−${fmt(Math.round(s.hurt))} HP)` : ''}`));
   for (const [key, qty] of Object.entries(s.items)) {
     const item = itemView(key);
     if (!item || key === LUCKY_COIN_ID || key === GOLD_ID) continue;

@@ -4,7 +4,11 @@ import { CAUGHT_REDUCTION } from './data/astrology';
 import { ENCHANTMENTS } from './data/enchantments';
 import type { GatherNode } from './data/gathering';
 import { CAUGHT_BASE, CAUGHT_PER_LEVEL, type StealFind } from './data/thieving';
+import { autoEat, heroStats, pushLine } from './combat';
+import { XP_PER_DAMAGE_TAKEN } from './data/combat';
 import { gearStats, itemView } from './itemInfo';
+import { addAttributeXp } from './rewards';
+import type { Summary } from './summary';
 import { baseIdOf, itemKey, rollQuality, type Quality } from './quality';
 import { hasPlanet } from './stars';
 import { GEAR_SLOTS, type GameState } from './state';
@@ -20,6 +24,29 @@ export function caughtChance(state: GameState, node: GatherNode): number {
   const above = Math.max(0, levelForXp(state.skills.thieving.xp) - node.level);
   const planet = hasPlanet(state, 'thieving', 'major1') ? CAUGHT_REDUCTION : 0;
   return Math.max(0, Math.round((CAUGHT_BASE - CAUGHT_PER_LEVEL * above - heroStealth(state) - planet) * 1000) / 1000);
+}
+
+/** What a mark's hit does to the hero right now: armor and Protection reduce it, like any physical hit. */
+export function stealHitDamage(state: GameState, node: GatherNode): number {
+  const hero = heroStats(state);
+  return Math.round((node.mark?.hits ?? 0) * (1 - hero.damageReduction) * (1 - hero.protection) * 10) / 10;
+}
+
+/**
+ * A thief who gets caught takes the mark's hit (v0.22.0). It trains Constitution like any hit, and the hero eats
+ * the food picked on the Fight page when HP drops below "Eat below". Returns true if it knocks the hero out.
+ */
+export function takeStealHit(state: GameState, node: GatherNode, summary: Summary, lines: string[]): boolean {
+  const dmg = stealHitDamage(state, node);
+  if (dmg <= 0) return false;
+  state.hero.hp = Math.max(0, state.hero.hp - dmg);
+  addAttributeXp(state, 'con', (node.mark?.hits ?? 0) * XP_PER_DAMAGE_TAKEN, summary);
+  summary.hurt += dmg;
+  const who = node.mark?.the ?? 'they';
+  pushLine(lines, `${who.charAt(0).toUpperCase()}${who.slice(1)} hits you for ${dmg}.`);
+  if (state.hero.hp <= 0) return true;
+  autoEat(state, heroStats(state), summary, lines);
+  return false;
 }
 
 /** Whether a once-per-life find was already made, or the hero already has one (like an heirloom). */

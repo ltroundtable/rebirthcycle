@@ -3294,6 +3294,40 @@ textarea.code[hidden] {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- Damage types (v0.22.0) ---- */
+.dmg-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.dmg-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.dmg-chip {
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  color: #15121b;
+}
+
+.dmg-slashing { background: #d8d8e0; }
+.dmg-piercing { background: #b8c8a0; }
+.dmg-bludgeoning { background: #c8a888; }
+.dmg-fire { background: #ff8a4c; }
+.dmg-water { background: #7cc4ff; }
+.dmg-earth { background: #b89a5a; }
+.dmg-air { background: #c8f0e8; }
+.dmg-light { background: #ffe680; }
+.dmg-dark { background: #a080d0; }
+
 /* ---- Astrology and classes (v0.21.0) ---- */
 .light-stock strong {
   color: var(--accent-2);
