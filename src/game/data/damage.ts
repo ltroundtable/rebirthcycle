@@ -29,6 +29,7 @@ export const RESIST_MULTIPLIER = 0.75;
 export const WEAPON_DAMAGE: Record<string, DamageType | 'channel'> = {
   dagger: 'slashing',
   sword: 'slashing',
+  sabre: 'slashing',
   rapier: 'piercing',
   spear: 'piercing',
   shortbow: 'piercing',

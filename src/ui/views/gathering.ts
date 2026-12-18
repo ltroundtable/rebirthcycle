@@ -3,7 +3,7 @@ import { bonusChance, gatherBlockedReason, gatherDurationMs, planetFinds, rareFi
 import { PLANET_FOR_SKILL, PLANET_UPGRADES } from '../../game/data/astrology';
 import { campBonus } from '../../game/buildings';
 import { ATTRIBUTES } from '../../game/data/attributes';
-import { EXPLORE_AREAS } from '../../game/data/exploration';
+import { REGIONS } from '../../game/data/combat';
 import { GATHERING, type GatherNode } from '../../game/data/gathering';
 import { ITEMS } from '../../game/data/items';
 import type { GatheringSkillId, SkillId } from '../../game/data/skills';
@@ -138,9 +138,9 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
   const stealing = skill === 'thieving';
 
   const groups = stealing
-    ? EXPLORE_AREAS.map((area) => ({
-        title: `${area.name} and ${TOWNS.find((t) => t.areaId === area.id)?.name ?? 'its town'}`,
-        cards: gatherCards(ctx, skill, def.nodes.filter((n) => n.mark?.tier === area.tier)),
+    ? REGIONS.map((region) => ({
+        title: `${region.name} and ${TOWNS.find((t) => t.areaId === region.id)?.name ?? 'its town'}`,
+        cards: gatherCards(ctx, skill, def.nodes.filter((n) => n.mark?.tier === region.tier)),
       }))
     : [{ title: null, cards: gatherCards(ctx, skill, def.nodes) }];
 

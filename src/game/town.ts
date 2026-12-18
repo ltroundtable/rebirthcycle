@@ -72,9 +72,23 @@ const FIXED: Record<string, number> = {
   sealed_bottle: 75,
   barnacled_ring: 150,
   old_compass: 400,
-  captains_badge: 60,
-  mire_crown: 250,
+  // Trophies (v0.23.0: elites' and bosses'). Elites can be fought again and again, so theirs are worth less.
+  mother_gnaws_tail: 12,
+  old_tusks_tusk: 18,
+  wardens_seal: 25,
+  goblin_kings_tooth: 100,
+  gulpers_stone: 45,
+  lanternjaws_lure: 60,
+  mire_crown: 70,
+  captains_badge: 300,
+  scorchback_plate: 110,
+  kiln_heart: 130,
+  magma_core: 150,
   drake_scale: 900,
+  // Boss uniques (before quality).
+  grasping_gloves: 300,
+  captains_sabre: 1500,
+  cinder_crown: 4000,
   bandits_mask: 150,
   mirewalker_boots: 400,
   ashen_cloak: 1000,
@@ -135,7 +149,8 @@ export function canSell(state: GameState): boolean {
 export function saleNeedsCare(key: string): boolean {
   const view = itemView(key);
   if (!view) return false;
-  return view.quality === 'superior' || view.quality === 'masterwork' || !!view.enchant || !!view.def.gear?.stealth || view.def.category === 'special';
+  const unique = !!(view.def.gear?.lifesteal || view.def.gear?.riposte || view.def.gear?.burn);
+  return view.quality === 'superior' || view.quality === 'masterwork' || !!view.enchant || !!view.def.gear?.stealth || unique || view.def.category === 'special';
 }
 
 // ---- Buying and selling ----

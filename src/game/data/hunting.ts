@@ -84,18 +84,21 @@ interface Piece {
 const LEATHER: Piece[] = [
   { slot: 'helmet', levelOffset: 0, qty: 2, name: 'Cap', shape: 'cap', armor: 1.2, extra: { dodge: 0.01 }, blurb: 'Light and close-fitting.' },
   { slot: 'boots', levelOffset: 5, qty: 2, name: 'Boots', shape: 'lboots', armor: 1.2, extra: { dodge: 0.01 }, blurb: 'Soft soles for quick feet.' },
+  { slot: 'hands', levelOffset: 7, qty: 2, name: 'Gloves', shape: 'lgloves', armor: 1.2, extra: { dodge: 0.01 }, blurb: 'Thin leather, for a sure grip.' },
   { slot: 'body', levelOffset: 10, qty: 4, name: 'Jerkin', shape: 'jerkin', armor: 3, extra: { dodge: 0.02 }, blurb: 'Supple leather that moves with you.' },
 ];
 
 const FUR_CLOTH: Piece[] = [
   { slot: 'helmet', levelOffset: 0, qty: 2, name: 'Hood', shape: 'hood', armor: 0.6, extra: { magicResist: 2, spellPower: 0.02 }, blurb: 'Warm, and it helps you focus.' },
   { slot: 'boots', levelOffset: 5, qty: 2, name: 'Shoes', shape: 'shoes', armor: 0.6, extra: { magicResist: 2, spellPower: 0.02 }, blurb: 'Quiet, soft and warm.' },
+  { slot: 'hands', levelOffset: 7, qty: 2, name: 'Mittens', shape: 'mittens', armor: 0.6, extra: { magicResist: 2, spellPower: 0.02 }, blurb: 'Fur-lined, warm and quiet.' },
   { slot: 'body', levelOffset: 10, qty: 4, name: 'Robe', shape: 'robe', armor: 1.5, extra: { magicResist: 4, spellPower: 0.04 }, blurb: 'A spellcaster\'s robe, lined with fur.' },
 ];
 
 const FIBRE_CLOTH: Piece[] = [
   { slot: 'helmet', levelOffset: 2, qty: 2, name: 'Cowl', shape: 'cowl', armor: 0.6, extra: { magicResist: 1, healPower: 0.025, manaRegen: 0.025 }, blurb: 'A plain cowl that calms the mind.' },
   { slot: 'boots', levelOffset: 7, qty: 2, name: 'Sandals', shape: 'sandals', armor: 0.6, extra: { magicResist: 1, healPower: 0.025, manaRegen: 0.025 }, blurb: 'Woven sandals for long walks.' },
+  { slot: 'hands', levelOffset: 9, qty: 2, name: 'Wraps', shape: 'wraps', armor: 0.6, extra: { magicResist: 1, healPower: 0.025, manaRegen: 0.025 }, blurb: 'Woven wraps that keep the hands steady.' },
   { slot: 'body', levelOffset: 12, qty: 4, name: 'Vestments', shape: 'vestments', armor: 1.5, extra: { magicResist: 2, healPower: 0.05, manaRegen: 0.05 }, blurb: 'Simple vestments of a healer.' },
 ];
 

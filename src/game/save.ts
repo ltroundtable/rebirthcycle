@@ -4,9 +4,9 @@ import { maxHp, maxMana } from './combat';
 import { PLANET_UPGRADE_BY_KEY } from './data/astrology';
 import { CLASS_BY_ID, isClassId, STAR_BY_KEY, STRONG_ATTACK_EVERY } from './data/classes';
 import { BOW_OPENING_MS, ENEMIES } from './data/combat';
-import { enemyFindKey, exploreArea, isFindKey, WALK_MS } from './data/exploration';
+import { enemyFindKey, exploreArea, isFindKey, regionAreas, WALK_MS } from './data/exploration';
 import { findNode } from './data/gathering';
-import { isFound } from './finds';
+import { isFound, noteCharted } from './finds';
 import { attributeXpForLevel, MAX_ATTRIBUTE_LEVEL } from './attributes';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
 import { BUILDING_IDS, BUILDING_LEVELS } from './data/construction';
@@ -33,7 +33,7 @@ import {
   type GameState,
   type HeroAction,
 } from './state';
-import { xpForLevel } from './xp';
+import { levelForXp, xpForLevel } from './xp';
 
 const STORAGE_KEY = 'rebirthcycle.save';
 const BROKEN_SAVE_KEY = 'rebirthcycle.save.unreadable';
@@ -239,9 +239,47 @@ function sanitizeExplore(v: unknown, version: number): ExploreState | null {
   return { areaId: v.areaId, phase, phaseMs, spot, battle };
 }
 
+/**
+ * Save v23 (regions): Greenmeadow Road, Mirewood Marsh and Cinder Caves became regions of four areas each. Their
+ * ids are the regions' now. Area mastery is copied to all four areas, a trip in progress carries on in the furthest
+ * area the hero can reach, the hideouts stay open (the Bandit Captain is Mirewood's boss now, and the Mire King
+ * an elite), and finds of the Mire King are dropped, since an elite's finds count wins.
+ */
+const OLD_AREAS = ['greenmeadow', 'mirewood', 'cinder'];
+function upgradeToRegions(raw: Record<string, unknown>, explorationLevel: number): Record<string, unknown> {
+  const out = { ...raw };
+  const nearest = (oldId: unknown): string | null => {
+    if (typeof oldId !== 'string' || !OLD_AREAS.includes(oldId)) return typeof oldId === 'string' ? oldId : null;
+    const normal = regionAreas(oldId).filter((a) => a.kind === 'normal');
+    return (normal.filter((a) => a.unlockLevel <= explorationLevel).pop() ?? normal[0]).id;
+  };
+  if (isObject(raw.mastery)) {
+    const mastery: Record<string, unknown> = { ...raw.mastery };
+    for (const oldId of OLD_AREAS) {
+      const xp = mastery[`exploration:${oldId}`];
+      delete mastery[`exploration:${oldId}`];
+      if (typeof xp === 'number') for (const a of regionAreas(oldId)) mastery[`exploration:${a.id}`] = xp;
+    }
+    out.mastery = mastery;
+  }
+  if (isObject(raw.explore)) out.explore = { ...raw.explore, areaId: nearest(raw.explore.areaId), phase: 'walk' };
+  if (isObject(raw.autoExplore)) out.autoExplore = { ...raw.autoExplore, returnTo: nearest(raw.autoExplore.returnTo) };
+  if (Array.isArray(raw.bossesBeaten)) {
+    const moved: Record<string, string> = { bandit_captain: 'goblin_king', mire_king: 'bandit_captain' };
+    out.bossesBeaten = raw.bossesBeaten.map((id) => (typeof id === 'string' ? (moved[id] ?? id) : id));
+  }
+  if (isObject(raw.found)) {
+    const found = { ...raw.found };
+    delete found[enemyFindKey('mire_king')];
+    out.found = found;
+  }
+  return out;
+}
+
 /** Builds a clean GameState from untrusted data, dropping anything unknown or invalid. */
-function sanitize(raw: unknown, now: number): GameState {
-  if (!isObject(raw)) throw new Error('That save data is not valid.');
+function sanitize(input: unknown, now: number): GameState {
+  if (!isObject(input)) throw new Error('That save data is not valid.');
+  let raw = input;
   const version = nonNegative(raw.version);
   if (version < 1) throw new Error('That save data is not valid.');
   if (version > SAVE_VERSION) {
@@ -261,6 +299,7 @@ function sanitize(raw: unknown, now: number): GameState {
     const xp = isObject(skill) ? nonNegative(skill.xp) : 0;
     state.skills[id].xp = version < 3 ? convertV2SkillXp(xp) : xp;
   }
+  if (version < 23) raw = upgradeToRegions(raw, levelForXp(state.skills.exploration.xp));
 
   // Added in save v4; older saves start every attribute at level 1.
   const attributes = isObject(raw.attributes) ? raw.attributes : {};
@@ -429,13 +468,22 @@ function sanitize(raw: unknown, now: number): GameState {
   }
   const ids = (v: unknown, known: (id: string) => boolean) => (Array.isArray(v) ? [...new Set(v.filter((id): id is string => typeof id === 'string' && known(id)))] : []);
   state.bossesBeaten = ids(raw.bossesBeaten, (id) => !!ENEMIES[id]?.boss);
-  // Older saves only have lifetime kills, but every boss leaves a trophy, and those are lost at rebirth.
+  // Older saves only have lifetime kills, but every boss leaves a trophy, and those are lost at rebirth. (Before
+  // v23, the Captain's Badge meant Greenmeadow's hideout and the Mire Crown Mirewood's.)
   if (version < 21) {
-    for (const boss of Object.values(ENEMIES)) {
-      if (boss.boss && boss.drops.some((d) => d.chance >= 1 && ITEMS[d.itemId]?.category === 'trophies' && state.inventory[d.itemId])) state.bossesBeaten.push(boss.id);
-    }
+    const OLD_TROPHIES: Record<string, string> = { captains_badge: 'goblin_king', mire_crown: 'bandit_captain', drake_scale: 'cinder_drake' };
+    for (const [trophy, boss] of Object.entries(OLD_TROPHIES)) if (state.inventory[trophy] && !state.bossesBeaten.includes(boss)) state.bossesBeaten.push(boss);
   }
   state.uniquesFound = ids(raw.uniquesFound, (id) => !!ITEMS[id]);
+  // ---- Regions (added in save v23): each boss area's count, and the areas ever charted ----
+  const bossAreas = isObject(raw.bossAreas) ? raw.bossAreas : {};
+  for (const [id, v] of Object.entries(bossAreas)) {
+    if (exploreArea(id)?.kind !== 'boss' || !isObject(v)) continue;
+    const need = Math.max(10, Math.min(100_000, Math.floor(nonNegative(v.need, 10))));
+    state.bossAreas[id] = { kills: Math.min(need, Math.floor(nonNegative(v.kills))), need, awayMs: nonNegative(v.awayMs) };
+  }
+  state.stats.areasCharted = ids(stats.areasCharted, (id) => !!exploreArea(id));
+  if (version < 23) noteCharted(state);
   state.stats.steals = Math.floor(nonNegative(stats.steals));
   state.stats.townsReached = ids(stats.townsReached, (id) => !!TOWN_BY_ID[id]);
 

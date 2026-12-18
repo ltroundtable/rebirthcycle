@@ -35,13 +35,14 @@ import { fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
 // v0.14.0: leather and cloth share these slots with metal, so the names are general (helmets, caps, hoods…).
-const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', offhand: 'Off hand', helmet: 'Head', body: 'Body', boots: 'Feet', amulet: 'Amulet', ring: 'Ring' };
-const SLOT_CHOOSE: Record<GearSlot, string> = { weapon: 'a weapon', offhand: 'a shield or dagger', helmet: 'headgear', body: 'body armor', boots: 'footwear', amulet: 'an amulet', ring: 'a ring' };
+const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', offhand: 'Off hand', helmet: 'Head', body: 'Body', hands: 'Hands', boots: 'Feet', amulet: 'Amulet', ring: 'Ring' };
+const SLOT_CHOOSE: Record<GearSlot, string> = { weapon: 'a weapon', offhand: 'a shield or dagger', helmet: 'headgear', body: 'body armor', hands: 'gloves', boots: 'footwear', amulet: 'an amulet', ring: 'a ring' };
 const SLOT_EMPTY: Record<GearSlot, string> = {
   weapon: 'No weapons in the Bank. Smithing, Woodworking and Enchanting all make some.',
   offhand: 'No shields or daggers in the Bank. Carve a shield with Woodworking, or smith a dagger.',
   helmet: 'Nothing for your head in the Bank. Smithing, Leatherworking and Tailoring all make some.',
   body: 'No body armor in the Bank. Smithing, Leatherworking and Tailoring all make some.',
+  hands: 'Nothing for your hands in the Bank. Smithing, Leatherworking and Tailoring all make some.',
   boots: 'Nothing for your feet in the Bank. Smithing, Leatherworking and Tailoring all make some.',
   amulet: 'No amulets in the Bank. Jewelcrafting makes them from ore and essence.',
   ring: 'No rings in the Bank. Jewelcrafting makes them from ore and a gem.',

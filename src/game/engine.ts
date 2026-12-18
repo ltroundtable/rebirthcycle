@@ -1,7 +1,7 @@
 import { describeAction } from './actions';
 import { autoExploreWaiting, restFor, restThenSetOut } from './camp';
 import { advanceCombat } from './combat';
-import { advanceExplore } from './explore';
+import { advanceExplore, tickBossAreas } from './explore';
 import { advanceGrowing, nextGrowthMs, startGrowing } from './growing';
 import { tickBuffs } from './rewards';
 import type { GameState } from './state';
@@ -29,6 +29,7 @@ export function advance(state: GameState, ms: number, summary: Summary): void {
     // Stealing isn't resting either: it heals as it goes, without the Shelter (in advanceHero).
     if (!state.combat && !state.explore && !autoExploreWaiting(state) && !stealing(state)) restFor(state, step);
     advanceHero(state, step, summary);
+    tickBossAreas(state, step);
     advanceGrowing(state, step, summary);
     remaining -= step;
   }

@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v3.1 · 2026-12-17 · Milestones 1–16, the XP update and the first balance pass are live (v0.22.0).
+**Status:** Draft v3.2 · 2026-12-18 · Milestones 1–17, the XP update and the first balance pass are live (v0.23.0).
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -154,7 +154,7 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 | **Construction** | Logs → planks, stone → bricks, and both → the camp's buildings (built in v0.18.0, see below). It has its own **Camp** section in the menus | CON / STR |
 
 ### Leather and cloth armor (v0.14.0, Milestone 10)
-Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helmet, Chestplate and Boots), and you can mix them. Each piece needs its attribute at the tier's level (Iron/Otter/Reed tier: 20, and so on). All of them roll quality, which scales every stat.
+Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed from Helmet, Chestplate and Boots; Hands added in v0.23.0), and you can mix them. Each piece needs its attribute at the tier's level (Iron/Otter/Reed tier: 20, and so on). All of them roll quality, which scales every stat.
 
 | Full set | Made by, from | Needs | Tier 1 / 2 / 3 |
 |---|---|---|---|
@@ -164,6 +164,7 @@ Three kinds of armor share the **Head, Body and Feet** slots (renamed from Helme
 | **Fibre cloth** (Cowl, Vestments, Sandals) | Tailoring, 2 / 4 / 2 fibre | WIS | Armor 2.7 / 5.4 / 9.5, magic resist 4 / 8 / 14, **+10 / 20 / 30% healing** and **mana refill** |
 
 - **Recipe levels:** leather and fur pieces at the tier's level, +5 and +10 (head, feet, body); fibre pieces at +2, +7 and +12.
+- **Hands (v0.23.0):** every set has hand armor too, as strong as its feet piece and with the same extras: leather **Gloves** and fur **Mittens** at +7, fibre **Wraps** at +9, and Smithing's **Gauntlets** at +7 (2 ore, 2 armor at Copper). The set totals above leave them out.
 - **Where they show:** the Hero page, the Bank (with Compare rows and chips for each stat) and the Fight page's stat line.
 
 ### Woodworking, Wisdom weapons and the off hand (v0.15.0, Milestone 11)
@@ -282,9 +283,9 @@ Both run **in the background** while the hero does anything else, offline too (u
 
 | Town | Opens at Exploration | Near | Shop sells |
 |---|---|---|---|
-| **Willowford**, a village | 5 (about 0.3 h) | Greenmeadow Road | Copper tools, Meadow Seeds 10, Quartz 100, Garnet 200 |
-| **Stiltmarket**, a market town | 25 (about 4.3 h) | Mirewood Marsh | Iron tools, Marsh Seeds 25, Topaz 500, Pearl 500 |
-| **Cindergate**, a city | 45 (about 10.5 h) | Cinder Caves | Cobalt tools, Ember Seeds 60, Sapphire 2,000, Starstone 5,000 |
+| **Willowford**, a village | 5 (about 0.3 h) | Greenmeadow | Copper tools, Meadow Seeds 10, Quartz 100, Garnet 200 |
+| **Stiltmarket**, a market town | 25 (about 4.3 h) | Mirewood | Iron tools, Marsh Seeds 25, Topaz 500, Pearl 500 |
+| **Cindergate**, a city | 45 (about 10.5 h) | Cinder | Cobalt tools, Ember Seeds 60, Sapphire 2,000, Starstone 5,000 |
 
 **Gold** is an item in the Bank. It stays behind at rebirth (the grave keeps a tenth), can't be the heirloom, and never buys Lucky Coins.
 - **Selling** from the Bank opens with Willowford. Superior, Masterwork and enchanted gear and one-of-a-kind things ask first.
@@ -299,7 +300,7 @@ Both run **in the background** while the hero does anything else, offline too (u
 | Sea Glass / Sealed Bottle / Barnacled Ring / Old Compass | 30 / 75 / 150 / 400 |
 | Captain's Badge / Mire Crown / Drake Scale | 60 / 250 / 900 |
 
-- **Enemies who'd carry money** drop it: Road Bandit 5–15, Bandit Captain 80–120, Fen Witch 15–45, The Mire King 300–500, Ember Imp 40–120. Animals don't, and the Cinder Drake keeps its gold in its hoard.
+- **Enemies who'd carry money** drop it. Since v0.23.0 that's the Cairn Warden 15–35, Goblin Scrappers 8–20 and Hexers 10–25, The Goblin King 120–180, Fen Witches 15–45, Drowned Knights 15–35, The Mire King 50–130, Road Bandits and Bandit Archers 25–60, the Bandit Captain 300–500, Ember Imps 40–120 and Ash Cultists 60–140. Animals and beasts don't, and the Cinder Drake keeps its gold in its hoard.
 
 **Tools:** one for each gathering skill (Axe, Pickaxe, Fishing Rod, Sickle, Snare, Siphon, Lockpicks). **Copper 500 gold, 5% faster · Iron 2,500, 10% · Cobalt 12,000, 15%.** A tool works as soon as it's bought, with no slot to fill, at spots found while exploring too. A better one replaces it. Tools are lost at rebirth.
 
@@ -311,11 +312,11 @@ Both run **in the background** while the hero does anything else, offline too (u
 | **Person in the area** | Traveller (1): 4–12 gold | Marsh Pilgrim (20): 10–30 | Ash Prospector (40): 16–48 |
 | **Town shop** | Market Stall (5): 4–13 | Apothecary (25): 11–33 | Jeweller (45): 18–53 |
 | **Important person** | Reeve (10): 5–15 | Moneylender (30): 13–38 | Guildmaster (50): 20–60 |
-| **Boss's hideout** | Bandit Camp (15): 6–18 | Sunken Court (35): 15–45 | Drake's Hoard (55): 24–72 |
+| **Boss's hideout** | Goblin King's Stash (15): 6–18 | Bandit Camp (35): 15–45 | Drake's Hoard (55): 24–72 |
 
 - **Gold (v0.22.0):** a shop pays 1.1 times the area's person, an important person 1.25 times and a hideout 1.5 times. Ten levels above a mark, stealing pays about 1.5 to 2 times what selling that area's gathering does (it was 2 to 7 times, and a night of it bought every tool). All seven Cobalt tools take about 3.5 hours of stealing at the Drake's Hoard.
 
-- **Unlocking:** area people are found while exploring like any spot, town marks open with their town, and a hideout opens once its boss is beaten **in this life**.
+- **Unlocking:** area people are found while exploring like any spot, town marks open with their town, and a hideout opens once its region's boss is beaten **in this life** (v0.23.0: The Goblin King's Stash in Greenmeadow, and the Bandit Camp in Mirewood, where the bandits moved. The marks keep their levels, gold, finds and mastery).
 - **Getting caught:** 40% at the mark's level, 2 points less per level above it, gone 20 levels later (like burning food). A caught hero gets nothing and lies low for as long as the try took. No fine.
 - **Getting caught hurts (v0.22.0):** the mark hits back for **0.8 per level of the mark, at least 3** (3 / 4 / 8 / 12, 16 / 20 / 24 / 28, 32 / 36 / 40 / 44), reduced by armor and Protection like any physical hit. It trains CON.
   - The hero eats the food picked on the Fight page when HP drops below "Eat below" (Packed Lunch works too).
@@ -329,11 +330,11 @@ Both run **in the background** while the hero does anything else, offline too (u
 | Traveller | Turnip Stew, 1 in 10 |
 | Market Stall | 3 Turnips or 2 Meadow Seeds, 1 in 6 |
 | Reeve | 2 Pine Planks or 2 Bricks, 1 in 8 |
-| Bandit Camp | An Iron Dagger, Sword, Rapier or Mace, 1 in 100 · **Bandit's Mask**, 1 in 250 |
+| Goblin King's Stash | An Iron Dagger, Sword, Rapier or Mace, 1 in 100 · **Sneak's Mask** (the Bandit's Mask before v0.23.0), 1 in 250 |
 | Marsh Pilgrim | Pearl, 1 in 100 · **Pilgrim's Candle**, 1 in 500 |
 | Apothecary | Potion of Might, Potion of Warding or Bogshade Poison, 1 in 10 |
 | Moneylender | A pawned Iron ring, any gem, 1 in 50 · **Weighted Scales**, 1 in 400 |
-| Sunken Court | Sea Glass, Sealed Bottle, Barnacled Ring or Old Compass, 1 in 20 · **Mirewalker Boots**, 1 in 250 |
+| Bandit Camp | Sea Glass, Sealed Bottle, Barnacled Ring or Old Compass, 1 in 20 · **Mirewalker Boots**, 1 in 250 |
 | Ash Prospector | Quartz, Garnet or Topaz, 1 in 40 |
 | Jeweller | Sapphire or Starstone, 1 in 100 |
 | Guildmaster | Cobalt gear, Superior (3 in 4) or Masterwork, 1 in 100 |
@@ -438,13 +439,14 @@ Each tier has three recipes, unlocking at the tier's level, +5 and +10 (tier 1: 
 | 60 | Moonsilver | Ashwood |
 | 80 | Emberite | Ironbark |
 
-- **Seven items per metal,** unlocking a few levels apart (+0, +2, +5, +8, +10, +11, +14 levels after the metal's tier):
+- **Eight items per metal,** unlocking a few levels apart (+0, +2, +5, +7, +8, +10, +11, +14 levels after the metal's tier; Gauntlets at +7 since v0.23.0):
 
 | Item | Materials | First-guess stats (Copper) |
 |---|---|---|
 | Dagger | 1 ore + 1 log | 3 damage, attacks every 1.8s, scales with DEX |
 | Helmet | 2 ore | 2 armor |
 | Boots | 2 ore | 2 armor |
+| Gauntlets (v0.23.0) | 2 ore | 2 armor |
 | Sword | 2 ore + 1 log | 5 damage, every 2.4s, scales with STR |
 | Rapier | 2 ore + 1 log | 4 damage, every 2.0s, scales with STR + DEX (added in v0.7.1) |
 | Mace | 3 ore + 1 log | 7 damage (8 before v0.22.0), every 3.2s, scales with STR + CON |
@@ -494,10 +496,21 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 
 ### Equipment
 *(Built in v0.6.0.)*
-- **Four slots** on the Hero screen's **Equipment** tab: weapon, helmet, chestplate and boots.
+- **Slots** on the Hero screen's **Equipment** tab: weapon, off hand, head, body, hands (v0.23.0), feet, amulet and ring. There were four at first: weapon, helmet, chestplate and boots.
 - **Equipping** (v0.8.1): on the Equipment tab, each slot has **Change** (lists that slot's items in the Bank, with stats, what changes compared with what you wear, and any unmet requirement; tap one to equip it) and **Unequip**. The Bank's Equip button works too. An equipped item leaves the Bank while it's worn.
 - **Compare** (v0.11.0): gear in the Bank has a Compare button: the item and what's worn in that slot side by side (damage, attack speed, spell damage or armor, requirement), plus how the hero's combat totals change.
 - **Gear requirements** (for example, Iron gear needing STR 20) will be **decided in Milestone 4** with combat.
+
+### Boss uniques (v0.23.0, Milestone 17)
+*(Decided 2026-12-18. All numbers are first guesses.)*
+
+Each region's boss has a piece of gear of its own. It drops with **1 in 25** wins, in a quality rolled like crafting's, with the boss's mastery in place of a recipe's (90 / 9 / 1 / 0% at mastery 0, 30 / 40 / 20 / 10% at 100). There's no limit: better ones keep coming. **Quality raises everything on it**, its effect too (×1.15 / 1.3 / 1.5). They're lost at rebirth, unless one is the heirloom, and they sell for 300 / 1,500 / 4,000 gold before quality (the Bank asks first).
+
+| Unique | From | Slot | What it does |
+|---|---|---|---|
+| **Grizzletooth's Grasping Gloves** | The Goblin King | Hands (anyone) | 2 armor. Weapon and spell hits heal **1%** of the damage dealt, plus **1% for every 10% of HP** the hero is missing (6% at half HP, 10% near 0) |
+| **Captain's Sabre** | The Bandit Captain | Weapon (STR 30) | A sword: 14 damage every 2.4s, slashing. **10%** of its attacks are a **riposte**: 150% damage, and the enemy's attack timer starts over. It trains Warriors |
+| **Cinder Crown** | The Cinder Drake | Head (anyone) | 7 armor. An enemy that attacks the hero up close (not with magic, not from a distance) is **burned for 10% of the damage the hero took, at least 5**, as fire (its weakness or resistance counts). Dodged and blocked attacks still burn for 5 |
 
 ### Mastery
 *(Added 2026-12-12; built for Woodcutting in v0.2.0.)*
@@ -586,6 +599,7 @@ Attributes train from fight events, not from time spent:
 ### Enemy mastery (decided 2026-12-12)
 - **Mastery per enemy:** each enemy has its own mastery (0–100). Each **kill** pays a fixed amount (decided 2026-12-13, v0.10.1; it was per second of fighting before), about how long that fight takes with fitting gear: Field Rat 25, Wild Boar 75, Road Bandit 125, Bandit Captain 500, Bog Toad 125, Marsh Lurker 225, Fen Witch 325, The Mire King 1,250, Cave Bat 200, Rock Golem 600, Ember Imp 450, Cinder Drake 2,500 (all ×5 in v0.17.0, with the new curve). A fight you lose gives no mastery.
 - **Bonus:** **+0.1% damage against that enemy per level**, so +10% at 100. It never resets.
+- **New enemies (v0.23.0)** pay about their fight's length too: 50–600 for the regular ones, 300–2,000 for elites, and 800 / 1,600 / 2,500 for the three region bosses.
 
 ### Food healing
 | Food | Heals |
@@ -601,12 +615,35 @@ Cooking mastery adds up to +20% on top.
 
 When the chosen food runs out, the hero is out of food. With **Packed Lunch** from the rebirth shop (v0.19.0), they switch to the food in the Bank that heals the most.
 
-### Areas
-| Area | Gear | Enemies (level) | Boss (level) |
-|---|---|---|---|
-| Greenmeadow Road | Copper | Field Rat (2), Wild Boar (6), Road Bandit (10) | Bandit Captain (15) |
-| Mirewood Marsh | Iron | Bog Toad (22), Marsh Lurker (28), Fen Witch (34) | The Mire King (40) |
-| Cinder Caves | Cobalt | Cave Bat (42), Rock Golem (50), Ember Imp (56) | Cinder Drake (65) |
+### Regions and areas (v0.23.0)
+Each gear tier is a **region** of three normal areas and a **boss area** (see §8 for how they open). The bandits moved from Greenmeadow to Mirewood's boss area; Greenmeadow's is the goblins'. The Mire King is an elite now.
+
+**Greenmeadow** (Copper gear)
+
+| Area | Opens | Spots | Enemies | Elite or boss |
+|---|---|---|---|---|
+| Brookside | Exploration 1 | Pine, Shiner, Sunpetal | Field Rat (2), Brook Crab (4) | Mother Gnaw (7), from Exploration 4 |
+| Meadow Hills | Exploration 4 | Copper, Meadow Hare, Sunpetal | Wild Boar (6), Hill Wolf (8) | Old Tusk (11), from Exploration 7 |
+| Old Cairns | Exploration 7 | Lesser Nexus, Traveller, Pine | Restless Bones (10), Cairn Spider (12) | Cairn Warden (15), from Exploration 10 |
+| **Goblin Warren** | Elites beaten 3 times each | Copper | Goblin Scrapper (13), Goblin Hexer (15) | **The Goblin King** (18) |
+
+**Mirewood** (Iron gear)
+
+| Area | Opens | Spots | Enemies | Elite or boss |
+|---|---|---|---|---|
+| Birchwater | Exploration 20 | Birch, Marsh Otter, Marsh Pilgrim | Bog Toad (22), Mire Leech (25) | Gulper (29), from Exploration 23 |
+| The Deep Fen | Exploration 23 | Iron, Trout, Marshmint | Marsh Lurker (28), Will-o'-Wisp (31) | Lanternjaw (35), from Exploration 26 |
+| The Sunken Court | Exploration 26 | Greater Nexus, Birch, Marshmint | Fen Witch (34), Drowned Knight (37) | The Mire King (40), from Exploration 30 |
+| **Bandit Stronghold** | Elites beaten 3 times each | Iron | Road Bandit (38), Bandit Archer (41) | **Bandit Captain** (45) |
+
+**Cinder** (Cobalt gear)
+
+| Area | Opens | Spots | Enemies | Elite or boss |
+|---|---|---|---|---|
+| Scorched Slopes | Exploration 40 | Cobalt, Ember Fox, Ash Prospector | Cave Bat (42), Ash Lizard (46) | Scorchback (49), from Exploration 43 |
+| Smoulderwood | Exploration 43 | Oak, Emberleaf, Ember Fox | Charred Husk (48), Rock Golem (50) | Kiln Golem (54), from Exploration 46 |
+| Cinder Caves | Exploration 46 | Pike, Pure Nexus, Cobalt | Magma Slug (53), Ember Imp (56) | Magmaw (59), from Exploration 50 |
+| **Drake's Roost** | Elites beaten 3 times each | Pure Nexus | Cinder Wyrmling (58), Ash Cultist (61) | **Cinder Drake** (65) |
 
 - **Tougher Mirewood and Cinder (v0.12.1, Milestone 8 tuning):** their regular enemies hit 30% harder (Bog Toad 16, Marsh Lurker 23, Fen Witch 31, Cave Bat 34, Rock Golem 52, Ember Imp 59). The Mire King hits for **56** with **1,170 HP**, and the Cinder Drake hits for **96** with **3,120 HP**. Food is eaten instantly, so any gear can win given enough food; the point is the cost. With the gear and food for the area, the Drake takes about 20–40 Pike. One tier lower, it takes about twice that (Iron and Pike) or 3–5 times (Iron and Trout), and the Mire King takes 70–120 Shiners in Copper gear against 20–30 Trout in Iron.
 
@@ -628,33 +665,57 @@ Every hit has a type: three kinds of **physical** damage, as in D&D, and the mag
 
 - **Wands and staves channel** the element of the attack spell in the hero's slot, and do plain magic damage without one.
 - **Every enemy is weak to some types and resists others:** **+25%** damage from types it's weak to and **−25%** from types it resists, on top of armor and magic resist. Poison has no type.
-- **Each area evens out:** every kind of physical damage, and every attack spell its heroes have, is weak on one enemy there and resisted by another, so no type comes out ahead overall (the oldest spell may be resisted more). Light, which only Wisdom heroes have, is never resisted yet. Enemy cards show what it's weak to and resists, and what its attacks are. The Fight and Explore pages show how the hero's weapon, off-hand dagger and attack spell match the enemy, and the fight log says when an enemy is weak to a hit or resists it.
-- **The hero has no resistances yet.** Enemy attacks already have a type, for gear that resists them later (with the region overhaul).
+- **Each region evens out (v0.23.0; each area before):** every kind of physical damage, and every attack spell its heroes have, is weak on one enemy there and resisted by another, so no type comes out ahead overall (the oldest spell may be resisted more). Fire is resisted all through Cinder. Light (Starfall, scepters, crooks) is resisted by a few of the new enemies, and Dark is the hero's too since v0.23.0 (Dusk Shard). Enemy cards show what it's weak to and resists, and what its attacks are. The Fight and Explore pages show how the hero's weapon, off-hand dagger and attack spell match the enemy, and the fight log says when an enemy is weak to a hit or resists it.
+- **The hero has no resistances yet.** Enemy attacks already have a type, for gear that resists them later (decided 2026-12-18: with the later regions, not this overhaul).
 
-| Enemy | Attacks with | Weak to | Resists |
-|---|---|---|---|
-| Field Rat | Piercing | Slashing | Bludgeoning |
-| Wild Boar | Piercing | Piercing | Slashing |
-| Road Bandit | Slashing | Bludgeoning | Piercing |
-| Bandit Captain | Slashing | Fire | none |
-| Bog Toad | Bludgeoning | Slashing | Water |
-| Marsh Lurker | Piercing | Piercing, Fire | Bludgeoning |
-| Fen Witch | Dark | Bludgeoning, Light | Fire, Slashing |
-| The Mire King | Bludgeoning | Water | Piercing |
-| Cave Bat | Piercing | Piercing, Light | Earth |
-| Rock Golem | Bludgeoning | Bludgeoning | Slashing, Piercing, Water |
-| Ember Imp | Fire | Water, Slashing | Fire |
-| Cinder Drake | Slashing | Earth | Fire, Bludgeoning |
+| Enemy | Level | HP | Hits | Attacks with | Weak to | Resists |
+|---|---|---|---|---|---|---|
+| Field Rat | 2 | 20 | 2 | Piercing | Slashing | Bludgeoning |
+| Brook Crab | 4 | 32 | 3 | Bludgeoning | Bludgeoning | Slashing |
+| Mother Gnaw (elite) | 7 | 110 | 5 | Piercing | Fire | Piercing |
+| Wild Boar | 6 | 45 | 5 | Piercing | Piercing | Slashing |
+| Hill Wolf | 8 | 60 | 6 | Piercing | Fire | Piercing |
+| Old Tusk (elite) | 11 | 190 | 9 | Piercing | Piercing | Bludgeoning |
+| Restless Bones | 10 | 75 | 8 | Slashing | Bludgeoning, Light | Piercing |
+| Cairn Spider | 12 | 90 | 8 | Piercing | Slashing | Fire |
+| Cairn Warden (elite) | 15 | 260 | 11 | Slashing | Bludgeoning, Light | Slashing |
+| Goblin Scrapper | 13 | 110 | 10 | Slashing | Piercing | Fire |
+| Goblin Hexer | 15 | 120 | 12 magic | Dark | Slashing | Fire |
+| The Goblin King (boss) | 18 | 420 | 13 | Bludgeoning | Fire | Bludgeoning |
+| Bog Toad | 22 | 150 | 16 | Bludgeoning | Slashing | Water |
+| Mire Leech | 25 | 180 | 18 | Piercing | Fire | Bludgeoning |
+| Gulper (elite) | 29 | 560 | 28 | Bludgeoning | Piercing | Dark, Slashing |
+| Marsh Lurker | 28 | 240 | 23 | Piercing | Piercing, Fire | Bludgeoning |
+| Will-o'-Wisp | 31 | 220 | 26 magic | Light | Dark, Water | Light, Piercing |
+| Lanternjaw (elite) | 35 | 700 | 36 | Piercing | Slashing, Light | Fire |
+| Fen Witch | 34 | 320 | 31 magic | Dark | Bludgeoning, Light | Fire, Slashing |
+| Drowned Knight | 37 | 400 | 36 | Slashing | Bludgeoning, Light | Slashing, Dark |
+| The Mire King (elite) | 40 | 1,170 | 56 | Bludgeoning | Water | Piercing |
+| Road Bandit | 38 | 380 | 38 | Slashing | Bludgeoning | Piercing |
+| Bandit Archer | 41 | 360 | 40 | Piercing | Slashing | Water |
+| Bandit Captain (boss) | 45 | 1,500 | 62 | Slashing | Piercing, Dark | Bludgeoning |
+| Cave Bat | 42 | 350 | 34 | Piercing | Piercing, Light | Earth |
+| Ash Lizard | 46 | 520 | 42 | Piercing | Bludgeoning | Fire, Slashing |
+| Scorchback (elite) | 49 | 1,050 | 56 | Slashing | Water | Fire, Piercing |
+| Charred Husk | 48 | 600 | 46 | Bludgeoning | Slashing, Water | Fire, Dark |
+| Rock Golem | 50 | 800 | 52 | Bludgeoning | Bludgeoning | Slashing, Piercing, Water |
+| Kiln Golem (elite) | 54 | 1,300 | 64 | Bludgeoning | Earth | Fire, Slashing |
+| Magma Slug | 53 | 600 | 46 | Bludgeoning | Earth, Piercing | Fire, Bludgeoning |
+| Ember Imp | 56 | 650 | 59 magic | Fire | Water, Slashing | Fire |
+| Magmaw (elite) | 59 | 1,500 | 70 magic | Fire | Piercing, Dark | Fire, Water |
+| Cinder Wyrmling | 58 | 680 | 60 | Slashing | Dark, Slashing | Fire, Light |
+| Ash Cultist | 61 | 620 | 64 magic | Dark | Light, Bludgeoning | Dark, Earth |
+| Cinder Drake (boss) | 65 | 3,120 | 96 | Slashing | Earth | Fire, Bludgeoning |
 
 - **Classes come out close:** with their usual gear, the best attack spell for the area and a healing spell, every class kills within about 10% of the others in each area, except the Guardian. A shield makes it about 20% slower but it takes the least damage (pace sims, v0.22.0).
 
-- **Bosses** are only found while exploring, from Exploration 10, 30 and 50 (v0.9.0). The old rule (defeat 25 of the area's enemies) is gone.
-- **Moonsilver and Emberite areas** come later.
+- **Bosses** are only found while exploring (v0.9.0). Since v0.23.0, each region's boss is only met in its boss area, and the **elites** are met in the normal areas and fought on the Fight page once beaten enough (see §8).
+- **Moonsilver and Emberite regions** come later.
 
 ### Drops
 - **Every enemy:** materials from its tier (ore, logs, raw fish) and a small chance at a gem.
 - **Every kill:** counts as an action for the Lucky Coin roll.
-- **Bosses:** a trophy (Captain's Badge, Mire Crown, Drake Scale) every kill, plus a **guaranteed Lucky Coin the first time ever** you beat each one.
+- **Region bosses** (v0.23.0: The Goblin King, the Bandit Captain and the Cinder Drake): a trophy every kill, plus a **guaranteed Lucky Coin the first time ever** you beat each one, and their unique with 1 in 25 wins. **Elites:** a trophy every kill (it sells; theirs are worth less, since they can be fought again and again), and no coin. **Boss-area enemies** drop about twice what the region's others do, with more gold and better gem odds.
 - **Gold** (v0.20.0): from bandits, Fen Witches, The Mire King and Ember Imps (see Towns, gold and tools in §5).
 - **Combat-only materials** for the best gear come later.
 
@@ -685,6 +746,7 @@ Attack spells always **keep enough mana for one support spell**, so healing gets
 |---|---|---|---|---|---|
 | Ember Dart | 1 | 10 | 2s | 4s | 3 |
 | Frost Needle | 20 | 20 | 2s | 5s | 5 |
+| Dusk Shard (v0.23.0, Dark) | 30 | 27 | 2s | 5.5s | 6 |
 | Stone Spear | 40 | 35 | 2.5s | 6s | 8 |
 | Storm Lance | 60 | 55 | 2.5s | 7s | 12 |
 | Starfall | 80 | 80 | 3s | 8s | 16 |
@@ -718,7 +780,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 ## 8. Exploration
 *(Built in v0.9.0, Milestone 6. All numbers are first guesses.)*
 
-- **What you explore:** the three Fight areas: Greenmeadow Road, Mirewood Marsh and Cinder Caves (decided 2026-12-12).
+- **What you explore:** twelve areas in three regions (v0.23.0; the three Fight areas before). See **Regions, elites and boss areas** below.
 - **The action:** exploring is an action like any other (one thing at a time). The hero walks for **5 seconds**, then something turns up. It runs offline too.
 - **Fully automatic:** encounters resolve on their own and nothing pauses for input.
 - **Supplies:** HP only comes back at the slow always-on rate while exploring (see §6), without the Shelter. Mana refills as usual. Food, "Eat below", "Heal below" and the spell slots are the same as on the Fight page, and the hero can cast the support spell while walking.
@@ -732,31 +794,27 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 
   | Area | Exploring itself | Spot, cache, trap or shrine | Enemies | Boss | Average |
   |---|---|---|---|---|---|
-  | Greenmeadow Road | 2 | +3.3 | +2 / 4.5 / 8 | +25 | about 6 |
-  | Mirewood Marsh | 20 | +8.3 | +15 / 24 / 32 | +117 | about 34 |
-  | Cinder Caves | 100 | +20 | +35 / 80 / 65 | +312 | about 133 |
+  | Greenmeadow | 2 | +3.3 | +2 / 4.5 / 8 | +25 | about 6 |
+  | Mirewood | 20 | +8.3 | +15 / 24 / 32 | +117 | about 34 |
+  | Cinder | 100 | +20 | +35 / 80 / 65 | +312 | about 133 |
 
   - A spot gives a third of its own skill XP (a rich spot triple, and one you can't work yet still counts). An enemy gives a tenth of its max HP.
   - Greenmeadow's base is low on purpose, so early levels don't fly by.
-  - In a whole first life (pace bot), the Bandit Captain falls at about **1.9 h**, Mirewood Marsh opens at **3.5 h**, The Mire King falls at **8 h**, Cinder Caves opens at **9 h** and the Cinder Drake falls at about **18 h**. Exploration 100 takes about 85 hours of exploring (147 before).
+  - In a whole first life (pace bot, v0.23.0), the hero beats The Goblin King at about 3.5 h, reaches Mirewood at 4.3 h and Cinder at 9.8 h, opens Drake's Roost at about 16 h and beats the Cinder Drake at about **17.7 h** (15.5 h before the regions). Later lives take about **14.5 h** (12.5 to 12.8 before). A hero in a hurry can skip the Bandit Captain: about 6 in 10 test lives beat him before moving on to Cinder. Exploration 100 takes about 85 hours of exploring.
 - **Walking trains nothing else:** skill and attribute XP come from the encounters.
-- **New areas:** Mirewood Marsh opens at **Exploration 20** and Cinder Caves at **40**. Levels 60 and 80 are kept for the later Moonsilver and Emberite areas.
-- **Enemies turn up gradually (v0.12.1, decided 2026-12-13):** each area's three regular enemies start appearing at different Exploration levels instead of all at once: **Greenmeadow Road 1 / 4 / 7** (Field Rat, Wild Boar, Road Bandit), **Mirewood Marsh 20 / 23 / 26** and **Cinder Caves 40 / 43 / 46**. The Explore page shows when the others turn up, the Fight page says so on their cards, and a pop-up says when a new one starts to appear. Before this, a brand-new hero met Road Bandits in the first minutes and fell 6–11 times in the first hour; now it's 0–2.
-- **Bosses** need two things (decided 2026-12-13, v0.10.1): the area must be **charted** (every spot and regular enemy there unlocked for idle play) **and** Exploration must reach the boss level: Bandit Captain at **10**, The Mire King at **30** and Cinder Drake at **50**. Then about **1 in 10** enemy encounters is the boss. Charting means you never meet a boss in an area you haven't unlocked, even if you levelled Exploration elsewhere. Rebirth resets finds, so each life charts again. The Explore page shows what a boss is still waiting on, and a pop-up says when it starts to roam.
-- **Area mastery** (0–100 per area, never resets): a fixed **75 / 150 / 250** mastery XP per encounter (Greenmeadow Road / Mirewood Marsh / Cinder Caves), on the usual curve. Each level makes walking **0.25% faster** (25% at 100), which also means more encounters an hour.
+- **New regions:** Mirewood opens at **Exploration 20** and Cinder at **40** (their first areas). Levels 60 and 80 are kept for the later Moonsilver and Emberite regions.
+- **Enemies turn up gradually (v0.12.1, decided 2026-12-13):** since v0.23.0 the areas themselves open at those levels (Greenmeadow 1 / 4 / 7, Mirewood 20 / 23 / 26, Cinder 40 / 43 / 46), with two enemies each. A brand-new hero only meets Field Rats and Brook Crabs.
+- **Elites** need two things (v0.23.0; bosses worked this way from v0.10.1): the area must be **charted** (every spot and regular enemy there unlocked for idle play) **and** Exploration must reach the elite's level (+3 / +6 / +10 from the region's level). Then about **1 in 4** enemy encounters there is the elite. The Explore page shows what an elite is still waiting on, and a pop-up says when it starts to roam.
+- **Area mastery** (0–100 per area, never resets; each of the twelve areas has its own since v0.23.0, and saves copied the old area's to all four of its region): a fixed **75 / 150 / 250** mastery XP per encounter (Greenmeadow Road / Mirewood Marsh / Cinder Caves), on the usual curve. Each level makes walking **0.25% faster** (25% at 100), which also means more encounters an hour.
 
 ### Finds unlock idle play (decided 2026-12-12)
 - Every gathering spot and regular enemy must be **found while exploring** before it can be done idly on the Skills or Fight pages.
-- **How many finds:** 10 for tier 1, +5 per tier after that:
-  - **10** in Greenmeadow Road (Pine, Copper, Shiner, Sunpetal, Meadow Hare and its three enemies).
-  - **15** in Mirewood Marsh (Birch, Iron, Trout, Marshmint, Marsh Otter and its three enemies).
-  - **20** in Cinder Caves (Oak, Cobalt, Pike, Emberleaf, Ember Fox and its three enemies).
-  - Each area has 7 gathering spots since v0.20.0 (Foraging joined in v0.13.0, Hunting in v0.14.0, Extracting in v0.16.0, someone to rob in v0.20.0), so charting means 10 unlocks.
+- **How many finds (v0.23.0):** **6 / 8 / 10** by tier (10 / 15 / 20 before), for each spot and regular enemy, and as many **wins** over an elite. A normal area has three spots and two enemies to chart, a boss area one spot and two enemies.
 - A find counts the moment the encounter appears, win or lose.
 - Skill levels still apply: idle Birch needs 15 finds **and** Woodcutting 20. A spot you're too low for still counts as a find, but the hero can't work it.
 - **Bosses are only found while exploring.** They aren't on the Fight page.
 - **Gathering tiers 4–5** (Ashwood, Moonsilver, Glass Eel, Ironbark, Emberite, Ember Koi) wait for later areas.
-- **Finds reset** when you're reborn, along with the Exploration level. **Old Trails** in the rebirth shop needs 2 fewer finds per rank (Greenmeadow Road 10 → 8 → 6).
+- **Finds reset** when you're reborn, along with the Exploration level. **Old Trails** in the rebirth shop needs 2 fewer finds per rank (Greenmeadow 6 → 4 → 2; elites too).
 
 ### Encounters
 | Encounter | Chance | What happens |
@@ -772,6 +830,17 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Your past life's grave** (v0.10.0): after a rebirth, about **1 in 1,000** encounters is your last life's grave, **once per life**, in any area. It holds **10% of each Bank stack** that life left behind (rounded down). Only the newest grave counts: being reborn again before finding it replaces it.
 - **Lucky Coins:** every encounter rolls **2×** the usual coin chance. The kill or gather itself doesn't roll again.
 - **Luck** improves treasure caches (above). It never changes Lucky Coin odds.
+
+### Regions, elites and boss areas (v0.23.0, Milestone 17)
+*(Decided 2026-12-18. All numbers are first guesses.)*
+
+- **Regions:** each gear tier is a region of **three normal areas** and a **boss area** (tables in §6). Each region's seven spots are spread over its areas, so no area has wood, ore and fish together. A spot can be in two areas, and its finds count in both.
+- **Normal areas** open with Exploration, each with two enemies and an **elite**: a stronger enemy that roams once the area is charted (above). An elite's finds are **wins**; enough of them (6 / 8 / 10) and it can be fought on the Fight page too.
+- **Boss areas** open once each of the region's three elites has been beaten **3 times in this life**. They have one spot, rich 1 in 4 times, and more fights (70% of encounters), with better drops.
+- **The boss comes around** after **10 kills** of the boss area's enemies, while exploring it. Then each enemy met there has a **1 in 4** chance to be the boss. Every win puts the count up by **10** (10, then 20, then 30…). Kills on the Fight page don't count.
+- **The count resets** after **30 minutes in a row** away from the boss area (anything but exploring it, offline too). Coming back sooner keeps it, and the 30 minutes start over the next time the hero leaves. The Explore and Fight pages show the count and the time left.
+- **Rewards:** see Drops in §6, and Boss uniques in §5.
+- **Pace (pace bot):** a first life beats The Goblin King at about 3.5 h, reaches Mirewood at 4.3 h and Cinder at 9.8 h, opens Drake's Roost at about 16 h and beats the Cinder Drake at about **17.7 h** (15.5 h before the regions). Later lives take about **14.5 h** (12.5 to 12.8 before). A hero in a hurry can skip the Bandit Captain: about 6 in 10 test lives beat him before moving on to Cinder.
 
 ### Ideas for later (not built)
 - **Landmarks** that raise an area's discovery (cut from Milestone 6, decided 2026-12-12).
@@ -804,7 +873,7 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 *(Built in v0.10.0, Milestone 7. Prices and numbers are first guesses.)*
 
 - **Unlocks** the first time you beat the **Cinder Drake** in Cinder Caves (decided 2026-12-12). After that, it's always available and always **your choice**. There's no timer and no aging.
-- **Time to first rebirth** is however long it takes to beat the Cinder Drake: about **17–19 hours** of active play after the Milestone 8 tuning (see PACE-REPORT.md).
+- **Time to first rebirth** is however long it takes to beat the Cinder Drake: about **17 to 18 hours** of active play since the regions (v0.23.0; 15.5 hours before, see §14).
 - **Rebirth payoff is meant to be modest (decided 2026-12-13):** each life is only a little faster than the last, and coins come slowly after the first life. Later areas and tiers will be hard enough that a hero needs to be reborn a few times to clear them, so the shop shouldn't race ahead of them.
 - **Where:** the Hero page's **Rebirth** tab (it appears once rebirth unlocks). It shows your life number, coins held and Luck, the upgrades you own, and what you lose and keep.
 - **The rebirth screen:** **Begin rebirth…** opens the shop. Buy and undo freely: your Luck after spending updates as you go. The next life's class is picked there too (v0.21.0), or later on the Hero page. **Not yet** closes it and refunds everything. **Be reborn** asks you to confirm ("This can't be undone"), then Life 2 (3, 4…) begins.
@@ -865,8 +934,8 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 | Full Orbit (v0.21.0) | Own every upgrade of one planet | 1 |
 | Second Sign (v0.21.0) | Attune to another class's constellation | 1 |
 | Monster Hunter / Monster Slayer | 100 / 1,000 kills | 1 each |
-| Bossbreaker | Beat all three bosses | 1 |
-| (Area) Charted | Unlock every spot and enemy in Greenmeadow Road, Mirewood Marsh, Cinder Caves | 1 each |
+| Bossbreaker | Beat The Goblin King, the Bandit Captain and the Cinder Drake (the three old bosses before v0.23.0) | 1 |
+| (Region) Charted | Unlock every spot and enemy in all four areas of Greenmeadow, Mirewood, Cinder (one area each before v0.23.0; earned ones stay earned) | 1 each |
 | Practiced Hands | Any gathering or crafting action to mastery 50 | 1 |
 | True Master | Any gathering or crafting action to mastery 100 | 2 |
 | Born Again | Your first rebirth | 1 |
@@ -940,6 +1009,8 @@ You approve each milestone's plan before it's built, and get a playable test bui
 
 18. ✅ **Balance pass** (v0.22.0): poison halved; shortbow, longbow and mace a little weaker; shields stronger and blocks stop the whole hit; the Quartz Ring halved and the Starstone Ring stronger; stealing pays less and getting caught hurts; and damage types for every weapon, spell and enemy. First Cinder Drake win in about 15.5 h (16.9 h before), and 12.5 h in the second and third lives as other classes (13.5 and 13.7 h before). Nearly all of that comes from the stronger shields: the test hero carries one, and falls about 5 times a life instead of 7 (17.5 h with shields as they were). Stealing about a tenth of the time: 16.8 h (17.8 h before), with about 20,000 gold stolen in a life instead of 34,000 (pace bot, 200 sets of three lives and 150 single lives each).
 
+19. ✅ **Regions** (v0.23.0, Milestone 17): each tier became a region of three areas and a boss area, with 15 new enemies, 9 elites (the Mire King among them), The Goblin King, the bandits moved to Mirewood, three boss uniques, the hands slot with hand armor for every set, and Dusk Shard, the first Dark spell. Tuned with the pace bot: finds 6 / 8 / 10 (8 / 12 / 16 in the plan), elites 1 in 4 of an area's enemies once it's charted (1 in 10 in the plan), Cinder's elites and Drake's Roost's enemies a little weaker, and the Magma Slug's hits physical. First Cinder Drake win in about 17.7 h (15.5 h before), and about 14.5 h in the second and third lives (12.8 and 12.5 h before), studying now and then; stealing about a tenth of the time, 18.4 h (16.8 h before). Test heroes fall about 1.6 times a life (pace bot, 200 sets of three lives, 150 stealing lives and 100 first lives).
+
 **Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses, and the rest of the new skills planned in **§16**.
 
 ---
@@ -955,7 +1026,7 @@ These don't block early milestones and will be proposed when we reach them:
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
 - **Street encounters in towns:** exploring a town's streets (decided 2026-12-16: later, see TODO.md).
 - ~~Balance pass~~: done in v0.22.0 (see §14). Measured and left as they were: armor sets, off-hand daggers, the other rings, amulets, enchantments, potions, the camp, farming, tool prices, planets and constellations, and charting (it sets the pace in Mirewood and Cinder, about 2 and 3 hours after the boss's Exploration level; left slow on purpose). Another balance check comes after the region overhaul.
-- **Regions:** break each tier into a region with a few areas that each offer different things, each with its own boss (the user's idea, 2026-12-17). Planned after the balance pass, with its own plan. It can bring Dark enemies and spells, and gear that resists damage types.
+- ~~Regions~~: done in v0.23.0 (see §8). Hero resistances to damage types come with the later regions.
 - ~~Astrology details~~: decided (see §5). Planets are for skills, and constellations belong to the hero's class.
 - **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).
 - **World name and story.**

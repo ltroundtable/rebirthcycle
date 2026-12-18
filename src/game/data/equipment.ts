@@ -42,6 +42,8 @@ const GEAR_TYPES: GearType[] = [
   { id: 'dagger', name: 'Dagger', slot: 'weapon', levelOffset: 0, ore: 1, logs: 1, damage: 3, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', offhand: true, blurb: 'Light and quick.' },
   { id: 'helmet', name: 'Helmet', slot: 'helmet', levelOffset: 2, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Keeps your head attached.' },
   { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 5, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Metal-capped and sturdy.' },
+  // v0.23.0: the hands slot.
+  { id: 'gauntlets', name: 'Gauntlets', slot: 'hands', levelOffset: 7, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Riveted plates over a leather glove.' },
   { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 8, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A well-balanced blade.' },
   { id: 'rapier', name: 'Rapier', slot: 'weapon', levelOffset: 10, ore: 2, logs: 1, damage: 4, speedMs: 2000, scales: 'Strength and Dexterity', scaleAttrs: ['str', 'dex'], requires: 'dex', blurb: 'Long, thin and precise.' },
   { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 11, ore: 3, logs: 1, damage: 7, speedMs: 3200, scales: 'Strength and Constitution', scaleAttrs: ['str', 'con'], requires: 'str', blurb: 'Slow, heavy and crushing.' },

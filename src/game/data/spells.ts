@@ -60,6 +60,8 @@ const support = (
 export const SPELLS: SpellDef[] = [
   attack('ember_dart', 'Ember Dart', 1, 10, 2000, 4000, 3, 'spell_ember_dart', 'A flick of the wrist and a hissing spark.'),
   attack('frost_needle', 'Frost Needle', 20, 20, 2000, 5000, 5, 'spell_frost_needle', 'A sliver of ice, thin as a pin and twice as sharp.'),
+  // v0.23.0: the first Dark spell.
+  attack('dusk_shard', 'Dusk Shard', 30, 27, 2000, 5500, 6, 'spell_dusk_shard', 'A splinter of night that cuts from the inside.'),
   attack('stone_spear', 'Stone Spear', 40, 35, 2500, 6000, 8, 'spell_stone_spear', 'Tears a spike of rock from the ground and throws it.'),
   attack('storm_lance', 'Storm Lance', 60, 55, 2500, 7000, 12, 'spell_storm_lance', 'A crack of lightning, aimed.'),
   attack('starfall', 'Starfall', 80, 80, 3000, 8000, 16, 'spell_starfall', 'Pulls down a little piece of the night sky.'),
@@ -71,7 +73,7 @@ export const SPELLS: SpellDef[] = [
 ];
 
 /** Each attack spell's element (v0.22.0). */
-const ELEMENTS: Record<string, DamageType> = { ember_dart: 'fire', frost_needle: 'water', stone_spear: 'earth', storm_lance: 'air', starfall: 'light' };
+const ELEMENTS: Record<string, DamageType> = { ember_dart: 'fire', frost_needle: 'water', dusk_shard: 'dark', stone_spear: 'earth', storm_lance: 'air', starfall: 'light' };
 for (const s of SPELLS) if (ELEMENTS[s.id]) s.element = ELEMENTS[s.id];
 
 export const SPELL_BY_ID: Record<string, SpellDef> = Object.fromEntries(SPELLS.map((s) => [s.id, s]));

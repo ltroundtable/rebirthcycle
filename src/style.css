@@ -3684,3 +3684,60 @@ textarea.code[hidden] {
     flex: 1 1 100%;
   }
 }
+
+/* ---- Regions (v0.23.0) ---- */
+.region-picker {
+  margin-bottom: 12px;
+}
+
+.region-picker .tier-tabs {
+  margin-bottom: 6px;
+}
+
+/* The region's areas sit under the region tabs, a little smaller. */
+.tier-tabs.area-tabs .tier-tab {
+  padding: 5px 10px;
+  font-size: 12px;
+  align-items: center;
+}
+
+.tier-tab.boss-area {
+  border-style: dashed;
+}
+
+.tier-tab.boss-area.active {
+  border-style: solid;
+}
+
+.region-enemies {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.area-enemies-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.area-enemies-title .tier-tab-level {
+  color: var(--muted);
+}
+
+.enemy-card.elite,
+.find-row.elite {
+  border-color: var(--accent-2);
+}
+
+.unique-line {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+.drop-icon.unique-drop {
+  outline: 1px solid var(--accent-2);
+  border-radius: 3px;
+}

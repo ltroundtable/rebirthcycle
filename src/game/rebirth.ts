@@ -100,6 +100,7 @@ export function performRebirth(state: GameState, plan: RebirthPlan, now: number)
     campBuilt: { ...state.stats.campBuilt },
     toolsOwned: { ...state.stats.toolsOwned },
     townsReached: [...state.stats.townsReached],
+    areasCharted: [...state.stats.areasCharted],
   };
   next.achievements = [...state.achievements];
   next.itemsSeen = [...state.itemsSeen];

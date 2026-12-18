@@ -8,8 +8,8 @@ import { ATTRIBUTES } from '../game/data/attributes';
 import { PLANETS } from '../game/data/astrology';
 import { CLASSES } from '../game/data/classes';
 import { maxHp } from '../game/combat';
-import { areaForFind, enemyAppearLevel, EXPLORE_AREAS, exploreArea } from '../game/data/exploration';
-import { bossAppears } from '../game/explore';
+import { areasForFind, bossAreaOf, BOSS_KILLS_FIRST, EXPLORE_AREAS, exploreArea, type ExploreAreaDef } from '../game/data/exploration';
+import { eliteAppears } from '../game/explore';
 import { areaCharted } from '../game/finds';
 import type { GameState } from '../game/state';
 import { ENEMIES } from '../game/data/combat';
@@ -147,25 +147,23 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
   if (skill === 'husbandry') {
     return ANIMALS_RAISED.map((a) => ({ level: a.level, name: a.name, text: `Unlocked: raising ${a.plural} (${a.name})` }));
   }
-  // Exploration: new areas and towns, the enemies that start turning up, and each area's boss (it also needs the area charted).
-  return EXPLORE_AREAS.flatMap((a) => [
-    ...TOWNS.filter((t) => t.areaId === a.id).map((t) => ({ level: t.unlockLevel, name: `town:${t.id}`, text: `You reach ${t.name}, ${t.what}. It's on the Towns page` })),
-    ...(a.unlockLevel > 1 ? [{ level: a.unlockLevel, name: a.name, text: `Unlocked: exploring ${a.name}` }] : []),
-    ...a.enemyIds
-      .filter((id) => enemyAppearLevel(a, id) > a.unlockLevel)
-      .map((id) => ({ level: enemyAppearLevel(a, id), name: `enemy:${id}`, text: `${ENEMIES[id]?.name ?? 'A new enemy'} now turns up in ${a.name}` })),
-    {
-      level: a.bossLevel,
-      name: `boss:${a.id}`,
-      text: areaCharted(state, a)
-        ? bossRoamsText(a)
-        : `${ENEMIES[a.bossId]?.name ?? 'The boss'} will roam ${a.name} once it's charted`,
-    },
-  ]);
+  // Exploration: new areas and towns, and each area's elite (it also needs the area charted). Boss areas open
+  // with elite wins instead (v0.23.0).
+  return [
+    ...TOWNS.map((t) => ({ level: t.unlockLevel, name: `town:${t.id}`, text: `You reach ${t.name}, ${t.what}. It's on the Towns page` })),
+    ...EXPLORE_AREAS.filter((a) => a.kind === 'normal').flatMap((a) => [
+      ...(a.unlockLevel > 1 ? [{ level: a.unlockLevel, name: a.name, text: `Unlocked: exploring ${a.name}` }] : []),
+      {
+        level: a.eliteLevel,
+        name: `elite:${a.id}`,
+        text: areaCharted(state, a) ? eliteRoamsText(a) : `${ENEMIES[a.eliteId ?? '']?.name ?? 'The elite'} will roam ${a.name} once it's charted`,
+      },
+    ]),
+  ];
 }
 
-function bossRoamsText(area: (typeof EXPLORE_AREAS)[number]): string {
-  return `${ENEMIES[area.bossId]?.name ?? 'A boss'} now roams ${area.name}`;
+function eliteRoamsText(area: ExploreAreaDef): string {
+  return `${ENEMIES[area.eliteId ?? '']?.name ?? 'An elite'} now roams ${area.name}`;
 }
 
 const ALL_TABS: TabId[] = ['skills', ...SKILL_IDS, 'fight', 'towns', 'bank', 'hero', 'achievements', 'log', 'settings'];
@@ -378,10 +376,10 @@ export class App implements AppContext {
         const where = key.startsWith('combat:') ? 'the Fight page' : `${SKILLS[key.split(':')[0] as SkillId]?.name ?? 'its skill'}`;
         if (target) pop(`found:${key}`, `Unlocked: ${target.name} (${where})`, 'good');
       }
-      // The last unlock that charts an area wakes its boss (if Exploration is high enough already).
+      // The last unlock that charts an area wakes its elite (if Exploration is high enough already).
       for (const area of EXPLORE_AREAS) {
-        const charting = summary.unlocks.some((key) => areaForFind(key)?.id === area.id);
-        if (charting && bossAppears(this.game.state, area)) pop(`unlock:boss:${area.id}`, bossRoamsText(area), 'good');
+        const charting = summary.unlocks.some((key) => areasForFind(key).some((a) => a.id === area.id));
+        if (charting && area.eliteId && eliteAppears(this.game.state, area)) pop(`unlock:elite:${area.id}`, eliteRoamsText(area), 'good');
       }
     }
     if (popups.items || popups.gold) this.toastItems(summary, popups);
@@ -415,6 +413,19 @@ export class App implements AppContext {
         icon: sprite(buildingSprite(id, level), 24),
       });
     }
+    // A region's boss area opens once each of its elites has been beaten 3 times (v0.23.0).
+    for (const regionId of summary.bossAreasOpened) {
+      const area = bossAreaOf(regionId);
+      const boss = area?.bossId ? ENEMIES[area.bossId] : undefined;
+      if (area && boss) {
+        this.toaster.toast(`${area.name} is open! ${boss.name} comes around after ${BOSS_KILLS_FIRST} kills there (Explore)`, 'good', { key: `boss-area:${regionId}`, icon: sprite(area.art, 24) });
+      }
+    }
+    // A boss's own piece of gear (v0.23.0).
+    for (const key of summary.uniques) {
+      const view = itemView(key);
+      if (view) this.toaster.toast(`Rare drop: ${view.name}!`, 'good', { key: `unique:${key}`, icon: sprite(view.sprite, 24) });
+    }
     for (const bossId of summary.hideouts) {
       const den = GATHERING.thieving.nodes.find((n) => n.mark?.bossId === bossId);
       if (den) this.toaster.toast(`${den.name} is open to thieves now (Thieving level ${den.level})`, 'good', { key: `hideout:${bossId}`, icon: sprite(den.sprite, 24) });
@@ -427,7 +438,7 @@ export class App implements AppContext {
     if (summary.luckyCoins > 0) this.showLuckyCoin(summary.luckyCoins, summary.bossCoins);
 
     // Refresh on level-ups and unlocks, and when the Cinder Drake first falls (the Hero page gains its Rebirth tab).
-    if (summary.levelUps.length > 0 || summary.unlocks.length > 0 || summary.built.length > 0 || summary.hideouts.length > 0 || summary.bossCoins.includes(REBIRTH_BOSS_ID)) this.refresh();
+    if (summary.levelUps.length > 0 || summary.unlocks.length > 0 || summary.built.length > 0 || summary.hideouts.length > 0 || summary.bossAreasOpened.length > 0 || summary.bossCoins.includes(REBIRTH_BOSS_ID)) this.refresh();
     else this.view?.onSummary?.(summary);
     this.glowLevelUps(summary);
   }

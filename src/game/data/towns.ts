@@ -10,6 +10,7 @@ export interface TownDef {
   name: string;
   /** "a village" */
   what: string;
+  /** The region it's in (v0.23.0; the old areas' ids are the regions' now). */
   areaId: string;
   tier: number;
   /** Exploration level that opens it. */

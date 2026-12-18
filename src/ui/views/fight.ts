@@ -10,10 +10,10 @@ import {
   spellMana,
   type HeroStats,
 } from '../../game/combat';
-import { AREAS, ENEMIES, heroHitChance, type EnemyDef } from '../../game/data/combat';
-import { enemyAppearLevel, enemyFindKey, exploreArea } from '../../game/data/exploration';
+import { ENEMIES, heroHitChance, REGIONS, type EnemyDef } from '../../game/data/combat';
+import { areaForFind, enemyFindKey, exploreArea, regionAreas } from '../../game/data/exploration';
 import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
-import { bossWaitingOn, enemyAppears } from '../../game/explore';
+import { areaLockText, areaUnlocked, bossDue, bossTrack, eliteWaitingOn } from '../../game/explore';
 import { SPELL_BY_ID, type SpellDef } from '../../game/data/spells';
 import type { GameState } from '../../game/state';
 import { ITEMS } from '../../game/data/items';
@@ -31,8 +31,8 @@ import { matchupText, weaknessLine } from './damageTypes';
 import { DAMAGE_TYPES } from '../../game/data/damage';
 import { suppliesRow } from './supplies';
 
-/** Remembers the open area while the page is rebuilt. */
-let selectedAreaId = AREAS[0].id;
+/** Remembers the open region while the page is rebuilt. */
+let selectedRegionId = REGIONS[0].id;
 /** Combat log lines survive page rebuilds during a session. */
 const logLines: string[] = [];
 const LOG_LIMIT = 8;
@@ -120,25 +120,25 @@ export function fightView(ctx: AppContext): View {
 
   // ---------- Areas and enemies ----------
   const tabs = h('div', { class: 'tier-tabs' });
-  const grid = h('div', { class: 'card-grid enemy-grid' });
+  const grid = h('div', { class: 'region-enemies' });
   let cards: { enemy: EnemyDef; update: () => void }[] = [];
 
   function renderTabs() {
     tabs.replaceChildren(
-      ...AREAS.map((area) =>
+      ...REGIONS.map((region) =>
         h(
           'button',
           {
             type: 'button',
-            class: `tier-tab${area.id === selectedAreaId ? ' active' : ''}`,
+            class: `tier-tab${region.id === selectedRegionId ? ' active' : ''}`,
             onClick: () => {
-              selectedAreaId = area.id;
+              selectedRegionId = region.id;
               renderTabs();
               renderCards();
             },
           },
-          area.name,
-          h('span', { class: 'tier-tab-level' }, area.gearHint),
+          region.name,
+          h('span', { class: 'tier-tab-level' }, `${region.gearHint} gear`),
         ),
       ),
     );
@@ -146,7 +146,7 @@ export function fightView(ctx: AppContext): View {
 
   function makeCard(enemy: EnemyDef) {
     const key = enemyFindKey(enemy.id);
-    const area = exploreArea(enemy.areaId);
+    const area = exploreArea(enemy.areaId) ?? areaForFind(key);
     const killsText = h('div', { class: 'card-meta' });
     const masteryText = h('span', { class: 'card-mastery-text' });
     const masteryBar = bar('mastery');
@@ -160,13 +160,17 @@ export function fightView(ctx: AppContext): View {
           ? sprite('gem_quartz', 18, 'drop-icon')
           : sprite(ITEMS[d.itemId]?.sprite ?? 'gem_quartz', 18, 'drop-icon'),
       ),
+      ...(enemy.unique ? [sprite(ITEMS[enemy.unique.itemId]?.sprite ?? 'gem_quartz', 18, 'drop-icon unique-drop')] : []),
     );
+    const uniqueText = enemy.unique
+      ? h('div', { class: 'card-meta unique-line' }, `1 in ${Math.round(1 / enemy.unique.chance)} wins: ${ITEMS[enemy.unique.itemId]?.name ?? 'its own gear'}`)
+      : null;
     // Bosses are only fought while exploring, so their card is information only.
     const card = h(
       enemy.boss ? 'div' : 'button',
       {
         type: enemy.boss ? undefined : 'button',
-        class: `card enemy-card${enemy.boss ? ' boss explore-only' : ''}`,
+        class: `card enemy-card${enemy.boss ? ' boss explore-only' : ''}${enemy.elite ? ' elite' : ''}`,
         'aria-label': enemy.boss ? undefined : `Fight ${enemy.name}`,
         onClick: () => {
           if (enemy.boss) return;
@@ -181,7 +185,7 @@ export function fightView(ctx: AppContext): View {
         },
       },
       h('div', { class: 'card-art' }, sprite(enemy.sprite, 64)),
-      h('div', { class: 'card-title' }, enemy.boss ? `${enemy.name} (Boss)` : enemy.name),
+      h('div', { class: 'card-title' }, enemy.boss ? `${enemy.name} (Boss)` : enemy.elite ? `${enemy.name} (Elite)` : enemy.name),
       h('div', { class: 'card-meta' }, `Level ${enemy.level} · ${fmt(enemy.maxHp)} HP`),
       h(
         'div',
@@ -191,6 +195,7 @@ export function fightView(ctx: AppContext): View {
       h('div', { class: 'card-meta' }, `${enemy.armor} armor · ${enemy.magicResist} magic resist`),
       weaknessLine(enemy),
       drops,
+      uniqueText,
       lockText,
       coinText,
       killsText,
@@ -200,18 +205,22 @@ export function fightView(ctx: AppContext): View {
     function update() {
       const s = game.state;
       if (enemy.boss) {
-        const waiting = area ? bossWaitingOn(s, area) : null;
-        setText(lockText, `Only found while exploring ${area?.name ?? 'here'}${waiting ? `, ${waiting}` : ' (it roams there now)'}`);
+        if (area && !areaUnlocked(s, area)) setText(lockText, `Only found while exploring ${area.name}. ${areaLockText(s, area)} to open it.`);
+        else if (area) {
+          const t = bossTrack(s, area.id);
+          setText(lockText, `Only found while exploring ${area.name}: ${bossDue(s, area) ? 'it can come around any time now' : `comes around after ${t.need - t.kills} more kills there`}`);
+        }
       } else {
         const unlocked = isFound(s, key);
         card.classList.toggle('locked', !unlocked);
+        const waiting = enemy.elite && area ? eliteWaitingOn(s, area) : null;
         setText(
           lockText,
           unlocked
             ? ''
-            : area && !enemyAppears(s, area, enemy.id)
-              ? `Turns up while exploring ${area.name} from Exploration ${enemyAppearLevel(area, enemy.id)}`
-              : `Found ${foundCount(s, key)} / ${area ? areaFindsNeeded(s, area) : '?'} while exploring`,
+            : waiting
+              ? `Roams ${area?.name ?? 'its area'} ${waiting}`
+              : `${enemy.elite ? 'Beaten' : 'Found'} ${foundCount(s, key)} / ${area ? areaFindsNeeded(s, area) : '?'} while exploring ${area?.name ?? ''}`,
         );
       }
       if (coinText) {
@@ -226,12 +235,22 @@ export function fightView(ctx: AppContext): View {
     return { enemy, card, update };
   }
 
+  // v0.23.0: the region's four areas, each with its enemies and its elite (or, in the boss area, its boss).
   function renderCards() {
-    const area = AREAS.find((a) => a.id === selectedAreaId) ?? AREAS[0];
-    const made = [...area.enemyIds, area.bossId].map((id) => makeCard(ENEMIES[id]));
-    cards = made;
-    grid.replaceChildren(...made.map((c) => c.card));
-    for (const c of made) c.update();
+    cards = [];
+    const sections = regionAreas(selectedRegionId).map((area) => {
+      const ids = [...area.enemyIds, ...(area.eliteId ? [area.eliteId] : []), ...(area.bossId ? [area.bossId] : [])];
+      const made = ids.flatMap((id) => (ENEMIES[id] ? [makeCard(ENEMIES[id])] : []));
+      cards.push(...made);
+      return h(
+        'section',
+        { class: 'area-enemies' },
+        h('h3', { class: 'area-enemies-title' }, sprite(area.art, 18), area.name, area.kind === 'boss' ? h('span', { class: 'tier-tab-level' }, 'Boss area') : null),
+        h('div', { class: 'card-grid enemy-grid' }, ...made.map((c) => c.card)),
+      );
+    });
+    grid.replaceChildren(...sections);
+    for (const c of cards) c.update();
   }
 
   // ---------- Per-frame update ----------

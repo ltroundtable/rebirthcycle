@@ -9,40 +9,44 @@ import { EVENT_MULTIPLIER, PLANET_FOR_SKILL, SECOND_CHANCE } from './data/astrol
 import { autoEat, freshFoe, heroStats, landChance, newBattle, openingTimerMs, pushLine, runBattle, theName } from './combat';
 import { ENEMIES, enemyHitChance, XP_PER_DAMAGE_DODGED, XP_PER_DAMAGE_TAKEN, type EnemyDef } from './data/combat';
 import {
-  BOSS_SHARE,
+  BOSS_CHANCE,
+  BOSS_KILLS_FIRST,
+  BOSS_KILLS_STEP,
+  BOSS_RESET_MS,
   CACHE_QTY,
   CACHE_RARE_BASE,
   CACHE_RARE_PER_LUCK,
   CACHE_ROLLS,
-  ENCOUNTER_WEIGHTS,
+  ELITE_SHARE,
+  ELITE_WINS_FOR_BOSS_AREA,
   enemyFindKey,
   EXPLORE_COIN_MULTIPLIER,
   exploreArea,
   findXp,
   gatherFindKey,
   killXp,
-  RICH_CHANCE,
+  regionElites,
   RICH_MULTIPLIER,
   SHRINE_MS,
   SHRINE_XP_BONUS,
   TRAP_DAMAGE_SHARE,
   WALK_MS,
   type EncounterKind,
+  type EncounterWeights,
   type ExploreAreaDef,
-  enemyAppearLevel,
 } from './data/exploration';
 import { findNode, GATHERING } from './data/gathering';
 import { takeStealHit } from './steal';
 import { ITEMS } from './data/items';
 import { GRAVE_CHANCE } from './data/rebirth';
 import { SKILLS, type GatheringSkillId } from './data/skills';
-import { areaChartProgress, areaCharted, findsNeededFor, foundCount } from './finds';
+import { areaChartProgress, areaCharted, findsNeededFor, foundCount, noteCharted } from './finds';
 import { upgradeRank } from './upgrades';
 import { itemView } from './itemInfo';
 import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addAttributeXp, addItem, addMasteryXp, addXp } from './rewards';
 import { hasPlanet, planetSpeed } from './stars';
-import { TRIP_LOG_LINES, type ExploreState, type GameState } from './state';
+import { TRIP_LOG_LINES, type BossAreaState, type ExploreState, type GameState } from './state';
 import { pushFightFx, type Summary } from './summary';
 import { beginFight } from './potions';
 import { levelForXp } from './xp';
@@ -71,33 +75,84 @@ export function explorationLevel(state: GameState): number {
   return levelForXp(state.skills.exploration.xp);
 }
 
+/** Wins over an elite in this life (they count as its finds, v0.23.0). */
+export function eliteWins(state: GameState, eliteId: string): number {
+  return foundCount(state, enemyFindKey(eliteId));
+}
+
+/** A boss area opens once each of its region's three elites has been beaten 3 times in this life (v0.23.0). */
+export function bossAreaOpen(state: GameState, regionId: string): boolean {
+  return regionElites(regionId).every((id) => eliteWins(state, id) >= ELITE_WINS_FOR_BOSS_AREA);
+}
+
+/** A normal area opens with Exploration; a boss area once the region's elites are beaten enough. */
 export function areaUnlocked(state: GameState, area: ExploreAreaDef): boolean {
-  return explorationLevel(state) >= area.unlockLevel;
+  return area.kind === 'boss' ? bossAreaOpen(state, area.regionId) : explorationLevel(state) >= area.unlockLevel;
+}
+
+/** What a locked area is waiting on, e.g. "Reach Exploration 4" or "Beat each of Greenmeadow's elites 3 times (2/3, 0/3, 0/3)". */
+export function areaLockText(state: GameState, area: ExploreAreaDef): string {
+  if (area.kind !== 'boss') return `Reach Exploration ${area.unlockLevel}`;
+  const wins = regionElites(area.regionId).map((id) => `${ENEMIES[id]?.name ?? id} ${Math.min(eliteWins(state, id), ELITE_WINS_FOR_BOSS_AREA)}/${ELITE_WINS_FOR_BOSS_AREA}`);
+  return `Beat each of the region's elites ${ELITE_WINS_FOR_BOSS_AREA} times (${wins.join(', ')})`;
 }
 
 /**
- * Whether the area's boss can turn up while exploring it: the area must be charted (every spot
- * and enemy unlocked) and Exploration must reach the boss level (decided 2026-12-13).
+ * Whether the area's elite can turn up while exploring it: the area must be charted (every spot and
+ * enemy unlocked) and Exploration must reach the elite's level (v0.23.0; bosses worked this way before).
  */
-export function bossAppears(state: GameState, area: ExploreAreaDef): boolean {
-  return explorationLevel(state) >= area.bossLevel && areaCharted(state, area);
+export function eliteAppears(state: GameState, area: ExploreAreaDef): boolean {
+  return area.eliteId !== null && explorationLevel(state) >= area.eliteLevel && areaCharted(state, area);
 }
 
-/** What the boss is still waiting on, e.g. "once Greenmeadow Road is charted (4/6) and you reach Exploration 10", or null. */
-export function bossWaitingOn(state: GameState, area: ExploreAreaDef): string | null {
+/** What the elite is still waiting on, e.g. "once Brookside is charted (4/5) and you reach Exploration 4", or null. */
+export function eliteWaitingOn(state: GameState, area: ExploreAreaDef): string | null {
   const chart = areaChartProgress(state, area);
   const charted = chart.have >= chart.need;
-  const levelMet = explorationLevel(state) >= area.bossLevel;
+  const levelMet = explorationLevel(state) >= area.eliteLevel;
   const chartText = `${area.name} is charted (${chart.have}/${chart.need} unlocked)`;
-  if (!charted && !levelMet) return `once ${chartText} and you reach Exploration ${area.bossLevel}`;
+  if (!charted && !levelMet) return `once ${chartText} and you reach Exploration ${area.eliteLevel}`;
   if (!charted) return `once ${chartText}`;
-  if (!levelMet) return `once you reach Exploration ${area.bossLevel}`;
+  if (!levelMet) return `once you reach Exploration ${area.eliteLevel}`;
   return null;
 }
 
-/** Whether a regular enemy turns up yet: each appears from its own Exploration level (v0.12.1). */
-export function enemyAppears(state: GameState, area: ExploreAreaDef, enemyId: string): boolean {
-  return explorationLevel(state) >= enemyAppearLevel(area, enemyId);
+/** A boss area's count (kills toward the boss, and how many it needs), or the fresh one. */
+export function bossTrack(state: GameState, areaId: string): BossAreaState {
+  return state.bossAreas[areaId] ?? { kills: 0, need: BOSS_KILLS_FIRST, awayMs: 0 };
+}
+
+/** Whether the boss can come around now: enough kills in its area since the last win. */
+export function bossDue(state: GameState, area: ExploreAreaDef): boolean {
+  if (area.kind !== 'boss') return false;
+  const t = bossTrack(state, area.id);
+  return t.kills >= t.need;
+}
+
+/** Counts a kill in a boss area toward its boss, or (the boss itself) puts the count up by 10 for next time. */
+function countBossAreaKill(state: GameState, area: ExploreAreaDef, enemy: EnemyDef): void {
+  if (area.kind !== 'boss') return;
+  const t = { ...bossTrack(state, area.id), awayMs: 0 };
+  if (enemy.id === area.bossId) {
+    t.kills = 0;
+    t.need += BOSS_KILLS_STEP;
+  } else {
+    t.kills++;
+  }
+  state.bossAreas[area.id] = t;
+}
+
+/** Called as time passes: a boss area the hero is away from counts down to its reset (offline too). */
+export function tickBossAreas(state: GameState, ms: number): void {
+  const here = state.explore?.areaId;
+  for (const [id, t] of Object.entries(state.bossAreas)) {
+    if (id === here) {
+      t.awayMs = 0;
+      continue;
+    }
+    t.awayMs += ms;
+    if (t.awayMs >= BOSS_RESET_MS) delete state.bossAreas[id];
+  }
 }
 
 export function areaMasteryKey(areaId: string): string {
@@ -129,16 +184,16 @@ const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.
 export const aOrAn = (name: string) => (/^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`);
 
 /** How likely each kind of encounter is (weights out of 100). With Rove's help, caches and shrines double and the rest makes room. */
-export function encounterWeights(state: GameState): Record<EncounterKind, number> {
-  const w = ENCOUNTER_WEIGHTS;
+export function encounterWeights(state: GameState, area: ExploreAreaDef): EncounterWeights {
+  const w = area.weights;
   if (!hasPlanet(state, 'exploration', 'major2')) return w;
   const more = (w.cache + w.shrine) * (EVENT_MULTIPLIER - 1);
   const rest = 1 - more / (w.enemy + w.gather);
   return { enemy: w.enemy * rest, gather: w.gather * rest, cache: w.cache * EVENT_MULTIPLIER, trap: w.trap, shrine: w.shrine * EVENT_MULTIPLIER };
 }
 
-function rollKind(state: GameState): EncounterKind {
-  const entries = Object.entries(encounterWeights(state)) as [EncounterKind, number][];
+function rollKind(state: GameState, area: ExploreAreaDef): EncounterKind {
+  const entries = Object.entries(encounterWeights(state, area)) as [EncounterKind, number][];
   const total = entries.reduce((sum, [, w]) => sum + w, 0);
   let roll = Math.random() * total;
   for (const [kind, weight] of entries) {
@@ -163,6 +218,7 @@ function countFind(state: GameState, summary: Summary, key: string, unlockLine: 
   if (needed !== null && before < needed && after >= needed) {
     summary.unlocks.push(key);
     journal(summary, unlockLine);
+    noteCharted(state);
   }
 }
 
@@ -175,16 +231,19 @@ function startWalk(state: GameState, ex: ExploreState, area: ExploreAreaDef): vo
 }
 
 function meetEnemy(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
-  const boss = bossAppears(state, area) && Math.random() < BOSS_SHARE;
-  const here = area.enemyIds.filter((e) => enemyAppears(state, area, e));
-  const id = boss ? area.bossId : pick(here.length ? here : area.enemyIds.slice(0, 1));
+  // A boss area's boss comes around once enough of its enemies have fallen (v0.23.0); a normal area's elite
+  // roams once the area is charted.
+  const boss = area.bossId !== null && bossDue(state, area) && Math.random() < BOSS_CHANCE;
+  const elite = !boss && area.eliteId !== null && eliteAppears(state, area) && Math.random() < ELITE_SHARE;
+  const id = boss ? area.bossId! : elite ? area.eliteId! : pick(area.enemyIds);
   const enemy = ENEMIES[id];
   if (!enemy) {
     startWalk(state, ex, area);
     return;
   }
-  countFind(state, summary, enemyFindKey(id), `${enemy.name} unlocked: you can now fight it on the Fight page.`);
-  journal(summary, boss ? `${capitalize(theName(enemy))} blocks the path!` : `${capitalize(aOrAn(enemy.name))} attacks!`);
+  // An elite's finds are wins, counted when it's beaten (in onKill).
+  if (!boss && !elite) countFind(state, summary, enemyFindKey(id), `${enemy.name} unlocked: you can now fight it on the Fight page.`);
+  journal(summary, boss ? `${capitalize(theName(enemy))} blocks the path!` : elite ? `${capitalize(theName(enemy))} crosses your path!` : `${capitalize(aOrAn(enemy.name))} attacks!`);
   ex.phase = 'fight';
   ex.phaseMs = 0;
   ex.spot = null;
@@ -207,7 +266,7 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
   }
   const skill = SKILLS[spot.skill];
   const words = SPOT_WORDS[spot.skill];
-  const rich = Math.random() < RICH_CHANCE + campBonus(state, 'lookout');
+  const rich = Math.random() < area.richChance + campBonus(state, 'lookout');
   countFind(
     state,
     summary,
@@ -375,7 +434,7 @@ function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
     return;
   }
 
-  const kind = rollKind(state);
+  const kind = rollKind(state, area);
   if (kind === 'enemy') {
     meetEnemy(state, ex, area, summary); // the kill counts as the action
     return;
@@ -419,6 +478,7 @@ export function advanceExplore(state: GameState, ms: number, summary: Summary): 
         },
         killed(enemy: EnemyDef) {
           journal(summary, `You defeated ${theName(enemy)} (${gainFindXp(state, killXp(enemy), summary)}).`);
+          countBossAreaKill(state, area, enemy);
           startWalk(state, ex, area);
         },
         stop(message: string) {

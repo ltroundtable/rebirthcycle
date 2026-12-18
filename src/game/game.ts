@@ -3,7 +3,7 @@ import { describeAction, type ActionInfo } from './actions';
 import { hasAutoExplore } from './camp';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
-import { maxHp, maxMana, newBattle, openingTimerMs, spellUnlocked } from './combat';
+import { maxHp, maxMana, newBattle, openingTimerMs, spellUnlocked, theName } from './combat';
 import { ATTRIBUTES } from './data/attributes';
 import { ENEMIES } from './data/combat';
 import { areaForFind, enemyFindKey, exploreArea } from './data/exploration';
@@ -124,9 +124,10 @@ export class Game {
     const key = enemyFindKey(enemyId);
     if (!isFound(this.state, key)) {
       const area = areaForFind(key);
+      const name = theName(enemy);
       return area
-        ? `Find the ${enemy.name} while exploring ${area.name} to fight it here (${foundCount(this.state, key)}/${areaFindsNeeded(this.state, area)}).`
-        : `The ${enemy.name} can't be found yet.`;
+        ? `${enemy.elite ? 'Beat' : 'Find'} ${name} while exploring ${area.name} to fight it here (${foundCount(this.state, key)}/${areaFindsNeeded(this.state, area)}).`
+        : `${name} can't be found yet.`;
     }
     this.state.action = null;
     this.state.explore = null;

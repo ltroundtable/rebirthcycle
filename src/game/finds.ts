@@ -1,7 +1,7 @@
 // Finds: gathering spots and enemies unlock for idle play once exploring has turned them up
 // enough times. Finds belong to this life (rebirth resets them).
 
-import { enemyFindKey, findsNeeded, gatherFindKey, type ExploreAreaDef } from './data/exploration';
+import { enemyFindKey, EXPLORE_AREAS, findsNeeded, gatherFindKey, type ExploreAreaDef } from './data/exploration';
 import type { GameState } from './state';
 import { findsReduction } from './upgrades';
 
@@ -20,7 +20,7 @@ export function findsNeededFor(state: GameState, key: string): number | null {
   return needed === null ? null : Math.max(1, needed - findsReduction(state));
 }
 
-/** An area's spots and regular enemies (not its boss), as find keys. */
+/** An area's spots and regular enemies (not its elite or boss), as find keys. */
 export function areaFindKeys(area: ExploreAreaDef): string[] {
   return [...area.spots.map((spot) => gatherFindKey(spot.skill, spot.nodeId)), ...area.enemyIds.map(enemyFindKey)];
 }
@@ -35,6 +35,11 @@ export function areaChartProgress(state: GameState, area: ExploreAreaDef): { hav
 export function areaCharted(state: GameState, area: ExploreAreaDef): boolean {
   const p = areaChartProgress(state, area);
   return p.have >= p.need;
+}
+
+/** Records every area that is charted now in the lifetime list (the Completion Log). */
+export function noteCharted(state: GameState): void {
+  for (const a of EXPLORE_AREAS) if (!state.stats.areasCharted.includes(a.id) && areaCharted(state, a)) state.stats.areasCharted.push(a.id);
 }
 
 /** Whether a gathering spot or enemy ("woodcutting:pine", "combat:field_rat") is unlocked for idle play. */

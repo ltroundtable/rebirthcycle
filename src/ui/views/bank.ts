@@ -33,6 +33,9 @@ export function heroExtras(hero: HeroStats): string[] {
   if (hero.freeSpell) out.push(`${pctText(hero.freeSpell)} free spell`);
   if (hero.leech || hero.offhandLeech) out.push(`leeching ${pctText(hero.leech)}${hero.offhandLeech ? ` (off hand ${pctText(hero.offhandLeech)})` : ''}`);
   if (hero.protection) out.push(`−${pctText(hero.protection)} damage taken`);
+  if (hero.lifesteal) out.push(`lifesteal ${pctText(hero.lifesteal)} +${pctText(hero.lifestealPerMissing)} per 10% HP missing`);
+  if (hero.riposte) out.push(`${pctText(hero.riposte)} riposte`);
+  if (hero.burn) out.push(`burns attackers ${pctText(hero.burn)} (at least ${hero.burnMin})`);
   return out;
 }
 
@@ -59,6 +62,10 @@ export function armorExtras(stats: GearStats): string[] {
   if (stats.leech) out.push(`Heals ${pctText(stats.leech)} of damage dealt`);
   if (stats.protection) out.push(`−${pctText(stats.protection)} damage taken`);
   if (stats.stealth) out.push(`−${pctText(stats.stealth)} chance of being caught stealing`);
+  // Boss uniques (v0.23.0).
+  if (stats.lifesteal) out.push(`Heals ${pctText(stats.lifesteal)} of weapon and spell damage dealt, +${pctText(stats.lifestealPerMissing ?? 0)} for every 10% of HP you're missing`);
+  if (stats.riposte) out.push(`${pctText(stats.riposte)} of attacks are a riposte: 150% damage, and the enemy starts its attack over`);
+  if (stats.burn) out.push(`Burns enemies that attack you up close for ${pctText(stats.burn)} of the damage you take (at least ${stats.burnMin ?? 0}), as fire`);
   return out;
 }
 
@@ -157,6 +164,9 @@ function comparePanel(game: Game, key: string): HTMLElement {
   extraRow('Leeching', (g) => g.leech, pctText);
   extraRow('Damage taken', (g) => g.protection, (n) => `−${pctText(n)}`);
   extraRow('Caught stealing', (g) => g.stealth, (n) => `−${pctText(n)}`);
+  extraRow('Lifesteal', (g) => g.lifesteal, pctText);
+  extraRow('Riposte', (g) => g.riposte, pctText);
+  extraRow('Burn', (g) => g.burn, pctText);
   const hands = (k: string | null) => (k ? (itemView(k)?.def.gear?.twoHanded ? 'Two' : 'One') : dash);
   if (slot === 'weapon' && (hands(worn) === 'Two' || hands(key) === 'Two')) rows.push(['Hands', hands(worn), hands(key)]);
   if (req(worn) !== dash || req(key) !== dash) rows.push(['Requires', req(worn), req(key)]);

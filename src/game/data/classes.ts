@@ -121,7 +121,7 @@ type ClassSpec = Omit<ClassDef, 'stars'> & { effects: [string, Partial<StarEffec
 
 const CLASS_LIST: ClassSpec[] = [
   {
-    id: 'warrior', name: 'Warrior', constellation: 'Bear', sprite: 'stars_warrior', slot: 'weapon', kinds: ['sword', 'club', 'mace', 'spear'],
+    id: 'warrior', name: 'Warrior', constellation: 'Bear', sprite: 'stars_warrior', slot: 'weapon', kinds: ['sword', 'sabre', 'club', 'mace', 'spear'],
     gearText: 'a sword, club, mace or spear', blurb: 'Hits hard, and harder when cornered.',
     effects: [
       ['+5% weapon damage', { weaponDamage: 0.05 }],

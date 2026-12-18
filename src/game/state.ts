@@ -42,8 +42,10 @@ import { noTools } from './data/towns';
  *      `stats.toolsOwned` and `stats.townsReached`. Gold is an item in the Bank.
  * v22: Astrology and classes: `planets`, `heroClass` and `attuned` (this life), `constellations` (kept through
  *      rebirth), class levels in `mastery` ("class:warrior"), and what constellations track in a fight.
+ * v23: regions: twelve areas in place of three (old area ids and mastery move to the new areas), elite wins in
+ *      `found`, `bossAreas` (each boss area's count, this life), `stats.areasCharted`, and the hands slot.
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -113,7 +115,14 @@ export interface ExploreState {
   battle: CombatState;
 }
 
-export const GEAR_SLOTS: GearSlot[] = ['weapon', 'offhand', 'helmet', 'body', 'boots', 'amulet', 'ring'];
+export const GEAR_SLOTS: GearSlot[] = ['weapon', 'offhand', 'helmet', 'body', 'hands', 'boots', 'amulet', 'ring'];
+
+/** A boss area's count (v0.23.0): kills since the boss last fell, how many it needs, and time away from the area. */
+export interface BossAreaState {
+  kills: number;
+  need: number;
+  awayMs: number;
+}
 
 export interface ActiveAction {
   skill: SkillId;
@@ -177,6 +186,11 @@ export interface GameState {
   constellations: Record<string, boolean>;
   /** Bosses beaten in this life, which opens their hideouts to Thieving. (`stats` has the lifetime counts.) */
   bossesBeaten: string[];
+  /**
+   * Each boss area's count toward its boss, in this life (v0.23.0). A boss area with no entry starts at 0 of 10.
+   * Thirty minutes in a row away from the area removes its entry.
+   */
+  bossAreas: Record<string, BossAreaState>;
   /** Once-per-life items already stolen in this life (the thief's outfit and the Weighted Scales). */
   uniquesFound: string[];
   action: ActiveAction | null;
@@ -233,6 +247,8 @@ export interface GameState {
     toolsOwned: Record<GatheringSkillId, number>;
     /** Towns ever reached (the Completion Log). */
     townsReached: string[];
+    /** Areas ever charted, in any life (the Completion Log, v0.23.0). */
+    areasCharted: string[];
   };
   /** Rebirth: survives every rebirth. */
   rebirth: {
@@ -284,7 +300,7 @@ export function newGame(now: number): GameState {
     mastery: {},
     inventory: {},
     // Every life starts with a Copper Dagger in hand (v0.12.1), so the first fights aren't bare-handed.
-    equipment: { weapon: STARTING_WEAPON, offhand: null, helmet: null, body: null, boots: null, amulet: null, ring: null },
+    equipment: { weapon: STARTING_WEAPON, offhand: null, helmet: null, body: null, hands: null, boots: null, amulet: null, ring: null },
     camp: emptyCamp(),
     farm: emptyFarm(),
     tools: noTools(),
@@ -293,6 +309,7 @@ export function newGame(now: number): GameState {
     attuned: null,
     constellations: {},
     bossesBeaten: [],
+    bossAreas: {},
     uniquesFound: [],
     action: null,
     combat: null,
@@ -302,7 +319,7 @@ export function newGame(now: number): GameState {
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
     combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6, potionKey: null, poisonKey: null },
-    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0, campBuilt: emptyCamp(), harvests: 0, steals: 0, toolsOwned: noTools(), townsReached: [] },
+    stats: { actionsCompleted: 0, luckyCoinsFound: 0, kills: {}, bossCoinsClaimed: [], masterworks: 0, campBuilt: emptyCamp(), harvests: 0, steals: 0, toolsOwned: noTools(), townsReached: [], areasCharted: [] },
     rebirth: { life: 1, upgrades: {}, grave: null },
     achievements: [],
     itemsSeen: [STARTING_WEAPON],

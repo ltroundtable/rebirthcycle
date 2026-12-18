@@ -34,6 +34,7 @@ import {
   MANA_REGEN_BASE,
   MANA_REGEN_PER_WIS,
   RESPAWN_MS,
+  RIPOSTE_MULTIPLIER,
   SPELL_DAMAGE_PER_INT,
   SPELL_MASTERY_POWER_PER_LEVEL,
   SPELL_MASTERY_XP_PER_MANA,
@@ -46,7 +47,10 @@ import {
   XP_PER_HEALING,
   type EnemyDef,
 } from './data/combat';
+import { ELITE_WINS_FOR_BOSS_AREA, enemyFindKey, regionElites, REGION_OF_ENEMY } from './data/exploration';
 import { GATHERING } from './data/gathering';
+import { findsNeededFor, noteCharted } from './finds';
+import { rollQuality } from './quality';
 import { LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID, spellMasteryKey, type SpellDef, type SpellKind } from './data/spells';
 import { foodHealBonus, gearStats, itemView } from './itemInfo';
@@ -123,6 +127,14 @@ export interface HeroStats {
   offhandLeech: number;
   /** Protection: share taken off all damage, after armor and magic resistance. */
   protection: number;
+  /** Grasping Gloves (v0.23.0): share of weapon and spell damage that heals, plus more per 10% of HP missing. */
+  lifesteal: number;
+  lifestealPerMissing: number;
+  /** Captain's Sabre: chance a main-hand attack is a riposte. */
+  riposte: number;
+  /** Cinder Crown: burns an enemy that attacks up close, for this share of the damage taken (at least burnMin). */
+  burn: number;
+  burnMin: number;
   /** The thief's outfit: taken off the chance of being caught stealing. */
   stealth: number;
   maxMana: number;
@@ -166,6 +178,11 @@ export function heroStats(state: GameState): HeroStats {
   let freeSpell = 0;
   let gearCrit = 0;
   let protection = 0;
+  let lifesteal = 0;
+  let lifestealPerMissing = 0;
+  let riposte = 0;
+  let burn = 0;
+  let burnMin = 0;
   for (const slot of GEAR_SLOTS) {
     const key = slot === 'offhand' ? offhandKey : state.equipment[slot];
     const g = key ? gearStats(key) : null;
@@ -183,6 +200,12 @@ export function heroStats(state: GameState): HeroStats {
     freeSpell += g.freeSpell ?? 0;
     gearCrit += g.crit ?? 0;
     protection += g.protection ?? 0;
+    lifesteal += g.lifesteal ?? 0;
+    lifestealPerMissing += g.lifestealPerMissing ?? 0;
+    // The sabre's riposte is the main hand's own.
+    if (slot === 'weapon') riposte += g.riposte ?? 0;
+    burn += g.burn ?? 0;
+    burnMin += g.burnMin ?? 0;
   }
 
   armor *= 1 + stars.armor;
@@ -219,6 +242,11 @@ export function heroStats(state: GameState): HeroStats {
     leech: weapon?.leech ?? 0,
     offhandLeech: offhand?.leech ?? 0,
     protection: protection + stars.protection,
+    lifesteal,
+    lifestealPerMissing,
+    riposte,
+    burn,
+    burnMin,
     stealth: heroStealth(state),
     maxMana: maxMana(state),
     manaRegen: (MANA_REGEN_BASE + MANA_REGEN_PER_WIS * level(state, 'wis')) * (1 + gearMana + stars.manaRegen),
@@ -300,7 +328,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** "the Wild Boar", but "The Mire King" (already has its own article). */
 export function theName(enemy: EnemyDef): string {
-  return enemy.name.startsWith('The ') ? enemy.name : `the ${enemy.name}`;
+  return enemy.named || enemy.name.startsWith('The ') ? enemy.name : `the ${enemy.name}`;
 }
 const TheName = (enemy: EnemyDef) => { const n = theName(enemy); return n.charAt(0).toUpperCase() + n.slice(1); };
 const variance = () => DAMAGE_VARIANCE[0] + Math.random() * (DAMAGE_VARIANCE[1] - DAMAGE_VARIANCE[0]);
@@ -404,6 +432,7 @@ function onKill(b: Battle, enemy: EnemyDef): void {
   state.stats.kills[enemy.id] = (state.stats.kills[enemy.id] ?? 0) + 1;
   summary.kills[enemy.id] = (summary.kills[enemy.id] ?? 0) + 1;
   addMasteryXp(state, enemyMasteryKey(enemy.id), enemy.masteryPerKill, summary);
+  if (enemy.elite) countEliteWin(b, enemy);
   // A kill with the class's own gear also raises the class, by as much.
   const heroClass = state.heroClass ? CLASS_BY_ID[state.heroClass] : null;
   if (heroClass && holdsClassGear(state, heroClass)) addMasteryXp(state, classKey(heroClass.id), enemy.masteryPerKill, summary);
@@ -424,6 +453,15 @@ function onKill(b: Battle, enemy: EnemyDef): void {
     }
   }
 
+  // A boss's own piece of gear (v0.23.0): a chance with every win, in a quality its mastery helps.
+  if (enemy.unique && Math.random() < enemy.unique.chance) {
+    const quality = rollQuality(masteryLevel(state.mastery[enemyMasteryKey(enemy.id)] ?? 0));
+    const key = quality === 'common' ? enemy.unique.itemId : `${enemy.unique.itemId}@${quality}`;
+    addItem(state, key, 1, summary);
+    summary.uniques.push(key);
+    log(b, `${TheName(enemy)} drops ${itemView(key)?.name ?? 'something special'}!`);
+  }
+
   // On the Fight page every kill is an action, so it can drop a Lucky Coin like any other.
   if (b.hooks.killRollsCoin) rollLuckyCoin(state, summary);
   // Beating a boss opens its hideout to thieves for the rest of this life.
@@ -439,6 +477,35 @@ function onKill(b: Battle, enemy: EnemyDef): void {
     summary.luckyCoins++;
     summary.bossCoins.push(enemy.id);
   }
+}
+
+/**
+ * An elite's wins are its finds (v0.23.0): enough of them, and it can be fought on the Fight page. Beating each of a
+ * region's elites 3 times opens the region's boss area.
+ */
+function countEliteWin(b: Battle, enemy: EnemyDef): void {
+  const { state, summary } = b;
+  const key = enemyFindKey(enemy.id);
+  const before = state.found[key] ?? 0;
+  state.found[key] = before + 1;
+  const needed = findsNeededFor(state, key);
+  if (needed !== null && before < needed && before + 1 >= needed) {
+    summary.unlocks.push(key);
+    log(b, `${TheName(enemy)} can now be fought on the Fight page.`);
+    noteCharted(state);
+  }
+  const regionId = REGION_OF_ENEMY[enemy.id];
+  if (regionId && before + 1 === ELITE_WINS_FOR_BOSS_AREA) {
+    const open = regionElites(regionId).every((id) => (state.found[enemyFindKey(id)] ?? 0) >= ELITE_WINS_FOR_BOSS_AREA);
+    if (open) summary.bossAreasOpened.push(regionId);
+  }
+}
+
+/** Grasping Gloves: the share of damage dealt that heals right now (more the more HP is missing). */
+function lifestealShare(b: Battle, hero: HeroStats): number {
+  if (hero.lifesteal <= 0 && hero.lifestealPerMissing <= 0) return 0;
+  const missing = Math.max(0, 1 - b.state.hero.hp / hero.maxHp);
+  return hero.lifesteal + hero.lifestealPerMissing * Math.floor(missing * 10 + 1e-9);
 }
 
 /**
@@ -689,7 +756,9 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
         refunded = true;
         state.hero.mana = Math.min(hero.maxMana, state.hero.mana + spellMana(hero, spell));
       }
-      log(b, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits ${theName(enemy)} ${again ? 'again ' : ''}for ${dmg}${typeNote(enemy, spell.element ?? null)}${refund ? ', and its mana comes back' : ''}.`);
+      const stolen = Math.min(lifestealShare(b, hero) * Math.min(dmg, c.enemyHp), hero.maxHp - state.hero.hp);
+      if (stolen > 0) state.hero.hp += stolen;
+      log(b, `${crit ? 'Critical! ' : ''}Your ${spell.name} hits ${theName(enemy)} ${again ? 'again ' : ''}for ${dmg}${typeNote(enemy, spell.element ?? null)}${refund ? ', and its mana comes back' : ''}${stolen >= 0.05 ? ` (+${round1(stolen)} HP)` : ''}.`);
       pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
       return hitEnemy(b, enemy, dmg, ['int'], crit);
     };
@@ -702,7 +771,12 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   // The Bear: every 5th weapon attack's main hit is a strong one.
   c.attacks = ((c.attacks || 0) + 1) % STRONG_ATTACK_EVERY;
   const strong = hero.stars.fifthAttack > 0 && c.attacks === 0;
-  if (weaponStrike(b, hero, enemy, strong ? { ...main, damage: main.damage * (1 + hero.stars.fifthAttack), strong } : main)) return true;
+  // The Captain's Sabre: now and then a riposte, 150% damage, and the enemy has to start its attack over.
+  const riposte = hero.riposte > 0 && Math.random() < hero.riposte;
+  let first = strong ? { ...main, damage: main.damage * (1 + hero.stars.fifthAttack), strong } : main;
+  if (riposte) first = { ...first, damage: first.damage * RIPOSTE_MULTIPLIER, riposte: true };
+  if (weaponStrike(b, hero, enemy, first)) return true;
+  if (riposte) c.enemyTimerMs = Math.min(c.enemyTimerMs, 0);
   // An off-hand dagger strikes right after, with its own roll to hit (it trains Dexterity, as daggers do).
   if (
     hero.offhandDamage > 0 &&
@@ -727,6 +801,8 @@ interface Strike {
   leech: number;
   /** The Bear's strong attack (its damage is already in `damage`). */
   strong?: boolean;
+  /** The Captain's Sabre's riposte (its damage is already in `damage`). */
+  riposte?: boolean;
   /** Its damage type (v0.22.0), against the enemy's weaknesses and resistances. */
   type: DamageType | null;
 }
@@ -746,12 +822,13 @@ function weaponStrike(b: Battle, hero: HeroStats, enemy: EnemyDef, strike: Strik
   let dmg = strike.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction) * typeMultiplier(enemy, strike.type) * situation(b, hero, enemy);
   if (crit) dmg *= hero.critMultiplier;
   dmg = Math.max(0.5, round1(dmg));
-  // Leeching heals from the damage the enemy had left to take. It isn't a spell, so it doesn't train Wisdom.
-  const leeched = Math.min(strike.leech * Math.min(dmg, c.enemyHp), hero.maxHp - state.hero.hp);
+  // Leeching (and Grasping Gloves) heal from the damage the enemy had left to take. It isn't a spell, so it doesn't train Wisdom.
+  const leeched = Math.min((strike.leech + lifestealShare(b, hero)) * Math.min(dmg, c.enemyHp), hero.maxHp - state.hero.hp);
   if (leeched > 0) state.hero.hp += leeched;
   const drained = leeched >= 0.05 ? ` (+${round1(leeched)} HP)` : '';
   const note = typeNote(enemy, strike.type);
-  if (strike.hand === 'main') log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} ${strike.strong ? 'with all your strength ' : ''}for ${dmg}${note}${drained}.`);
+  if (strike.hand === 'main' && strike.riposte) log(b, `${crit ? 'Critical riposte!' : 'Riposte!'} You hit ${enemy.name} for ${dmg}${note}${drained}, and it has to start its attack over.`);
+  else if (strike.hand === 'main') log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} ${strike.strong ? 'with all your strength ' : ''}for ${dmg}${note}${drained}.`);
   else log(b, `${crit ? 'Critical! ' : ''}Your ${strike.hand === 'off' ? 'off-hand dagger' : 'extra attack'} hits ${theName(enemy)} for ${dmg}${note}${drained}.`);
   pushFightFx(b.summary, { on: 'enemy', kind: crit ? 'crit' : 'hit', amount: dmg });
   // A coated weapon poisons the enemy: a new hit restarts the poison (it doesn't stack). Only the main
@@ -771,6 +848,7 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
     log(b, magic ? `You dodge ${theName(enemy)}'s spell.` : `You dodge ${theName(enemy)}'s attack.`);
     pushFightFx(summary, { on: 'hero', kind: 'dodge', amount: 0 });
     b.c.poised = true;
+    burnAttacker(b, hero, enemy, 0);
     return;
   }
   // A shield can block a physical hit (v0.15.0). Since v0.22.0 a blocked hit does no damage at all.
@@ -805,6 +883,20 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
   }
   // Food is instant and doesn't use the action bar.
   autoEat(state, hero, summary, b.lines);
+  burnAttacker(b, hero, enemy, dmg);
+}
+
+/**
+ * The Cinder Crown (v0.23.0): an enemy that attacks up close (not with magic, not from a distance) is burned for a
+ * share of the damage the hero took, at least a little, even when the attack missed. It's fire, so weaknesses
+ * and resistances count. Returns true if the burn finished the enemy.
+ */
+function burnAttacker(b: Battle, hero: HeroStats, enemy: EnemyDef, taken: number): boolean {
+  if (hero.burn <= 0 || enemy.attackType === 'magic' || enemy.ranged || b.c.enemyHp <= 0) return false;
+  const dmg = Math.max(0.5, round1(Math.max(hero.burnMin, hero.burn * taken) * typeMultiplier(enemy, 'fire')));
+  log(b, `Your crown burns ${theName(enemy)} for ${dmg}${typeNote(enemy, 'fire')}.`);
+  pushFightFx(b.summary, { on: 'enemy', kind: 'hit', amount: dmg });
+  return hitEnemy(b, enemy, dmg, [], false);
 }
 
 /**

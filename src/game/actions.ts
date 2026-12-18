@@ -29,7 +29,7 @@ import {
   type BuildingId,
 } from './data/construction';
 import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe, type Recipe } from './data/crafting';
-import { areaForFind, exploreArea, gatherFindKey } from './data/exploration';
+import { areaForFind, areaNamesForFind, exploreArea, gatherFindKey } from './data/exploration';
 import { ANIMALS_RAISED, CROP_BY_ID, RAISED_BY_ID } from './data/growing';
 import { findNode, GATHERING, LUCKY_COIN_CHANCE, type GatherNode, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
@@ -267,11 +267,13 @@ export function spotLock(state: GameState, skillId: GatheringSkillId, node: Gath
   const area = areaForFind(key);
   if (!area) return { short: 'Found in a later area', long: `${node.name} is found in a later area.` };
   const count = [foundCount(state, key), areaFindsNeeded(state, area)];
+  // A spot can be in two areas of its region (v0.23.0).
+  const where = areaNamesForFind(key);
   return {
-    short: `Found ${count.join(' / ')} exploring ${area.name}`,
+    short: `Found ${count.join(' / ')} exploring ${where}`,
     long: node.mark
-      ? `Meet ${node.mark.the} while exploring ${area.name} to rob them here (${count.join('/')}).`
-      : `Find ${node.name} while exploring ${area.name} to gather it here (${count.join('/')}).`,
+      ? `Meet ${node.mark.the} while exploring ${where} to rob them here (${count.join('/')}).`
+      : `Find ${node.name} while exploring ${where} to gather it here (${count.join('/')}).`,
   };
 }
 

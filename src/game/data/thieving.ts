@@ -85,10 +85,11 @@ const MARKS: MarkDef[] = [
     finds: [{ chance: 1 / 8, text: '2 Pine Planks or 2 Bricks', sprite: 'plank_pine', options: [{ itemId: 'pine_plank', qty: 2 }, { itemId: 'brick', qty: 2 }] }],
   },
   {
-    id: 'bandit_camp', name: 'Bandit Camp', the: 'the Bandit Camp', tier: 1, kind: 'hideout', bossId: 'bandit_captain', sprite: 'mark_bandit_camp',
+    // v0.23.0: the bandits moved to Mirewood, so Greenmeadow's hideout is the Goblin King's (the id stays, and with it the mastery).
+    id: 'bandit_camp', name: "Goblin King's Stash", the: "the Goblin King's Stash", tier: 1, kind: 'hideout', bossId: 'goblin_king', sprite: 'mark_goblin_stash',
     finds: [
       { chance: 1 / 100, text: 'An Iron weapon', sprite: 'sword_iron', options: one('iron_dagger', 'iron_sword', 'iron_rapier', 'iron_mace'), quality: 0 },
-      { chance: 1 / 250, text: "Bandit's Mask", sprite: 'bandits_mask', options: one('bandits_mask'), once: true },
+      { chance: 1 / 250, text: "Sneak's Mask", sprite: 'bandits_mask', options: one('bandits_mask'), once: true },
     ],
   },
 
@@ -112,7 +113,8 @@ const MARKS: MarkDef[] = [
     ],
   },
   {
-    id: 'sunken_court', name: 'Sunken Court', the: 'the Sunken Court', tier: 2, kind: 'hideout', bossId: 'mire_king', sprite: 'mark_sunken_court',
+    // v0.23.0: the Mire King is an elite now, and Mirewood's boss is the Bandit Captain: this is their camp (the id stays).
+    id: 'sunken_court', name: 'Bandit Camp', the: 'the Bandit Camp', tier: 2, kind: 'hideout', bossId: 'bandit_captain', sprite: 'mark_bandit_camp',
     finds: [
       {
         chance: 1 / 20, text: 'Old treasure', sprite: 'treasure_compass',
@@ -202,7 +204,7 @@ const outfit = (id: string, name: string, description: string, tier: number, slo
 });
 
 export const THIEVING_ITEMS: ItemDef[] = [
-  outfit('bandits_mask', "Bandit's Mask", 'Two eyeholes and a bad reputation.', 1, 'helmet', 1.2, 0.01),
+  outfit('bandits_mask', "Sneak's Mask", 'Two eyeholes and a bad reputation.', 1, 'helmet', 1.2, 0.01),
   outfit('mirewalker_boots', 'Mirewalker Boots', 'They never squelch, even in the bog.', 2, 'boots', 1.2, 0.01),
   outfit('ashen_cloak', 'Ashen Cloak', 'Grey as cold ash, and about as easy to notice.', 3, 'body', 3, 0.02),
 ];

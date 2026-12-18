@@ -10,6 +10,7 @@ import { ENEMIES } from './data/combat';
 import { BURNT_FISH_ID, CRAFTING } from './data/crafting';
 import { BUILDING_LEVELS, BUILDINGS, buildingSprite } from './data/construction';
 import { EXPLORE_AREAS } from './data/exploration';
+import { REGIONS } from './data/combat';
 import { GATHERING } from './data/gathering';
 import { ANIMALS_RAISED, CROPS } from './data/growing';
 import { ITEM_ORDER, ITEMS, LUCKY_COIN_ID } from './data/items';
@@ -38,7 +39,7 @@ export interface LogSection {
 }
 
 /** Gathering tiers that areas in the game can turn up (tier 1-3). */
-const TIERS_IN_GAME = EXPLORE_AREAS.length;
+const TIERS_IN_GAME = REGIONS.length;
 /** The spots of a gathering skill the game has so far. (Thieving only lists marks that exist.) */
 const nodesInGame = (skill: GatheringSkillId) => (skill === 'thieving' ? GATHERING[skill].nodes : GATHERING[skill].nodes.slice(0, TIERS_IN_GAME));
 
@@ -56,6 +57,7 @@ function obtainableItems(): Set<string> {
   }
   for (const enemy of Object.values(ENEMIES)) {
     for (const d of enemy.drops) if (ITEMS[d.itemId]) got.add(d.itemId);
+    if (enemy.unique) got.add(enemy.unique.itemId);
   }
   for (const c of CROPS) got.add(c.itemId);
   for (const a of ANIMALS_RAISED) got.add(a.cutId).add(a.goodsId);
@@ -86,16 +88,18 @@ export function completionLog(state: GameState): LogSection[] {
   const has = obtainable();
   const mastered = (key: string) => (state.mastery[key] ?? 0) > 0;
 
+  // v0.23.0: every area, with its elite (or, in a boss area, the region's boss).
   const areas: LogEntry[] = EXPLORE_AREAS.map((a) => {
-    const charted = state.achievements.includes(`area_${a.id}`);
-    const boss = ENEMIES[a.bossId];
-    const beaten = state.stats.bossCoinsClaimed.includes(a.bossId);
+    const charted = state.stats.areasCharted.includes(a.id);
+    const foeId = a.eliteId ?? a.bossId ?? '';
+    const foe = ENEMIES[foeId];
+    const beaten = (state.stats.kills[foeId] ?? 0) > 0;
     return {
       key: `area:${a.id}`,
       name: a.name,
       sprite: a.art,
       done: charted && beaten,
-      note: `${charted ? 'Charted' : 'Not charted yet'} · ${boss?.name ?? 'Boss'} ${beaten ? 'beaten' : 'not beaten yet'}`,
+      note: `${charted ? 'Charted' : 'Not charted yet'} · ${foe?.name ?? 'Its elite'} ${beaten ? 'beaten' : 'not beaten yet'}`,
     };
   });
 

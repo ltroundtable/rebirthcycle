@@ -3,9 +3,9 @@
 import type { SpriteId } from '../art/spriteData';
 import { attributeLevel } from './attributes';
 import { ATTRIBUTES, TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from './data/attributes';
-import { AREAS } from './data/combat';
+import { REGIONS, type RegionDef } from './data/combat';
 import { BUILDING_IDS } from './data/construction';
-import { EXPLORE_AREAS, type ExploreAreaDef } from './data/exploration';
+import { regionAreas } from './data/exploration';
 import { PLANETS } from './data/astrology';
 import { ANIMALS_RAISED, HERD_FULL } from './data/growing';
 import { LUCKY_COIN_ID, type GearSlot } from './data/items';
@@ -69,13 +69,17 @@ const attributeGoal = (attr: TrainedAttributeId, name: string, icon: SpriteId): 
   progress: (s) => ({ have: attributeLevel(s.attributes[attr].xp), need: 100 }),
 });
 
-const areaGoal = (area: ExploreAreaDef): AchievementDef => ({
-  id: `area_${area.id}`,
-  name: `${area.name} Charted`,
-  goal: `Unlock every spot and enemy in ${area.name}`,
+// v0.23.0: one per region (all four areas charted). The ids are the old areas' ("area_greenmeadow"), so they stay earned.
+const regionGoal = (region: RegionDef): AchievementDef => ({
+  id: `area_${region.id}`,
+  name: `${region.name} Charted`,
+  goal: `Unlock every spot and enemy in all four of ${region.name}'s areas`,
   coins: 1,
-  icon: area.art,
-  progress: (s) => areaChartProgress(s, area),
+  icon: regionAreas(region.id)[0].art,
+  progress: (s) => {
+    const areas = regionAreas(region.id);
+    return { have: areas.filter((a) => { const p = areaChartProgress(s, a); return p.have >= p.need; }).length, need: areas.length };
+  },
 });
 
 export const ACHIEVEMENTS: AchievementDef[] = [
@@ -204,12 +208,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'all_bosses',
     name: 'Bossbreaker',
-    goal: 'Beat the Bandit Captain, The Mire King and the Cinder Drake',
+    goal: 'Beat The Goblin King, the Bandit Captain and the Cinder Drake',
     coins: 1,
     icon: 'enemy_cinder_drake',
-    progress: (s) => ({ have: AREAS.filter((a) => s.stats.bossCoinsClaimed.includes(a.bossId)).length, need: AREAS.length }),
+    progress: (s) => ({ have: REGIONS.filter((r) => s.stats.bossCoinsClaimed.includes(r.bossId)).length, need: REGIONS.length }),
   },
-  ...EXPLORE_AREAS.map(areaGoal),
+  ...REGIONS.map(regionGoal),
   {
     id: 'mastery_50',
     name: 'Practiced Hands',

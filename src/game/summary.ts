@@ -60,6 +60,10 @@ export interface Summary {
   hurt: number;
   /** Bosses beaten for the first time in this life: their hideouts just opened to thieves. */
   hideouts: string[];
+  /** Regions whose boss area just opened (v0.23.0): each of their elites was beaten 3 times. */
+  bossAreasOpened: string[];
+  /** A boss's unique gear that dropped (item keys, with their quality). */
+  uniques: string[];
   /** Camp buildings finished, with the level each reached. */
   built: { id: BuildingId; level: number }[];
   /** Times the camp helped: the Workbench saved the materials, the Storehouse doubled a haul, the Cookfire gave a portion. */
@@ -125,6 +129,8 @@ export function emptySummary(): Summary {
     caught: 0,
     hurt: 0,
     hideouts: [],
+    bossAreasOpened: [],
+    uniques: [],
     built: [],
     camp: { saved: 0, doubled: 0, portions: 0 },
     sky: { saved: 0, extra: 0 },

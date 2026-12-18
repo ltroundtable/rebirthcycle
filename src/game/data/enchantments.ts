@@ -1,7 +1,7 @@
 // Gear enchantments (Milestone 12): essence puts one enchantment on a weapon, shield or piece of armor.
 // Numbers are first guesses; a balance pass comes once every skill has its first three tiers.
 
-import { EXPLORE_AREAS } from './exploration';
+import { REGIONS } from './combat';
 import type { GearInfo } from './items';
 
 export type EnchantId = 'sharp' | 'leech' | 'protect' | 'insight';
@@ -38,7 +38,7 @@ export const ENCHANT_BY_ID: Record<string, EnchantDef> = Object.fromEntries(ENCH
 export const ENCHANT_ESSENCE_COST = 20;
 export const MAX_ENCHANT_TIER = 5;
 /** Tiers whose essence the game's areas can give. */
-export const ENCHANT_TIERS_IN_GAME = EXPLORE_AREAS.length;
+export const ENCHANT_TIERS_IN_GAME = REGIONS.length;
 
 export const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 

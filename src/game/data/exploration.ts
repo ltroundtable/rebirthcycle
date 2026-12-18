@@ -1,9 +1,9 @@
-// Exploration (Milestone 6). You explore the three Fight areas. Every encounter is found there,
-// and finding a gathering spot or enemy enough times unlocks it for idle Skills and Fight.
-// All numbers are first guesses; tune after play.
+// Exploration (Milestone 6; regions in v0.23.0). Each gear tier is a region of three areas and a boss area.
+// Every encounter is found there, and finding a gathering spot or enemy enough times unlocks it for idle
+// Skills and Fight. All numbers are first guesses; tune after play.
 
 import type { SpriteId } from '../../art/spriteData';
-import { AREAS, ENEMIES, type EnemyDef } from './combat';
+import { ENEMIES, REGIONS, type EnemyDef, type RegionDef } from './combat';
 import { GATHERING } from './gathering';
 import type { GatheringSkillId } from './skills';
 import { TIER_STATS } from './tiers';
@@ -13,81 +13,229 @@ export interface ExploreSpot {
   nodeId: string;
 }
 
+/** How likely each kind of encounter is (weights out of 100). */
+export interface EncounterWeights {
+  enemy: number;
+  gather: number;
+  cache: number;
+  trap: number;
+  shrine: number;
+}
+export type EncounterKind = keyof EncounterWeights;
+
 export interface ExploreAreaDef {
-  /** Same id as the Fight area. */
   id: string;
   name: string;
-  /** 1 for Greenmeadow Road, 2 for Mirewood Marsh, 3 for Cinder Caves. */
+  regionId: string;
+  /** 1 for Greenmeadow, 2 for Mirewood, 3 for Cinder. */
   tier: number;
-  /** Exploration level needed to explore it. */
+  /** A normal area opens with Exploration; the boss area once the region's elites are beaten (v0.23.0). */
+  kind: 'normal' | 'boss';
+  /** Normal areas: the Exploration level needed to explore it. */
   unlockLevel: number;
-  /** Exploration level at which the area's boss starts to appear. */
-  bossLevel: number;
+  /** Normal areas: the elite, and the Exploration level from which it roams (once the area is charted too). */
+  eliteId: string | null;
+  eliteLevel: number;
+  /** Boss areas: the region's boss. */
+  bossId: string | null;
   /** Exploration XP for exploring itself, per encounter here. What turns up adds more (findXp and killXp). */
   xpPerEncounter: number;
   /** Area mastery XP per encounter here. */
   masteryPerEncounter: number;
-  /** Times each spot and enemy must be found here before it unlocks for idle play. */
+  /** Times each spot and enemy must be found (and each elite beaten) before it unlocks for idle play. */
   findsNeeded: number;
   spots: ExploreSpot[];
+  /** The regular enemies (not the elite or boss). */
   enemyIds: string[];
-  /**
-   * Exploration level at which each regular enemy starts to turn up, in the same order as enemyIds
-   * (v0.12.1: they appear gradually through the area's levels instead of all at once).
-   */
-  enemyLevels: number[];
-  bossId: string;
+  weights: EncounterWeights;
+  /** Share of gathering spots that are rich here (before the Lookout). */
+  richChance: number;
   /** How hard traps here are to dodge (like an enemy of this level). */
   trapLevel: number;
   /** Scenery the hero walks past. */
   scenery: SpriteId[];
   /** Shown on the area's tab. */
   art: SpriteId;
+  /** One line about what the area offers. */
+  blurb: string;
 }
 
-/** Each tier after the first needs this many more finds. */
-const FINDS_BASE = 10;
-const FINDS_PER_TIER = 5;
+/** Each tier after the first needs this many more finds (v0.23.0: 8 / 12 / 16, from 10 / 15 / 20). */
+const FINDS_BASE = 6;
+const FINDS_PER_TIER = 2;
+
+/** Normal areas have three spots; boss areas one, and more fights. */
+const NORMAL_WEIGHTS: EncounterWeights = { enemy: 31, gather: 64, cache: 2, trap: 2, shrine: 1 };
+const BOSS_AREA_WEIGHTS: EncounterWeights = { enemy: 70, gather: 24, cache: 3, trap: 2, shrine: 1 };
+/** Share of rich spots: 1 in 10 in normal areas, 1 in 4 in boss areas. */
+export const RICH_CHANCE = 0.1;
+const BOSS_AREA_RICH_CHANCE = 0.25;
+
+/** Exploration XP and area mastery per encounter, by tier (the same as before regions). */
+const TIER_EXPLORE = [
+  { xp: 2, mastery: 75 },
+  { xp: 20, mastery: 150 },
+  { xp: 100, mastery: 250 },
+];
+
+type SpotWord = 'wood' | 'ore' | 'fish' | 'herb' | 'hunt' | 'nexus' | 'person';
+const SPOT_SKILL: Record<SpotWord, GatheringSkillId> = {
+  wood: 'woodcutting',
+  ore: 'mining',
+  fish: 'fishing',
+  herb: 'foraging',
+  hunt: 'hunting',
+  nexus: 'extracting',
+  person: 'thieving',
+};
+
+/** A tier's spot of one kind: its tree, vein, fishing spot, patch, hunting ground, nexus or person to rob. */
+function spot(tier: number, word: SpotWord): ExploreSpot {
+  const skill = SPOT_SKILL[word];
+  const node =
+    skill === 'thieving'
+      ? GATHERING.thieving.nodes.find((n) => n.mark?.tier === tier && n.mark.kind === 'person')
+      : GATHERING[skill].nodes[tier - 1];
+  if (!node) throw new Error(`No ${word} spot in tier ${tier}`);
+  return { skill, nodeId: node.id };
+}
 
 function area(
   id: string,
-  tier: number,
-  numbers: { unlockLevel: number; bossLevel: number; xpPerEncounter: number; masteryPerEncounter: number; trapLevel: number; enemyLevels: number[] },
-  scenery: SpriteId[],
-  art: SpriteId,
+  name: string,
+  regionId: string,
+  o: {
+    kind?: 'normal' | 'boss';
+    unlockLevel?: number;
+    eliteId?: string;
+    eliteLevel?: number;
+    bossId?: string;
+    spots: SpotWord[];
+    enemyIds: string[];
+    trapLevel: number;
+    scenery: SpriteId[];
+    art: SpriteId;
+    blurb: string;
+  },
 ): ExploreAreaDef {
-  const fight = AREAS.find((a) => a.id === id);
-  if (!fight) throw new Error(`Unknown area ${id}`);
-  // Thieving has four marks per tier. The one out in the area is its person (the rest are in towns and hideouts).
-  const node = (skill: GatheringSkillId) =>
-    (skill === 'thieving' ? GATHERING.thieving.nodes.find((n) => n.mark?.tier === tier && n.mark.kind === 'person')! : GATHERING[skill].nodes[tier - 1]).id;
+  const region = REGIONS.find((r) => r.id === regionId);
+  if (!region) throw new Error(`Unknown region ${regionId}`);
+  const boss = o.kind === 'boss';
   return {
     id,
-    name: fight.name,
-    tier,
-    ...numbers,
-    findsNeeded: FINDS_BASE + FINDS_PER_TIER * (tier - 1),
-    spots: [
-      { skill: 'woodcutting', nodeId: node('woodcutting') },
-      { skill: 'mining', nodeId: node('mining') },
-      { skill: 'fishing', nodeId: node('fishing') },
-      { skill: 'foraging', nodeId: node('foraging') },
-      { skill: 'hunting', nodeId: node('hunting') },
-      { skill: 'extracting', nodeId: node('extracting') },
-      { skill: 'thieving', nodeId: node('thieving') },
-    ],
-    enemyIds: fight.enemyIds,
-    bossId: fight.bossId,
-    scenery,
-    art,
+    name,
+    regionId,
+    tier: region.tier,
+    kind: boss ? 'boss' : 'normal',
+    unlockLevel: o.unlockLevel ?? 0,
+    eliteId: o.eliteId ?? null,
+    eliteLevel: o.eliteLevel ?? 0,
+    bossId: o.bossId ?? null,
+    xpPerEncounter: TIER_EXPLORE[region.tier - 1].xp,
+    masteryPerEncounter: TIER_EXPLORE[region.tier - 1].mastery,
+    findsNeeded: FINDS_BASE + FINDS_PER_TIER * (region.tier - 1),
+    spots: o.spots.map((w) => spot(region.tier, w)),
+    enemyIds: o.enemyIds,
+    weights: boss ? BOSS_AREA_WEIGHTS : NORMAL_WEIGHTS,
+    richChance: boss ? BOSS_AREA_RICH_CHANCE : RICH_CHANCE,
+    trapLevel: o.trapLevel,
+    scenery: o.scenery,
+    art: o.art,
+    blurb: o.blurb,
   };
 }
 
+// v0.23.0: each region's spots are mixed across its areas, so no area has wood, ore and fish together. Normal areas
+// open at Exploration +0 / +3 / +6 from the region's level (as the old areas' enemies did), and their elites roam
+// from +3 / +6 / +10 once the area is charted.
 export const EXPLORE_AREAS: ExploreAreaDef[] = [
-  area('greenmeadow', 1, { unlockLevel: 1, bossLevel: 10, xpPerEncounter: 2, masteryPerEncounter: 75, trapLevel: 6, enemyLevels: [1, 4, 7] }, ['tree_pine', 'tree_oak', 'tree_pine'], 'tree_pine'),
-  area('mirewood', 2, { unlockLevel: 20, bossLevel: 30, xpPerEncounter: 20, masteryPerEncounter: 150, trapLevel: 28, enemyLevels: [20, 23, 26] }, ['scenery_reeds', 'tree_birch', 'scenery_reeds'], 'scenery_reeds'),
-  area('cinder', 3, { unlockLevel: 40, bossLevel: 50, xpPerEncounter: 100, masteryPerEncounter: 250, trapLevel: 49, enemyLevels: [40, 43, 46] }, ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], 'scenery_stalagmite'),
+  // Greenmeadow
+  area('brookside', 'Brookside', 'greenmeadow', {
+    unlockLevel: 1, eliteId: 'mother_gnaw', eliteLevel: 4, spots: ['wood', 'fish', 'herb'], enemyIds: ['field_rat', 'brook_crab'], trapLevel: 3,
+    scenery: ['tree_pine', 'scenery_reeds', 'tree_pine'], art: 'fish_shiner', blurb: 'A clear brook under the pines.',
+  }),
+  area('meadow_hills', 'Meadow Hills', 'greenmeadow', {
+    unlockLevel: 4, eliteId: 'old_tusk', eliteLevel: 7, spots: ['ore', 'hunt', 'herb'], enemyIds: ['wild_boar', 'hill_wolf'], trapLevel: 7,
+    scenery: ['tree_oak', 'rock_copper', 'tree_oak'], art: 'animal_hare', blurb: 'Rolling hills, wildflowers and a copper seam.',
+  }),
+  area('old_cairns', 'Old Cairns', 'greenmeadow', {
+    unlockLevel: 7, eliteId: 'cairn_warden', eliteLevel: 10, spots: ['nexus', 'person', 'wood'], enemyIds: ['restless_bones', 'cairn_spider'], trapLevel: 11,
+    scenery: ['scenery_cairn', 'tree_pine', 'scenery_cairn'], art: 'scenery_cairn', blurb: 'Old burial stones by the road, humming with magic.',
+  }),
+  area('goblin_warren', 'Goblin Warren', 'greenmeadow', {
+    kind: 'boss', bossId: 'goblin_king', spots: ['ore'], enemyIds: ['goblin_scrapper', 'goblin_hexer'], trapLevel: 15,
+    scenery: ['scenery_hut', 'rock_copper', 'scenery_hut'], art: 'scenery_hut', blurb: 'Tunnels full of goblins, and their king.',
+  }),
+  // Mirewood
+  area('birchwater', 'Birchwater', 'mirewood', {
+    unlockLevel: 20, eliteId: 'gulper', eliteLevel: 23, spots: ['wood', 'hunt', 'person'], enemyIds: ['bog_toad', 'mire_leech'], trapLevel: 24,
+    scenery: ['tree_birch', 'scenery_reeds', 'tree_birch'], art: 'tree_birch', blurb: 'Birch groves along the causeways into the marsh.',
+  }),
+  area('deep_fen', 'The Deep Fen', 'mirewood', {
+    unlockLevel: 23, eliteId: 'lanternjaw', eliteLevel: 26, spots: ['ore', 'fish', 'herb'], enemyIds: ['marsh_lurker', 'will_o_wisp'], trapLevel: 30,
+    scenery: ['scenery_reeds', 'rock_iron', 'scenery_reeds'], art: 'scenery_reeds', blurb: 'Dark water, bog iron and things with glowing eyes.',
+  }),
+  area('sunken_court', 'The Sunken Court', 'mirewood', {
+    unlockLevel: 26, eliteId: 'mire_king', eliteLevel: 30, spots: ['nexus', 'wood', 'herb'], enemyIds: ['fen_witch', 'drowned_knight'], trapLevel: 36,
+    scenery: ['scenery_ruin', 'scenery_reeds', 'scenery_ruin'], art: 'scenery_ruin', blurb: 'A drowned palace, where the Mire King still holds court.',
+  }),
+  area('bandit_stronghold', 'Bandit Stronghold', 'mirewood', {
+    kind: 'boss', bossId: 'bandit_captain', spots: ['ore'], enemyIds: ['road_bandit', 'bandit_archer'], trapLevel: 41,
+    scenery: ['scenery_palisade', 'tree_birch', 'scenery_palisade'], art: 'scenery_palisade', blurb: 'A palisade on stilts, where the bandits keep their loot.',
+  }),
+  // Cinder
+  area('scorched_slopes', 'Scorched Slopes', 'cinder', {
+    unlockLevel: 40, eliteId: 'scorchback', eliteLevel: 43, spots: ['ore', 'hunt', 'person'], enemyIds: ['cave_bat', 'ash_lizard'], trapLevel: 44,
+    scenery: ['rock_cobalt', 'scenery_stalagmite', 'rock_cobalt'], art: 'rock_cobalt', blurb: 'Hot, bare slopes where prospectors dig for cobalt.',
+  }),
+  area('smoulderwood', 'Smoulderwood', 'cinder', {
+    unlockLevel: 43, eliteId: 'kiln_golem', eliteLevel: 46, spots: ['wood', 'herb', 'hunt'], enemyIds: ['charred_husk', 'rock_golem'], trapLevel: 50,
+    scenery: ['scenery_burnt_tree', 'tree_oak', 'scenery_burnt_tree'], art: 'scenery_burnt_tree', blurb: 'A forest that never quite stopped burning.',
+  }),
+  area('cinder_caves', 'Cinder Caves', 'cinder', {
+    unlockLevel: 46, eliteId: 'magmaw', eliteLevel: 50, spots: ['fish', 'nexus', 'ore'], enemyIds: ['magma_slug', 'ember_imp'], trapLevel: 55,
+    scenery: ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], art: 'scenery_stalagmite', blurb: 'Glowing caves with a lake of warm water deep inside.',
+  }),
+  area('drakes_roost', "Drake's Roost", 'cinder', {
+    kind: 'boss', bossId: 'cinder_drake', spots: ['nexus'], enemyIds: ['cinder_wyrmling', 'ash_cultist'], trapLevel: 60,
+    scenery: ['scenery_stalagmite', 'scenery_coals', 'scenery_stalagmite'], art: 'scenery_coals', blurb: 'The Cinder Drake sleeps here, on a bed of coals.',
+  }),
 ];
+
+/** The region every enemy, elite and boss lives in. */
+export const REGION_OF_ENEMY: Record<string, string> = Object.fromEntries(
+  EXPLORE_AREAS.flatMap((a) => [...a.enemyIds, ...(a.eliteId ? [a.eliteId] : []), ...(a.bossId ? [a.bossId] : [])].map((id) => [id, a.regionId])),
+);
+
+/** A region's areas in order: the three normal areas, then the boss area. */
+export function regionAreas(regionId: string): ExploreAreaDef[] {
+  return EXPLORE_AREAS.filter((a) => a.regionId === regionId);
+}
+
+export function regionOf(area: ExploreAreaDef): RegionDef {
+  return REGIONS.find((r) => r.id === area.regionId) ?? REGIONS[0];
+}
+
+export function bossAreaOf(regionId: string): ExploreAreaDef | undefined {
+  return EXPLORE_AREAS.find((a) => a.regionId === regionId && a.kind === 'boss');
+}
+
+/** The region's three elites. */
+export function regionElites(regionId: string): string[] {
+  return regionAreas(regionId).flatMap((a) => (a.eliteId ? [a.eliteId] : []));
+}
+
+/** Wins over each of a region's elites, in this life, that open its boss area (v0.23.0). */
+export const ELITE_WINS_FOR_BOSS_AREA = 3;
+/** Once an elite roams, this share of enemy encounters in its area is the elite (1 in 4: elites are needed 3 times each for the boss area). */
+export const ELITE_SHARE = 0.25;
+/** The boss comes around after this many kills in its boss area, 10 more after each win (v0.23.0)... */
+export const BOSS_KILLS_FIRST = 10;
+export const BOSS_KILLS_STEP = 10;
+/** ...and then each enemy met there has this chance to be the boss. */
+export const BOSS_CHANCE = 0.25;
+/** Away from a boss area for this long in a row, and its count starts over at 10. */
+export const BOSS_RESET_MS = 30 * 60 * 1000;
 
 // Everything found while exploring gives some Exploration XP too (v0.17.0).
 /** A gathering spot gives this share of its own skill XP as Exploration XP (a rich spot gives triple). */
@@ -105,12 +253,6 @@ export function killXp(enemy: EnemyDef): number {
   return enemy.maxHp * KILL_XP_PER_HP;
 }
 
-/** The Exploration level at which a regular enemy starts to turn up in its area (1 if it isn't one of the area's). */
-export function enemyAppearLevel(area: ExploreAreaDef, enemyId: string): number {
-  const i = area.enemyIds.indexOf(enemyId);
-  return i >= 0 ? (area.enemyLevels[i] ?? area.unlockLevel) : 1;
-}
-
 export function exploreArea(id: string): ExploreAreaDef | undefined {
   return EXPLORE_AREAS.find((a) => a.id === id);
 }
@@ -118,24 +260,9 @@ export function exploreArea(id: string): ExploreAreaDef | undefined {
 /** Base walk between encounters, before area mastery. */
 export const WALK_MS = 5000;
 
-/** What a step can turn up (weights out of 100). */
-// v0.13.0: four spots per area (Foraging joined), so spots turn up more often and caches and traps a
-// little less, keeping each spot and enemy about as easy to find as before (charting takes about as long).
-// v0.14.0: five spots per area (Hunting joined): spots up again, so each is about as easy to find.
-// A balance pass comes once every planned skill has its first three tiers (decided 2026-12-13).
-// v0.16.0: six spots per area (Extracting joined). Charting takes about 10% longer than with five; a
-// bigger spot share wouldn't help, since enemies then become the slow part (decided 2026-12-16).
-// v0.20.0: seven spots per area (someone to rob joined), so spots turn up a little more and the rest a little less.
-export const ENCOUNTER_WEIGHTS = { enemy: 31, gather: 64, cache: 2, trap: 2, shrine: 1 } as const;
-export type EncounterKind = keyof typeof ENCOUNTER_WEIGHTS;
-
-/** Once the boss appears, this share of enemy encounters is the boss. */
-export const BOSS_SHARE = 0.1;
-/** Share of gathering spots that are rich: 3× materials and 3× skill and attribute XP. */
-export { RICH_CHANCE } from './tiers';
-export const RICH_MULTIPLIER = 3;
 /** Every encounter rolls the Lucky Coin chance, times this. */
 export const EXPLORE_COIN_MULTIPLIER = 2;
+export const RICH_MULTIPLIER = 3;
 
 /** Wayside shrine: +25% skill and attribute XP for 10 minutes (a new shrine restarts the timer). */
 export const SHRINE_XP_BONUS = 0.25;
@@ -163,23 +290,36 @@ export function enemyFindKey(enemyId: string): string {
   return `combat:${enemyId}`;
 }
 
-/** The area where a gathering spot or enemy is found, or undefined if no area has it yet. */
-export function areaForFind(key: string): ExploreAreaDef | undefined {
-  return EXPLORE_AREAS.find(
+/** Every area where a gathering spot or enemy is found (a spot can be in two areas of its region). */
+export function areasForFind(key: string): ExploreAreaDef[] {
+  return EXPLORE_AREAS.filter(
     (a) =>
       a.spots.some((s) => gatherFindKey(s.skill, s.nodeId) === key) ||
       a.enemyIds.some((id) => enemyFindKey(id) === key) ||
-      enemyFindKey(a.bossId) === key,
+      (a.eliteId !== null && enemyFindKey(a.eliteId) === key) ||
+      (a.bossId !== null && enemyFindKey(a.bossId) === key),
   );
 }
 
+/** The first area where a gathering spot or enemy is found, or undefined if no area has it yet. */
+export function areaForFind(key: string): ExploreAreaDef | undefined {
+  return areasForFind(key)[0];
+}
+
+/** "Brookside" or "Brookside or Old Cairns". */
+export function areaNamesForFind(key: string): string {
+  return areasForFind(key)
+    .map((a) => a.name)
+    .join(' or ');
+}
+
 /**
- * Finds needed to unlock a gathering spot or regular enemy for idle play, or null if it can't be
- * found yet. Bosses never unlock for idle play: they're only fought while exploring.
+ * Finds needed to unlock a gathering spot, regular enemy or elite for idle play, or null if it can't be
+ * found yet. An elite's finds are wins over it (v0.23.0). Bosses never unlock for idle play.
  */
 export function findsNeeded(key: string): number | null {
   const area = areaForFind(key);
-  if (!area || key === enemyFindKey(area.bossId)) return null;
+  if (!area || (area.bossId !== null && key === enemyFindKey(area.bossId))) return null;
   return area.findsNeeded;
 }
 
@@ -188,4 +328,10 @@ export function isFindKey(key: string): boolean {
   if (!areaForFind(key)) return false;
   const [kind, id] = key.split(':');
   return kind !== 'combat' || !!ENEMIES[id];
+}
+
+/** Whether an enemy is an elite (its finds are wins, counted when it's beaten). */
+export function isEliteKey(key: string): boolean {
+  const [kind, id] = key.split(':');
+  return kind === 'combat' && !!ENEMIES[id]?.elite;
 }

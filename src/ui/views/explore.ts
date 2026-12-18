@@ -1,13 +1,17 @@
 import type { SpriteId } from '../../art/spriteData';
 import { sprite } from '../../art/sprites';
 import { heroStats } from '../../game/combat';
-import { ENEMIES, heroHitChance } from '../../game/data/combat';
+import { ENEMIES, heroHitChance, REGIONS } from '../../game/data/combat';
 import {
-  enemyAppearLevel,
+  BOSS_CHANCE,
+  BOSS_RESET_MS,
+  ELITE_SHARE,
+  ELITE_WINS_FOR_BOSS_AREA,
   enemyFindKey,
   EXPLORE_AREAS,
   exploreArea,
   gatherFindKey,
+  regionAreas,
   SHRINE_XP_BONUS,
   type ExploreAreaDef,
 } from '../../game/data/exploration';
@@ -15,13 +19,16 @@ import { findNode } from '../../game/data/gathering';
 import { SKILLS } from '../../game/data/skills';
 import { SPELL_BY_ID } from '../../game/data/spells';
 import {
+  areaLockText,
   areaMasteryKey,
   areaUnlocked,
-  bossAppears,
-  bossWaitingOn,
+  bossDue,
+  bossTrack,
+  eliteAppears,
+  eliteWaitingOn,
+  eliteWins,
   explorationLevel,
   aOrAn,
-  enemyAppears,
   spotName,
   walkMs,
 } from '../../game/explore';
@@ -191,19 +198,47 @@ export function exploreView(ctx: AppContext): View {
   }
 
   // ---------- Areas ----------
-  const tabs = h('div', { class: 'tier-tabs' });
+  const tabs = h('div', { class: 'region-picker' });
   const areaPanel = h('div', { class: 'area-panel' });
   let areaUpdate: () => void = () => {};
 
+  // v0.23.0: region tabs, and the region's four areas under them.
   function renderTabs() {
-    tabs.replaceChildren(
-      ...EXPLORE_AREAS.map((area) => {
+    const regionId = exploreArea(selectedAreaId)?.regionId ?? REGIONS[0].id;
+    const regionRow = h(
+      'div',
+      { class: 'tier-tabs region-tabs' },
+      ...REGIONS.map((region) => {
+        const areas = regionAreas(region.id);
+        const open = areas.some((a) => areaUnlocked(game.state, a));
+        return h(
+          'button',
+          {
+            type: 'button',
+            class: `tier-tab${region.id === regionId ? ' active' : ''}${open ? '' : ' locked'}`,
+            onClick: () => {
+              if (region.id === regionId) return;
+              // Open the furthest area the hero can explore there (or the first).
+              selectedAreaId = (areas.filter((a) => areaUnlocked(game.state, a)).pop() ?? areas[0]).id;
+              renderTabs();
+              renderArea();
+            },
+          },
+          region.name,
+          h('span', { class: 'tier-tab-level' }, open ? `${region.gearHint} gear` : `Level ${areas[0].unlockLevel}`),
+        );
+      }),
+    );
+    const areaRow = h(
+      'div',
+      { class: 'tier-tabs area-tabs' },
+      ...regionAreas(regionId).map((area) => {
         const open = areaUnlocked(game.state, area);
         return h(
           'button',
           {
             type: 'button',
-            class: `tier-tab${area.id === selectedAreaId ? ' active' : ''}${open ? '' : ' locked'}`,
+            class: `tier-tab${area.id === selectedAreaId ? ' active' : ''}${open ? '' : ' locked'}${area.kind === 'boss' ? ' boss-area' : ''}`,
             onClick: () => {
               selectedAreaId = area.id;
               renderTabs();
@@ -212,10 +247,11 @@ export function exploreView(ctx: AppContext): View {
           },
           sprite(area.art, 18),
           area.name,
-          h('span', { class: 'tier-tab-level' }, open ? `Tier ${area.tier}` : `Level ${area.unlockLevel}`),
+          h('span', { class: 'tier-tab-level' }, area.kind === 'boss' ? (open ? 'Boss area' : 'Beat the elites') : open ? `Level ${area.unlockLevel}+` : `Level ${area.unlockLevel}`),
         );
       }),
     );
+    tabs.replaceChildren(regionRow, areaRow);
   }
 
   /** One row in the area's list of finds. */
@@ -290,22 +326,45 @@ export function exploreView(ctx: AppContext): View {
           const s = game.state;
           const n = foundCount(s, key);
           const unlocked = isFound(s, key);
-          // Each enemy turns up from its own Exploration level (v0.12.1).
-          const appears = enemyAppears(s, area, id);
           setText(r.count, unlocked ? 'Unlocked' : `${n} / ${areaFindsNeeded(s, area)}`);
           r.row.classList.toggle('unlocked', unlocked);
-          r.row.classList.toggle('not-yet', !appears);
           r.progress.set(n / areaFindsNeeded(s, area));
           setText(
             r.subEl,
-            appears
-              ? `Level ${enemy.level}${enemy.attackType === 'magic' ? ' · magic attacks' : ''}${weakText(enemy)} · defeated ${fmt(s.stats.kills[id] ?? 0)}${unlocked ? ' · on the Fight page' : ''}`
-              : `Level ${enemy.level} · turns up from Exploration ${enemyAppearLevel(area, id)}`,
+            `Level ${enemy.level}${enemy.attackType === 'magic' ? ' · magic attacks' : ''}${weakText(enemy)} · defeated ${fmt(s.stats.kills[id] ?? 0)}${unlocked ? ' · on the Fight page' : ''}`,
           );
         },
       });
     }
-    const boss = ENEMIES[area.bossId];
+    // The area's elite (v0.23.0): it roams once the area is charted, and its finds are wins.
+    const elite = area.eliteId ? ENEMIES[area.eliteId] : undefined;
+    if (elite) {
+      const key = enemyFindKey(elite.id);
+      const r = findRow({ art: elite.sprite, name: `${elite.name} (Elite)`, sub: '', key, boss: false });
+      r.row.classList.add('elite');
+      rows.push({
+        row: r.row,
+        update() {
+          const s = game.state;
+          const wins = eliteWins(s, elite.id);
+          const unlocked = isFound(s, key);
+          const waiting = eliteWaitingOn(s, area);
+          setText(r.count, unlocked ? 'Unlocked' : `Beaten ${wins} / ${areaFindsNeeded(s, area)}`);
+          r.row.classList.toggle('unlocked', unlocked);
+          r.row.classList.toggle('not-yet', !eliteAppears(s, area));
+          r.progress.set(wins / areaFindsNeeded(s, area));
+          const toBoss = wins < ELITE_WINS_FOR_BOSS_AREA ? ` · ${ELITE_WINS_FOR_BOSS_AREA - wins} more ${ELITE_WINS_FOR_BOSS_AREA - wins === 1 ? 'win' : 'wins'} toward the boss area` : '';
+          setText(
+            r.subEl,
+            waiting
+              ? `Level ${elite.level} · roams ${waiting}`
+              : `Level ${elite.level}${elite.attackType === 'magic' ? ' · magic attacks' : ''}${weakText(elite)} · about 1 in ${Math.round(1 / ELITE_SHARE)} enemies here${toBoss}${unlocked ? ' · on the Fight page' : ''}`,
+          );
+        },
+      });
+    }
+    // The region's boss (v0.23.0): it comes around after enough kills in its boss area, 10 more after each win.
+    const boss = area.bossId ? ENEMIES[area.bossId] : undefined;
     if (boss) {
       const key = enemyFindKey(boss.id);
       const r = findRow({ art: boss.sprite, name: `${boss.name} (Boss)`, sub: '', key, boss: true });
@@ -313,14 +372,16 @@ export function exploreView(ctx: AppContext): View {
         row: r.row,
         update() {
           const s = game.state;
-          const appears = bossAppears(s, area);
-          setText(r.count, appears ? `Met ${fmt(foundCount(s, key))}` : 'Not yet');
+          const t = bossTrack(s, area.id);
+          const due = bossDue(s, area);
+          setText(r.count, due ? 'Coming!' : `${t.kills} / ${t.need} kills`);
           const coin = s.stats.bossCoinsClaimed.includes(boss.id) ? 'Lucky Coin claimed' : 'first win ever: a Lucky Coin';
+          const away = s.explore?.areaId !== area.id && s.bossAreas[area.id] ? ` · resets in ${fmtCountdown(BOSS_RESET_MS - t.awayMs)} away` : '';
           setText(
             r.subEl,
-            appears
-              ? `Level ${boss.level} · only found here · defeated ${fmt(s.stats.kills[boss.id] ?? 0)} · ${coin}`
-              : `Level ${boss.level} · appears ${bossWaitingOn(s, area) ?? 'soon'} · ${coin}`,
+            due
+              ? `Level ${boss.level} · each enemy here has a ${Math.round(BOSS_CHANCE * 100)}% chance to be the boss · defeated ${fmt(s.stats.kills[boss.id] ?? 0)} · ${coin}${away}`
+              : `Level ${boss.level} · comes around after ${t.need} kills here (${t.need - t.kills} to go) · defeated ${fmt(s.stats.kills[boss.id] ?? 0)} · ${coin}${away}`,
           );
         },
       });
@@ -347,7 +408,7 @@ export function exploreView(ctx: AppContext): View {
     }
 
     // The area's town, once the hero has reached it (v0.20.0).
-    const town = TOWNS.find((t) => t.areaId === area.id);
+    const town = TOWNS.find((t) => t.areaId === area.regionId);
     const townRow = town
       ? h(
           'div',
@@ -381,7 +442,9 @@ export function exploreView(ctx: AppContext): View {
       h(
         'p',
         { class: 'hint' },
-        `Find a spot or enemy ${areaFindsNeeded(game.state, area)} times to unlock it on the Skills or Fight page. The boss is only ever found here.`,
+        area.kind === 'boss'
+          ? `${area.blurb} Find a spot or enemy ${areaFindsNeeded(game.state, area)} times to unlock it on the Skills or Fight page. The boss is only found here, while exploring: it comes around after ${bossTrack(game.state, area.id).need} kills here, 10 more after each win, and the count starts over after 30 minutes away.`
+          : `${area.blurb} Find a spot or enemy ${areaFindsNeeded(game.state, area)} times to unlock it on the Skills or Fight page. Beat the elite ${areaFindsNeeded(game.state, area)} times to fight it there too.`,
       ),
       h('div', { class: 'find-list' }, ...rows.map((r) => r.row)),
     );
@@ -398,10 +461,12 @@ export function exploreView(ctx: AppContext): View {
         info,
         open
           ? `${area.name}: ${ENEMIES[area.enemyIds[0]] ? `enemies level ${ENEMIES[area.enemyIds[0]].level}–${ENEMIES[area.enemyIds[area.enemyIds.length - 1]]?.level}` : ''} · ${area.xpPerEncounter} Exploration XP per encounter, plus more for what you find · ${fmtSeconds(walkMs(s, area))} between encounters`
-          : `Reach Exploration level ${area.unlockLevel} to explore ${area.name}. You are level ${explorationLevel(s)}.`,
+          : area.kind === 'boss'
+            ? `${areaLockText(s, area)} to open ${area.name}.`
+            : `Reach Exploration level ${area.unlockLevel} to explore ${area.name}. You are level ${explorationLevel(s)}.`,
       );
       const here = s.explore?.areaId === area.id;
-      setText(goBtn, here ? 'Stop exploring' : open ? `Explore ${area.name}` : `Needs Exploration ${area.unlockLevel}`);
+      setText(goBtn, here ? 'Stop exploring' : open ? `Explore ${area.name}` : area.kind === 'boss' ? 'Beat the elites first' : `Needs Exploration ${area.unlockLevel}`);
       goBtn.classList.toggle('danger', here);
       goBtn.classList.toggle('primary', !here);
       goBtn.toggleAttribute('disabled', !open && !here);

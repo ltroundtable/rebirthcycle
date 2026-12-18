@@ -33,7 +33,7 @@ export type ItemCategory =
   | 'light'
   | 'special';
 
-export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'body' | 'boots' | 'amulet' | 'ring';
+export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'body' | 'hands' | 'boots' | 'amulet' | 'ring';
 
 export interface GearInfo {
   slot: GearSlot;
@@ -86,6 +86,17 @@ export interface GearInfo {
   manaBonus?: number;
   /** The thief's outfit (v0.20.0): taken off the chance of being caught stealing (0.05 = 5 points). */
   stealth?: number;
+  // ---- Boss uniques (v0.23.0); quality raises these too ----
+  /** Grasping Gloves: share of weapon and spell damage dealt that heals the hero... */
+  lifesteal?: number;
+  /** ...plus this much more for every 10% of max HP the hero is missing. */
+  lifestealPerMissing?: number;
+  /** Captain's Sabre: chance an attack is a special one (150% damage, and the enemy's attack timer starts over). */
+  riposte?: number;
+  /** Cinder Crown: an enemy that attacks up close is burned for this share of the damage the hero takes... */
+  burn?: number;
+  /** ...and at least this much. */
+  burnMin?: number;
 }
 
 /** Whether a piece of gear can go in a slot: its own, or (daggers) the off hand too. */
@@ -144,9 +155,38 @@ const COOKED: ItemDef[] = [
 ];
 
 const TROPHIES: ItemDef[] = [
-  { id: 'captains_badge', name: "Captain's Badge", description: 'Taken from the Bandit Captain. The road is a little safer now.', sprite: 'trophy_badge', category: 'trophies' },
+  // Elites (v0.23.0) and bosses: one every win.
+  { id: 'mother_gnaws_tail', name: "Mother Gnaw's Tail", description: 'Long, pink and still twitching. Taken from Mother Gnaw.', sprite: 'trophy_tail', category: 'trophies' },
+  { id: 'old_tusks_tusk', name: "Old Tusk's Tusk", description: 'Yellowed, chipped and longer than your forearm.', sprite: 'trophy_tusk', category: 'trophies' },
+  { id: 'wardens_seal', name: "Warden's Seal", description: 'The bronze seal of a king nobody remembers. Taken from the Cairn Warden.', sprite: 'trophy_seal', category: 'trophies' },
+  { id: 'goblin_kings_tooth', name: "Goblin King's Tooth", description: "Grizzletooth's best tooth. He has others.", sprite: 'trophy_tooth', category: 'trophies' },
+  { id: 'gulpers_stone', name: "Gulper's Stone", description: 'Found in its belly. Best not to ask what else was.', sprite: 'trophy_stone', category: 'trophies' },
+  { id: 'lanternjaws_lure', name: "Lanternjaw's Lure", description: 'Still glows a little in the dark.', sprite: 'trophy_lure', category: 'trophies' },
   { id: 'mire_crown', name: 'Mire Crown', description: 'Slimy, heavy and absolutely not yours. Taken from The Mire King.', sprite: 'trophy_crown', category: 'trophies' },
+  { id: 'captains_badge', name: "Captain's Badge", description: 'Taken from the Bandit Captain. The marsh roads are a little safer now.', sprite: 'trophy_badge', category: 'trophies' },
+  { id: 'scorchback_plate', name: 'Scorchback Plate', description: 'A cracked plate from its back, still hot.', sprite: 'trophy_plate', category: 'trophies' },
+  { id: 'kiln_heart', name: 'Kiln Heart', description: 'The glowing core of a Kiln Golem.', sprite: 'trophy_heart', category: 'trophies' },
+  { id: 'magma_core', name: 'Magma Core', description: 'Cooled on the outside. Only on the outside.', sprite: 'trophy_core', category: 'trophies' },
   { id: 'drake_scale', name: 'Drake Scale', description: 'Still warm. Shed by the Cinder Drake.', sprite: 'trophy_scale', category: 'trophies' },
+];
+
+/** Boss uniques (v0.23.0): 1 in 25 wins, in a quality the boss's mastery helps. Quality raises their effects too. */
+const UNIQUES: ItemDef[] = [
+  {
+    id: 'grasping_gloves', name: "Grizzletooth's Grasping Gloves", sprite: 'grasping_gloves', category: 'armor',
+    description: "The Goblin King's own gloves. Every hit you land heals you a little, and more the closer you are to falling.",
+    gear: { slot: 'hands', armor: 2, lifesteal: 0.01, lifestealPerMissing: 0.01 },
+  },
+  {
+    id: 'captains_sabre', name: "Captain's Sabre", sprite: 'captains_sabre', category: 'weapons',
+    description: "The Bandit Captain's blade. Now and then it turns a blow into a riposte that knocks the enemy off its stride.",
+    gear: { slot: 'weapon', damage: 14, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: { attribute: 'str', level: 30 }, damageType: 'slashing', riposte: 0.1 },
+  },
+  {
+    id: 'cinder_crown', name: 'Cinder Crown', sprite: 'cinder_crown', category: 'armor',
+    description: 'Forged in the Drake\'s own fire. Anything that strikes you up close gets burned for its trouble.',
+    gear: { slot: 'helmet', armor: 7, burn: 0.1, burnMin: 5 },
+  },
 ];
 
 const ITEM_LIST: ItemDef[] = [
@@ -164,6 +204,7 @@ const ITEM_LIST: ItemDef[] = [
   ...JEWELRY_ITEMS,
   ...CONSTRUCTION_ITEMS,
   ...LIGHT_ITEMS,
+  ...UNIQUES,
   ...TROPHIES,
   // Special
   {

@@ -13,10 +13,10 @@ import { levelForXp, xpForLevel } from '../src/game/xp';
 import { masteryLevel } from '../src/game/mastery';
 import { attributeLevel } from '../src/game/attributes';
 import { heroStats, maxHp, spellUnlocked } from '../src/game/combat';
-import { explorationLevel, areaUnlocked } from '../src/game/explore';
+import { explorationLevel, areaUnlocked, eliteAppears, eliteWins } from '../src/game/explore';
 import { areaCharted, isFound } from '../src/game/finds';
 import { gatherBlockedReason } from '../src/game/actions';
-import { EXPLORE_AREAS, gatherFindKey } from '../src/game/data/exploration';
+import { ELITE_WINS_FOR_BOSS_AREA, EXPLORE_AREAS, gatherFindKey, regionAreas, type ExploreAreaDef } from '../src/game/data/exploration';
 import { GATHERING, type GatherNode } from '../src/game/data/gathering';
 import { CRAFTING, type Recipe } from '../src/game/data/crafting';
 import { ATTACK_SPELLS, SUPPORT_SPELLS } from '../src/game/data/spells';
@@ -31,7 +31,7 @@ import { ANIMALS_RAISED, CROPS, MEAL_RECIPES } from '../src/game/data/growing';
 import { penCount, plotCount } from '../src/game/growing';
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from '../src/game/data/attributes';
 import { SKILL_IDS, type GatheringSkillId, type CraftingSkillId, type SkillId } from '../src/game/data/skills';
-import { AREAS } from '../src/game/data/combat';
+import { REGIONS } from '../src/game/data/combat';
 import { caughtChance } from '../src/game/steal';
 import { goldHeld, saleNeedsCare, sellValue, townOpen } from '../src/game/town';
 import { TOOL_PRICES, TOWNS, toolName } from '../src/game/data/towns';
@@ -480,15 +480,22 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
     const training = cycle % 2 ? (gearTraining() ?? foodTraining()) : (foodTraining() ?? gearTraining());
     if (training) steps.push(...training);
 
-    // 5. Rest, then explore the highest area we're not falling in.
+    // 5. Rest, then explore. Regions (v0.23.0): in the highest region first, chart each open area, beat its elite
+    // 3 times, then take on the boss area until its boss falls in this life. With nothing left to do there, the
+    // furthest open normal area. An area we keep falling in waits a while.
     steps.push(restStep());
+    const safe = (a: ExploreAreaDef) => falls.filter((f) => f.area === a.id && t - f.t < 2 * 3_600_000).length < 2;
+    const work = (a: ExploreAreaDef) =>
+      a.kind === 'boss'
+        ? !s.bossesBeaten.includes(a.bossId!)
+        : !areaCharted(s, a) || (a.eliteId !== null && eliteAppears(s, a) && eliteWins(s, a.eliteId) < ELITE_WINS_FOR_BOSS_AREA);
     const open = EXPLORE_AREAS.filter((a) => areaUnlocked(s, a));
-    let pick = open[open.length - 1];
-    for (let i = open.length - 1; i >= 0; i--) {
-      const recent = falls.filter((f) => f.area === open[i].id && t - f.t < 2 * 3_600_000).length;
-      pick = open[i];
-      if (recent < 2) break;
+    let pick: ExploreAreaDef | undefined;
+    for (const region of [...REGIONS].reverse()) {
+      pick = regionAreas(region.id).find((a) => areaUnlocked(s, a) && safe(a) && work(a));
+      if (pick) break;
     }
+    pick ??= [...open].reverse().find((a) => a.kind === 'normal' && safe(a)) ?? open[0];
     steps.push(exploreStep(pick.id));
     return steps;
   }
@@ -544,7 +551,9 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
     for (const a of EXPLORE_AREAS) {
       if (areaCharted(s, a)) ev(`chart:${a.id}`, `${a.name} charted`);
     }
-    for (const area of AREAS) if (beat(area.bossId)) ev(`boss:${area.bossId}`, `Beats the ${area.bossId.replace(/_/g, ' ')} (coins found so far ${s.stats.luckyCoinsFound}, from drops/actions ${s.stats.luckyCoinsFound - s.achievements.length - s.stats.bossCoinsClaimed.length}; attrs ${TRAINED_ATTRIBUTE_IDS.map((id) => attr(id)).join('/')}; ${s.equipment.weapon} ${s.equipment.body}; ${s.combatSettings.foodKey})`);
+    for (const a of EXPLORE_AREAS) if (a.kind === 'boss' && areaUnlocked(s, a)) ev(`open:${a.id}`, `${a.name} opens`);
+    for (const a of EXPLORE_AREAS) if (a.eliteId && beat(a.eliteId)) ev(`elite:${a.eliteId}`, `Beats the elite ${a.eliteId.replace(/_/g, ' ')}`);
+    for (const area of REGIONS) if (beat(area.bossId)) ev(`boss:${area.bossId}`, `Beats the ${area.bossId.replace(/_/g, ' ')} (coins found so far ${s.stats.luckyCoinsFound}, from drops/actions ${s.stats.luckyCoinsFound - s.achievements.length - s.stats.bossCoinsClaimed.length}; attrs ${TRAINED_ATTRIBUTE_IDS.map((id) => attr(id)).join('/')}; ${s.equipment.weapon} ${s.equipment.body}; ${s.combatSettings.foodKey})`);
     const food = s.combatSettings.foodKey;
     if (food) ev(`food:${food}`, `Eats ${ITEMS[food]?.name}`);
     for (const id of SKILL_IDS) for (const L of [20, 40, 60, 80, 100]) if (lvl(id) >= L) ev(`${id}${L}`, `${id} ${L}`);

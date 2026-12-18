@@ -60,6 +60,12 @@ export interface GearStats {
   /** Enchantments (quality doesn't change them). Sharpness and Insight are already in `damage` and `dodge`. */
   leech: number | null;
   protection: number | null;
+  /** Boss uniques (v0.23.0), after quality. See GearInfo. */
+  lifesteal: number | null;
+  lifestealPerMissing: number | null;
+  riposte: number | null;
+  burn: number | null;
+  burnMin: number | null;
 }
 
 /** Gear stats after quality. */
@@ -94,6 +100,11 @@ export function gearStats(key: string): GearStats | null {
     stealth: gear.stealth ?? null,
     leech: enchanted('leech') || null,
     protection: enchanted('protect') || null,
+    lifesteal: share(gear.lifesteal, 10_000),
+    lifestealPerMissing: share(gear.lifestealPerMissing, 10_000),
+    riposte: share(gear.riposte),
+    burn: share(gear.burn),
+    burnMin: gear.burnMin !== undefined ? r(gear.burnMin) : null,
   };
 }
 
