@@ -22,7 +22,13 @@ import { MAX_MASTERY, masteryXpForLevel } from './mastery';
 import { baseIdOf } from './quality';
 import { poisonInfo, potionInfo } from './potions';
 import { starCount } from './stars';
-import { POISON_DURATION_MS } from './data/alchemy';
+import { OLD_BREWS, POISON_DURATION_MS } from './data/alchemy';
+import { OLD_PLANKS, PLANK_ID } from './data/construction';
+import { OLD_HIDES } from './data/hunting';
+import { OLD_CUTS, OLD_SEEDS } from './data/growing';
+import { EXPLORE_AREAS, gatherFindKey } from './data/exploration';
+import { areaFindKeys, findsNeededFor } from './finds';
+import { skillPotionInfo } from './skillPotions';
 import {
   GEAR_SLOTS,
   newGame,
@@ -276,6 +282,96 @@ function upgradeToRegions(raw: Record<string, unknown>, explorationLevel: number
   return out;
 }
 
+/**
+ * Save v25 (rework step 1, materials): old items become the new ones. Each wood's plank becomes Planks by the logs that
+ * went into it; animals' hides and furs become their weight's; the cuts of meat become Meat or Thick Meat; each
+ * tier's mixed seed splits evenly among its three crops' seeds; and the old potions and poisons become the new bottles,
+ * rounding up. Mastery and the combat picks follow, and the Poison moves into the one combat potion slot.
+ */
+function convertStack(id: string, qty: number, into: Record<string, number>): void {
+  const add = (key: string, n: number) => (into[key] = (into[key] ?? 0) + n);
+  if (OLD_PLANKS[id]) add(PLANK_ID, qty * OLD_PLANKS[id]);
+  else if (OLD_HIDES[id]) add(OLD_HIDES[id], qty);
+  else if (OLD_CUTS[id]) add(OLD_CUTS[id].itemId, qty * OLD_CUTS[id].qty);
+  else if (OLD_BREWS[id]) add(OLD_BREWS[id], qty);
+  else if (OLD_SEEDS[id]) {
+    const [veg, herb, tree] = OLD_SEEDS[id];
+    const each = Math.floor(qty / 3);
+    add(herb, each);
+    add(tree, each);
+    add(veg, qty - 2 * each);
+  } else add(id, qty);
+}
+
+function convertItems(items: unknown): Record<string, unknown> {
+  if (!isObject(items)) return {};
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(items)) {
+    if (typeof value === 'number' && value > 0) convertStack(key, Math.floor(value), out);
+  }
+  return out;
+}
+
+const newBrew = (id: unknown): unknown => (typeof id === 'string' ? (OLD_BREWS[id] ?? id) : id);
+
+function upgradeToMaterials(raw: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...raw, inventory: convertItems(raw.inventory) };
+  if (isObject(raw.mastery)) {
+    // Old brews' mastery goes to the matching bottle, keeping the highest.
+    const mastery: Record<string, unknown> = {};
+    for (const [key, xp] of Object.entries(raw.mastery)) {
+      const [skill, id] = key.split(':');
+      const target = skill === 'alchemy' && OLD_BREWS[id] ? `alchemy:${OLD_BREWS[id]}` : key;
+      mastery[target] = typeof xp === 'number' && typeof mastery[target] === 'number' ? Math.max(xp, mastery[target] as number) : xp;
+    }
+    out.mastery = mastery;
+  }
+  if (isObject(raw.combatSettings)) {
+    const s = raw.combatSettings;
+    out.combatSettings = { ...s, potionKey: newBrew(s.potionKey ?? s.poisonKey), poisonKey: null };
+  }
+  if (isObject(raw.buffs)) {
+    const b = raw.buffs;
+    out.buffs = {
+      ...b,
+      potion: isObject(b.potion) ? { ...b.potion, itemId: newBrew(b.potion.itemId) } : b.potion,
+      poison: isObject(b.poison) ? { ...b.poison, itemId: newBrew(b.poison.itemId) } : b.poison,
+    };
+  }
+  if (isObject(raw.rebirth) && isObject(raw.rebirth.grave)) {
+    out.rebirth = { ...raw.rebirth, grave: { ...raw.rebirth.grave, items: convertItems(raw.rebirth.grave.items) } };
+  }
+  if (Array.isArray(raw.itemsSeen)) {
+    out.itemsSeen = raw.itemsSeen.flatMap((id) => {
+      if (typeof id !== 'string') return [];
+      const into: Record<string, number> = {};
+      convertStack(id, 3, into);
+      return Object.keys(into);
+    });
+  }
+  return out;
+}
+
+/**
+ * Save v25: stone and sand spots joined every area. A hero who had an ore vein unlocked gets the Stone vein too, and
+ * the Stone vein and Sand Pit start unlocked wherever an area that has them was charted already, so it keeps its elite.
+ */
+function unlockStoneAndSand(state: GameState): void {
+  const stoneKey = gatherFindKey('mining', 'stone');
+  const sandKey = gatherFindKey('mining', 'sand');
+  const unlock = (key: string) => {
+    const need = findsNeededFor(state, key);
+    if (need !== null) state.found[key] = Math.max(state.found[key] ?? 0, need);
+  };
+  if (['copper', 'iron', 'cobalt'].some((id) => isFound(state, gatherFindKey('mining', id)))) unlock(stoneKey);
+  for (const area of EXPLORE_AREAS) {
+    const others = areaFindKeys(area).filter((key) => key !== stoneKey && key !== sandKey);
+    if (!others.every((key) => isFound(state, key))) continue;
+    if (areaFindKeys(area).includes(stoneKey)) unlock(stoneKey);
+    if (areaFindKeys(area).includes(sandKey)) unlock(sandKey);
+  }
+}
+
 /** Builds a clean GameState from untrusted data, dropping anything unknown or invalid. */
 function sanitize(input: unknown, now: number): GameState {
   if (!isObject(input)) throw new Error('That save data is not valid.');
@@ -287,6 +383,9 @@ function sanitize(input: unknown, now: number): GameState {
       'That save is from a newer version of the game. Refresh the page to update, then try again.',
     );
   }
+
+  // v25: the materials rework renamed and merged items (see upgradeToMaterials).
+  if (version < 25) raw = upgradeToMaterials(raw);
 
   const state = newGame(now);
   state.createdAt = nonNegative(raw.createdAt, now);
@@ -492,6 +591,7 @@ function sanitize(input: unknown, now: number): GameState {
   }
   state.stats.areasCharted = ids(stats.areasCharted, (id) => !!exploreArea(id));
   if (version < 23) noteCharted(state);
+  if (version < 25) unlockStoneAndSand(state);
   state.stats.steals = Math.floor(nonNegative(stats.steals));
   state.stats.townsReached = ids(stats.townsReached, (id) => !!TOWN_BY_ID[id]);
 
@@ -527,9 +627,24 @@ function sanitize(input: unknown, now: number): GameState {
   state.combatSettings.foodKey = typeof foodKey === 'string' && itemView(foodKey)?.def.food ? foodKey : null;
   const eatBelow = typeof settings.eatBelow === 'number' ? settings.eatBelow : 0.5;
   state.combatSettings.eatBelow = Math.max(0.1, Math.min(0.9, eatBelow));
-  // Potion and poison slots (save v14).
-  state.combatSettings.potionKey = typeof settings.potionKey === 'string' && potionInfo(settings.potionKey) ? settings.potionKey : null;
-  state.combatSettings.poisonKey = typeof settings.poisonKey === 'string' && poisonInfo(settings.poisonKey) ? settings.poisonKey : null;
+  // The combat potion slot (save v14; since v25 one slot for a potion or the Poison).
+  const combatKey = settings.potionKey;
+  state.combatSettings.potionKey = typeof combatKey === 'string' && (potionInfo(combatKey) || poisonInfo(combatKey)) ? combatKey : null;
+  state.combatSettings.poisonKey = null;
+  // The skill potion (save v25), and the Gatherer's Draught brews that last longer.
+  state.skillPotionKey = typeof raw.skillPotionKey === 'string' && skillPotionInfo(raw.skillPotionKey) ? raw.skillPotionKey : null;
+  const skillBuff = buffs.skillPotion;
+  if (isObject(skillBuff) && typeof skillBuff.itemId === 'string' && skillPotionInfo(skillBuff.itemId)) {
+    const left = Math.min(10_000, Math.floor(nonNegative(skillBuff.actionsLeft)));
+    if (left > 0) state.buffs.skillPotion = { itemId: skillBuff.itemId, actionsLeft: left };
+  }
+  const longBrews = isObject(raw.longBrews) ? raw.longBrews : {};
+  for (const [id, v] of Object.entries(longBrews)) {
+    if (!ITEMS[id] || !isObject(v)) continue;
+    const count = Math.min(100_000, Math.floor(nonNegative(v.count)));
+    const bonus = Math.min(1, nonNegative(v.bonus));
+    if (count > 0 && bonus > 0) state.longBrews[id] = { count, bonus };
+  }
 
   // ---- Magic (added in save v8) ----
   // Older saves keep the new game's defaults: Ember Dart and Mend in the slots, heal below 60%.

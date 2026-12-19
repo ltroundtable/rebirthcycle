@@ -23,7 +23,6 @@ import {
   EXPLORE_COIN_MULTIPLIER,
   exploreArea,
   findXp,
-  gatherFindKey,
   killXp,
   regionElites,
   RICH_MULTIPLIER,
@@ -67,6 +66,9 @@ export const SPOT_WORDS: Record<GatheringSkillId, { noun: string; past: string; 
 
 /** "Pine tree", "Sunpetal patch", "Meadow Hare" (Hunting has no noun after the name). */
 export function spotName(skill: GatheringSkillId, nodeName: string): string {
+  // Stone and sand spots, the Stone vein and the Sand Pit say what they are already (v0.25.0).
+  const node = GATHERING[skill].nodes.find((n) => n.name === nodeName);
+  if (node?.exploreOnly || (skill === 'mining' && node?.noRareFinds)) return nodeName;
   const noun = SPOT_WORDS[skill].noun;
   return noun ? `${nodeName} ${noun}` : nodeName;
 }
@@ -181,6 +183,16 @@ function journal(summary: Summary, line: string): void {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+/** An area's spot, by weight (v0.25.0: stone and sand spots turn up half as often). */
+function pickSpot(area: ExploreAreaDef): ExploreAreaDef['spots'][number] {
+  const total = area.spots.reduce((sum, s) => sum + s.weight, 0);
+  let roll = Math.random() * total;
+  for (const s of area.spots) {
+    roll -= s.weight;
+    if (roll < 0) return s;
+  }
+  return area.spots[area.spots.length - 1];
+}
 export const aOrAn = (name: string) => (/^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`);
 
 /** How likely each kind of encounter is (weights out of 100). With Rove's help, caches and shrines double and the rest makes room. */
@@ -258,7 +270,7 @@ function meetEnemy(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
 }
 
 function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summary: Summary): void {
-  const spot = pick(area.spots);
+  const spot = pickSpot(area);
   const node = findNode(spot.skill, spot.nodeId);
   if (!node) {
     startWalk(state, ex, area);
@@ -267,12 +279,9 @@ function meetSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, summ
   const skill = SKILLS[spot.skill];
   const words = SPOT_WORDS[spot.skill];
   const rich = Math.random() < area.richChance + campBonus(state, 'lookout');
-  countFind(
-    state,
-    summary,
-    gatherFindKey(spot.skill, node.id),
-    `${node.name} unlocked: you can now ${words.verb} ${words.it ?? 'it'} on the ${skill.name} page.`,
-  );
+  // A stone or sand spot counts toward the idle Stone vein or Sand Pit (v0.25.0).
+  const idle = node.exploreOnly ? findNode(spot.skill, node.exploreOnly.unlocks) : node;
+  countFind(state, summary, spot.findKey, `${idle?.name ?? node.name} unlocked: you can now ${words.verb} ${words.it ?? 'it'} on the ${skill.name} page.`);
   if (levelForXp(state.skills[spot.skill].xp) < node.level) {
     const name = spotName(spot.skill, node.name);
     journal(
@@ -341,7 +350,7 @@ function gainFindXp(state: GameState, amount: number, summary: Summary): string 
 function openCache(state: GameState, area: ExploreAreaDef, summary: Summary): void {
   const got = new Map<string, number>();
   for (let i = 0; i < CACHE_ROLLS; i++) {
-    const spot = pick(area.spots);
+    const spot = pickSpot(area);
     const node = findNode(spot.skill, spot.nodeId);
     if (!node) continue;
     // A handful of gold is as much as robbing someone here gives.

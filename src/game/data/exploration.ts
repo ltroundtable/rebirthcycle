@@ -11,6 +11,10 @@ import { TIER_STATS } from './tiers';
 export interface ExploreSpot {
   skill: GatheringSkillId;
   nodeId: string;
+  /** The find it counts toward: its own, or the idle spot it unlocks (v0.25.0: stone and sand spots share one each). */
+  findKey: string;
+  /** How likely it is to turn up, next to the area's other spots (1 for most). */
+  weight: number;
 }
 
 /** How likely each kind of encounter is (weights out of 100). */
@@ -78,10 +82,12 @@ const TIER_EXPLORE = [
   { xp: 70, mastery: 250 },
 ];
 
-type SpotWord = 'wood' | 'ore' | 'fish' | 'herb' | 'hunt' | 'nexus' | 'person';
+type SpotWord = 'wood' | 'ore' | 'stone' | 'sand' | 'fish' | 'herb' | 'hunt' | 'nexus' | 'person';
 const SPOT_SKILL: Record<SpotWord, GatheringSkillId> = {
   wood: 'woodcutting',
   ore: 'mining',
+  stone: 'mining',
+  sand: 'mining',
   fish: 'fishing',
   herb: 'foraging',
   hunt: 'hunting',
@@ -89,15 +95,25 @@ const SPOT_SKILL: Record<SpotWord, GatheringSkillId> = {
   person: 'thieving',
 };
 
-/** A tier's spot of one kind: its tree, vein, fishing spot, patch, hunting ground, nexus or person to rob. */
+/**
+ * Stone and sand spots (v0.25.0) turn up half as often as an area's other spots: once their idle spot is unlocked
+ * they're never needed again. (Pace bot, 120 runs of five lives with the camp left out: lives 2–5 take about the same
+ * at half and at a tenth as often; a tenth leaves the Stone vein locked so long that the camp often waits.)
+ */
+export const STONE_SPOT_WEIGHT = 0.5;
+
+/** A tier's spot of one kind: its tree, vein, stone or sand, fishing spot, patch, hunting ground, nexus or person to rob. */
 function spot(tier: number, word: SpotWord): ExploreSpot {
   const skill = SPOT_SKILL[word];
+  const nodes = GATHERING[skill].nodes;
   const node =
     skill === 'thieving'
-      ? GATHERING.thieving.nodes.find((n) => n.mark?.tier === tier && n.mark.kind === 'person')
-      : GATHERING[skill].nodes[tier - 1];
+      ? nodes.find((n) => n.mark?.tier === tier && n.mark.kind === 'person')
+      : word === 'stone' || word === 'sand'
+        ? nodes.find((n) => n.tier === tier && n.exploreOnly?.unlocks === (word === 'stone' ? 'stone' : 'sand'))
+        : nodes.find((n) => n.tier === tier && !n.exploreOnly && !n.noRareFinds) ?? nodes.find((n) => n.tier === tier && !n.exploreOnly);
   if (!node) throw new Error(`No ${word} spot in tier ${tier}`);
-  return { skill, nodeId: node.id };
+  return { skill, nodeId: node.id, findKey: gatherFindKey(skill, node.exploreOnly?.unlocks ?? node.id), weight: word === 'stone' || word === 'sand' ? STONE_SPOT_WEIGHT : 1 };
 }
 
 function area(
@@ -151,53 +167,53 @@ function area(
 export const EXPLORE_AREAS: ExploreAreaDef[] = [
   // Greenmeadow
   area('brookside', 'Brookside', 'greenmeadow', {
-    unlockLevel: 1, eliteId: 'mother_gnaw', eliteLevel: 4, spots: ['wood', 'fish', 'herb'], enemyIds: ['field_rat', 'brook_crab'], trapLevel: 2,
+    unlockLevel: 1, eliteId: 'mother_gnaw', eliteLevel: 4, spots: ['wood', 'fish', 'herb', 'stone', 'sand'], enemyIds: ['field_rat', 'brook_crab'], trapLevel: 2,
     scenery: ['tree_pine', 'scenery_reeds', 'tree_pine'], art: 'fish_shiner', blurb: 'A clear brook under the pines.',
   }),
   area('meadow_hills', 'Meadow Hills', 'greenmeadow', {
-    unlockLevel: 4, eliteId: 'old_tusk', eliteLevel: 7, spots: ['ore', 'hunt', 'herb'], enemyIds: ['wild_boar', 'hill_wolf'], trapLevel: 4,
+    unlockLevel: 4, eliteId: 'old_tusk', eliteLevel: 7, spots: ['ore', 'hunt', 'herb', 'stone'], enemyIds: ['wild_boar', 'hill_wolf'], trapLevel: 4,
     scenery: ['tree_oak', 'rock_copper', 'tree_oak'], art: 'animal_hare', blurb: 'Rolling hills, wildflowers and a copper seam.',
   }),
   area('old_cairns', 'Old Cairns', 'greenmeadow', {
-    unlockLevel: 7, eliteId: 'cairn_warden', eliteLevel: 10, spots: ['nexus', 'person', 'wood'], enemyIds: ['restless_bones', 'cairn_spider'], trapLevel: 6,
+    unlockLevel: 7, eliteId: 'cairn_warden', eliteLevel: 10, spots: ['nexus', 'person', 'wood', 'stone'], enemyIds: ['restless_bones', 'cairn_spider'], trapLevel: 6,
     scenery: ['scenery_cairn', 'tree_pine', 'scenery_cairn'], art: 'scenery_cairn', blurb: 'Old burial stones by the road, humming with magic.',
   }),
   area('goblin_warren', 'Goblin Warren', 'greenmeadow', {
-    kind: 'boss', bossId: 'goblin_king', spots: ['ore'], enemyIds: ['goblin_scrapper', 'goblin_hexer'], trapLevel: 8,
+    kind: 'boss', bossId: 'goblin_king', spots: ['ore', 'stone'], enemyIds: ['goblin_scrapper', 'goblin_hexer'], trapLevel: 8,
     scenery: ['scenery_hut', 'rock_copper', 'scenery_hut'], art: 'scenery_hut', blurb: 'Tunnels full of goblins, and their king.',
   }),
   // Mirewood
   area('birchwater', 'Birchwater', 'mirewood', {
-    unlockLevel: 10, eliteId: 'gulper', eliteLevel: 13, spots: ['wood', 'hunt', 'person'], enemyIds: ['bog_toad', 'mire_leech'], trapLevel: 12,
+    unlockLevel: 10, eliteId: 'gulper', eliteLevel: 13, spots: ['wood', 'hunt', 'person', 'stone', 'sand'], enemyIds: ['bog_toad', 'mire_leech'], trapLevel: 12,
     scenery: ['tree_birch', 'scenery_reeds', 'tree_birch'], art: 'tree_birch', blurb: 'Birch groves along the causeways into the marsh.',
   }),
   area('deep_fen', 'The Deep Fen', 'mirewood', {
-    unlockLevel: 13, eliteId: 'lanternjaw', eliteLevel: 16, spots: ['ore', 'fish', 'herb'], enemyIds: ['marsh_lurker', 'will_o_wisp'], trapLevel: 15,
+    unlockLevel: 13, eliteId: 'lanternjaw', eliteLevel: 16, spots: ['ore', 'fish', 'herb', 'stone'], enemyIds: ['marsh_lurker', 'will_o_wisp'], trapLevel: 15,
     scenery: ['scenery_reeds', 'rock_iron', 'scenery_reeds'], art: 'scenery_reeds', blurb: 'Dark water, bog iron and things with glowing eyes.',
   }),
   area('sunken_court', 'The Sunken Court', 'mirewood', {
-    unlockLevel: 16, eliteId: 'mire_king', eliteLevel: 19, spots: ['nexus', 'wood', 'herb'], enemyIds: ['fen_witch', 'drowned_knight'], trapLevel: 18,
+    unlockLevel: 16, eliteId: 'mire_king', eliteLevel: 19, spots: ['nexus', 'wood', 'herb', 'stone'], enemyIds: ['fen_witch', 'drowned_knight'], trapLevel: 18,
     scenery: ['scenery_ruin', 'scenery_reeds', 'scenery_ruin'], art: 'scenery_ruin', blurb: 'A drowned palace, where the Mire King still holds court.',
   }),
   area('bandit_stronghold', 'Bandit Stronghold', 'mirewood', {
-    kind: 'boss', bossId: 'bandit_captain', spots: ['ore'], enemyIds: ['road_bandit', 'bandit_archer'], trapLevel: 21,
+    kind: 'boss', bossId: 'bandit_captain', spots: ['ore', 'stone'], enemyIds: ['road_bandit', 'bandit_archer'], trapLevel: 21,
     scenery: ['scenery_palisade', 'tree_birch', 'scenery_palisade'], art: 'scenery_palisade', blurb: 'A palisade on stilts, where the bandits keep their loot.',
   }),
   // Cinder
   area('scorched_slopes', 'Scorched Slopes', 'cinder', {
-    unlockLevel: 20, eliteId: 'scorchback', eliteLevel: 23, spots: ['ore', 'hunt', 'person'], enemyIds: ['cave_bat', 'ash_lizard'], trapLevel: 22,
+    unlockLevel: 20, eliteId: 'scorchback', eliteLevel: 23, spots: ['ore', 'hunt', 'person', 'stone'], enemyIds: ['cave_bat', 'ash_lizard'], trapLevel: 22,
     scenery: ['rock_cobalt', 'scenery_stalagmite', 'rock_cobalt'], art: 'rock_cobalt', blurb: 'Hot, bare slopes where prospectors dig for cobalt.',
   }),
   area('smoulderwood', 'Smoulderwood', 'cinder', {
-    unlockLevel: 23, eliteId: 'kiln_golem', eliteLevel: 26, spots: ['wood', 'herb', 'hunt'], enemyIds: ['charred_husk', 'rock_golem'], trapLevel: 25,
+    unlockLevel: 23, eliteId: 'kiln_golem', eliteLevel: 26, spots: ['wood', 'herb', 'hunt', 'stone'], enemyIds: ['charred_husk', 'rock_golem'], trapLevel: 25,
     scenery: ['scenery_burnt_tree', 'tree_oak', 'scenery_burnt_tree'], art: 'scenery_burnt_tree', blurb: 'A forest that never quite stopped burning.',
   }),
   area('cinder_caves', 'Cinder Caves', 'cinder', {
-    unlockLevel: 26, eliteId: 'magmaw', eliteLevel: 29, spots: ['fish', 'nexus', 'ore'], enemyIds: ['magma_slug', 'ember_imp'], trapLevel: 28,
+    unlockLevel: 26, eliteId: 'magmaw', eliteLevel: 29, spots: ['fish', 'nexus', 'ore', 'stone', 'sand'], enemyIds: ['magma_slug', 'ember_imp'], trapLevel: 28,
     scenery: ['scenery_stalagmite', 'rock_cobalt', 'scenery_stalagmite'], art: 'scenery_stalagmite', blurb: 'Glowing caves with a lake of warm water deep inside.',
   }),
   area('drakes_roost', "Drake's Roost", 'cinder', {
-    kind: 'boss', bossId: 'cinder_drake', spots: ['nexus'], enemyIds: ['cinder_wyrmling', 'ash_cultist'], trapLevel: 30,
+    kind: 'boss', bossId: 'cinder_drake', spots: ['nexus', 'stone'], enemyIds: ['cinder_wyrmling', 'ash_cultist'], trapLevel: 30,
     scenery: ['scenery_stalagmite', 'scenery_coals', 'scenery_stalagmite'], art: 'scenery_coals', blurb: 'The Cinder Drake sleeps here, on a bed of coals.',
   }),
 ];
@@ -294,7 +310,7 @@ export function enemyFindKey(enemyId: string): string {
 export function areasForFind(key: string): ExploreAreaDef[] {
   return EXPLORE_AREAS.filter(
     (a) =>
-      a.spots.some((s) => gatherFindKey(s.skill, s.nodeId) === key) ||
+      a.spots.some((s) => s.findKey === key) ||
       a.enemyIds.some((id) => enemyFindKey(id) === key) ||
       (a.eliteId !== null && enemyFindKey(a.eliteId) === key) ||
       (a.bossId !== null && enemyFindKey(a.bossId) === key),

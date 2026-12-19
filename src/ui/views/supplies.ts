@@ -1,5 +1,7 @@
 import { foodHeal } from '../../game/combat';
 import { poisonHits, poisonInfo, potionFights, potionInfo } from '../../game/potions';
+import { skillPotionActions, skillPotionInfo } from '../../game/skillPotions';
+import { SKILL_POTION, type SkillPotionInfo } from '../../game/data/alchemy';
 import { ITEM_ORDER, ITEMS } from '../../game/data/items';
 import type { Game } from '../../game/game';
 import { h, setText } from '../dom';
@@ -7,13 +9,56 @@ import { fmt } from '../format';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** "+10% damage" / "−10% damage taken" for a potion, "2 damage a second" for a poison. */
+/** "+10% damage" / "−10% damage taken" for a potion, "2 damage a second" for a poison, a skill potion's buffs. */
 export function brewEffectText(itemId: string): string {
   const potion = potionInfo(itemId);
   if (potion) return potion.kind === 'might' ? `+${Math.round(potion.power * 100)}% damage` : `−${Math.round(potion.power * 100)}% damage taken`;
   const poison = poisonInfo(itemId);
   if (poison) return `${poison.dps} poison damage a second for ${poison.durationMs / 1000}s after each hit`;
+  const skill = skillPotionInfo(itemId);
+  if (skill) return skillPotionText(skill);
   return '';
+}
+
+/** What a skill potion does at its size (v0.25.0). */
+export function skillPotionText(p: SkillPotionInfo): string {
+  const find = `+${Math.round(SKILL_POTION.findShare * p.size * 100)}%`;
+  if (p.kind === 'angler') return `Fishing: ${find} treasure chance · Cooking: burn chance ${Math.round(SKILL_POTION.burnPoints * p.size * 100)} points lower`;
+  if (p.kind === 'forgefire') return `Mining: ${find} gem chance · Smithing: quality as if mastery were ${SKILL_POTION.qualityLevels * p.size} levels higher`;
+  return `Foraging: ${find} seed and toxic plant chance · Alchemy: brews made last ${Math.round(SKILL_POTION.brewShare * p.size * 100)}% longer`;
+}
+
+/**
+ * The skill potion picker (v0.25.0): one for the whole game, shown on the skill pages. A potion is drunk when none is
+ * active and the hero works one of its skills.
+ */
+export function skillPotionRow(game: Game): { el: HTMLElement; refresh(): void; update(): void } {
+  const select = h('select', { class: 'food-select', 'aria-label': 'Skill potion' });
+  const active = h('p', { class: 'brew-active' });
+  function refresh() {
+    const s = game.state;
+    const current = s.skillPotionKey;
+    const ids = ITEM_ORDER.filter((id) => !!skillPotionInfo(id) && ((s.inventory[id] ?? 0) > 0 || id === current));
+    select.replaceChildren(
+      h('option', { value: '' }, ids.length ? 'No skill potion' : 'No skill potions (Alchemy)'),
+      ...ids.map((id) => h('option', { value: id, selected: id === current }, `${ITEMS[id].name} ×${fmt(s.inventory[id] ?? 0)} (${skillPotionActions(s, id)} actions)`)),
+    );
+    select.value = current ?? '';
+  }
+  function update() {
+    const b = game.state.buffs.skillPotion;
+    const info = skillPotionInfo(b?.itemId);
+    setText(active, b && info ? `Active: ${ITEMS[b.itemId]?.name}: ${skillPotionText(info)} · ${b.actionsLeft} ${b.actionsLeft === 1 ? 'action' : 'actions'} left` : '');
+    active.hidden = !b;
+  }
+  select.addEventListener('change', () => {
+    game.setSkillPotion(select.value || null);
+    refresh();
+  });
+  refresh();
+  update();
+  const el = h('div', { class: 'food-row skill-potion-row' }, h('label', { class: 'food-label brew-label' }, 'Skill potion', select), active);
+  return { el, refresh, update };
 }
 
 /**
@@ -23,8 +68,7 @@ export function brewEffectText(itemId: string): string {
  */
 export function suppliesRow(game: Game): { el: HTMLElement; refresh(): void; update(): void } {
   const foodSelect = h('select', { class: 'food-select', 'aria-label': 'Food to eat' });
-  const potionSelect = h('select', { class: 'food-select', 'aria-label': 'Potion to drink before fights' });
-  const poisonSelect = h('select', { class: 'food-select', 'aria-label': 'Poison to coat your weapon with' });
+  const potionSelect = h('select', { class: 'food-select', 'aria-label': 'Combat potion: one to drink before fights, or the Poison' });
   const activeLine = h('p', { class: 'brew-active' });
   const eatSlider = h('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': 'Eat below this HP' });
   const eatLabel = h('span', { class: 'eat-label' });
@@ -56,15 +100,11 @@ export function suppliesRow(game: Game): { el: HTMLElement; refresh(): void; upd
       );
       select.value = current ?? '';
     };
-    brewOptions(potionSelect, 'No potion', s.combatSettings.potionKey, (id) => !!potionInfo(id), (id) => `${potionFights(s, id)} fights`);
-    brewOptions(poisonSelect, 'No poison', s.combatSettings.poisonKey, (id) => !!poisonInfo(id), (id) => `${poisonHits(s, id)} hits`);
+    // One combat potion slot (v0.25.0): a potion or the Poison.
+    brewOptions(potionSelect, 'No combat potion', s.combatSettings.potionKey, (id) => !!potionInfo(id) || !!poisonInfo(id), (id) => (potionInfo(id) ? `${potionFights(s, id)} fights` : `${poisonHits(s, id)} hits`));
   }
   potionSelect.addEventListener('change', () => {
     game.setPotion(potionSelect.value || null);
-    refresh();
-  });
-  poisonSelect.addEventListener('change', () => {
-    game.setPoison(poisonSelect.value || null);
     refresh();
   });
 
@@ -106,8 +146,7 @@ export function suppliesRow(game: Game): { el: HTMLElement; refresh(): void; upd
     h('label', { class: 'food-label' }, 'Food', foodSelect),
     h('label', { class: 'food-label' }, eatLabel, eatSlider),
     h('label', { class: 'food-label' }, healLabel, healSlider),
-    h('label', { class: 'food-label brew-label' }, 'Potion', potionSelect),
-    h('label', { class: 'food-label brew-label' }, 'Poison', poisonSelect),
+    h('label', { class: 'food-label brew-label' }, 'Combat potion', potionSelect),
     activeLine,
   );
   return { el, refresh, update };

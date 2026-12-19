@@ -26,7 +26,7 @@ import { baseIdOf, parseItemKey } from '../src/game/quality';
 import { enchantLevel } from '../src/game/enchant';
 import { ENCHANT_BY_ID } from '../src/game/data/enchantments';
 import { essenceId } from '../src/game/data/jewelry';
-import { BRICK_ID, BUILDING_LEVELS, BUILDINGS, buildingSkillLevel } from '../src/game/data/construction';
+import { BUILDING_LEVELS, BUILDINGS, buildingSkillLevel, PLANK_ID } from '../src/game/data/construction';
 import { ANIMALS_RAISED, CROPS, MEAL_RECIPES } from '../src/game/data/growing';
 import { penCount, plotCount } from '../src/game/growing';
 import { TRAINED_ATTRIBUTE_IDS, type TrainedAttributeId } from '../src/game/data/attributes';
@@ -76,8 +76,9 @@ interface Step { kind: Kind; label: string; skill?: SkillId; start(): string | n
 
 const gatherSource: Record<string, { skill: GatheringSkillId; node: GatherNode }> = {};
 for (const skill of Object.keys(GATHERING) as GatheringSkillId[]) for (const node of GATHERING[skill].nodes) {
-  if (node.mark) continue; // stealing has its own step
-  gatherSource[node.itemId] = { skill, node };
+  if (node.mark || node.exploreOnly) continue; // stealing has its own step; stone and sand spots are exploring only
+  // The first (lowest-tier) spot that gives it: since v0.25.0 several animals share a hide weight.
+  gatherSource[node.itemId] ??= { skill, node };
   // Bonus items (fur, meat, toxic plants, fibre) come from the same spot.
   for (const b of node.bonuses ?? []) gatherSource[b.itemId] ??= { skill, node };
 }
@@ -85,7 +86,7 @@ for (const skill of Object.keys(GATHERING) as GatheringSkillId[]) for (const nod
 /** 1 for tier-1 materials (Pine, Copper, Shiner) up to 5. */
 const itemTier = (itemId: string) => {
   const src = gatherSource[itemId];
-  return src ? GATHERING[src.skill].nodes.indexOf(src.node) + 1 : 1;
+  return src ? src.node.tier : 1;
 };
 const recipeTier = (r: Recipe) => Math.max(...r.inputs.map((i) => itemTier(i.itemId)));
 
@@ -95,7 +96,8 @@ const ALL_GEAR_RECIPES: { skill: CraftingSkillId; recipe: Recipe }[] = [
   ...CRAFTING.woodworking.recipes.map((recipe) => ({ skill: 'woodworking' as const, recipe })),
   ...(USE_JEWELRY ? CRAFTING.jewelcrafting.recipes.map((recipe) => ({ skill: 'jewelcrafting' as const, recipe })) : []),
 ];
-const GEAR_RECIPES = ALL_GEAR_RECIPES.filter(({ recipe }) => recipeTier(recipe) <= MAX_GEAR_TIER);
+// Gear only (v0.25.0: Smithing also makes studs).
+const GEAR_RECIPES = ALL_GEAR_RECIPES.filter(({ recipe }) => ITEMS[recipe.outputId]?.gear && recipeTier(recipe) <= MAX_GEAR_TIER);
 /** Food made straight from gathering. Meals need crops and animals too, so they have their own step. */
 const FOOD_RECIPES = CRAFTING.cooking.recipes.filter((r) => !MEAL_RECIPES.includes(r) && itemTier(r.inputs[0].itemId) <= MAX_FISH_TIER);
 
@@ -332,7 +334,9 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
       const def = CAMP_PLAN.find((b) => s.camp[b.id] < level);
       if (!def) continue;
       const recipes = CRAFTING.construction.recipes;
-      const made = (itemId: string) => recipes.find((r) => r.outputId === itemId);
+      // v0.25.0: one Plank for every wood, and better wood gives more, so it saws the best wood it can.
+      const usable = (r: Recipe) => lvl('construction') >= r.level && canGather(r.inputs[0].itemId);
+      const made = (itemId: string) => (itemId === PLANK_ID ? [...recipes].reverse().find((r) => r.outputId === PLANK_ID && usable(r)) : undefined) ?? recipes.find((r) => r.outputId === itemId);
       const inputs = buildingCost(s, def, level);
       if (!inputs.every((i) => canGather(made(i.itemId)?.inputs[0].itemId ?? i.itemId))) return null;
       const steps: Step[] = [];
@@ -342,8 +346,12 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
       };
       const short = xpForLevel(buildingSkillLevel(def, level)) - s.skills.construction.xp;
       // The last tier's planks if this one's aren't unlocked yet.
-      const plank = [...recipes].reverse().find((r) => r.outputId !== BRICK_ID && lvl('construction') >= r.level && canGather(r.inputs[0].itemId))!;
-      const needed = inputs.map((i) => ({ recipe: made(i.itemId), itemId: i.itemId, count: Math.max(0, i.qty - inv(i.itemId)) }));
+      const plank = [...recipes].reverse().find((r) => r.outputId === PLANK_ID && usable(r))!;
+      // Crafts needed, not items: a craft can make several (Planks).
+      const needed = inputs.map((i) => {
+        const recipe = made(i.itemId);
+        return { recipe, itemId: i.itemId, count: Math.ceil(Math.max(0, i.qty - inv(i.itemId)) / (recipe?.outputQty ?? 1)) };
+      });
       const planned = needed.reduce((sum, n) => sum + (n.recipe && lvl('construction') >= n.recipe.level ? n.recipe.xp * n.count : 0), 0);
       if (short > planned) {
         make(plank, (short - planned) / plank.xp);

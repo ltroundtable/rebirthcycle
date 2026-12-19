@@ -78,11 +78,11 @@ const MARKS: MarkDef[] = [
   },
   {
     id: 'market_stall', name: 'Market Stall', the: 'a Market Stall', tier: 1, kind: 'shop', townId: 'willowford', sprite: 'mark_market_stall',
-    finds: [{ chance: 1 / 6, text: '3 Turnips or 2 Meadow Seeds', sprite: 'turnip', options: [{ itemId: 'turnip', qty: 3 }, { itemId: 'meadow_seeds', qty: 2 }] }],
+    finds: [{ chance: 1 / 6, text: '3 Turnips or 2 Turnip Seeds', sprite: 'turnip', options: [{ itemId: 'turnip', qty: 3 }, { itemId: 'turnip_seeds', qty: 2 }] }],
   },
   {
     id: 'reeve', name: 'Reeve', the: 'the Reeve', tier: 1, kind: 'notable', townId: 'willowford', sprite: 'mark_reeve',
-    finds: [{ chance: 1 / 8, text: '2 Pine Planks or 2 Bricks', sprite: 'plank_pine', options: [{ itemId: 'pine_plank', qty: 2 }, { itemId: 'brick', qty: 2 }] }],
+    finds: [{ chance: 1 / 8, text: '2 Planks or 2 Bricks', sprite: 'plank_pine', options: [{ itemId: 'plank', qty: 2 }, { itemId: 'brick', qty: 2 }] }],
   },
   {
     // v0.23.0: the bandits moved to Mirewood, so Greenmeadow's hideout is the Goblin King's (the id stays, and with it the mastery).
@@ -103,7 +103,7 @@ const MARKS: MarkDef[] = [
   },
   {
     id: 'apothecary', name: 'Apothecary', the: 'the Apothecary', tier: 2, kind: 'shop', townId: 'stiltmarket', sprite: 'mark_apothecary',
-    finds: [{ chance: 1 / 10, text: 'A potion or a poison', sprite: 'potion_might_2', options: one('potion_might_2', 'potion_ward_2', 'poison_bogshade') }],
+    finds: [{ chance: 1 / 10, text: 'A Flask of Might, Warding or Poison', sprite: 'flask_might', options: one('flask_of_might', 'flask_of_ward', 'flask_of_poison') }],
   },
   {
     id: 'moneylender', name: 'Moneylender', the: 'the Moneylender', tier: 2, kind: 'notable', townId: 'stiltmarket', sprite: 'mark_moneylender',
@@ -177,6 +177,7 @@ export const THIEVING_NODES: GatherNode[] = MARKS.map(({ id, name, sprite, ...ma
     id,
     name,
     level,
+    tier: mark.tier,
     durationMs: stats.durationMs,
     xp: stats.xp * XP_SHARE,
     itemId: GOLD_ID,

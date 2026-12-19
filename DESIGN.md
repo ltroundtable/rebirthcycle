@@ -1,6 +1,7 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v3.4 · 2026-12-18 · Milestones 1–17, the XP update, the first balance pass, and ten tiers with stronger rebirths are live (v0.24.0). The world plan for ten tiers is in §8.
+**Status:** Draft v3.5 · 2026-12-19 · Milestones 1–17, the XP update, the first balance pass, ten tiers with stronger rebirths (v0.24.0) and the materials rework (v0.25.0, rework step 1) are live. The world plan for ten tiers is in §8; the rework list and its order are in TODO.md.
+**Chances** are written as percentages (5%), never "1 in 20" (decided 2026-12-18). The game shows them that way too; an option to show fractions comes with rework point SE1.
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -125,6 +126,41 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 - **Saves (v24):** each hero keeps their place in their tier. Old levels 1–20 became 1–10, and from there each old level is half a new one (40 → 20, 25 → about 12, 100 → 50). Attributes moved the same way. Exploration never lost an area, elite or town it had reached. Mastery, coins and finds stayed as they were.
 - **Pace (pace bot, v0.24.0):** see §14.
 
+### Materials rework (v0.25.0, rework step 1, decided 2026-12-18)
+*(Rework points GA2, CA1's materials, CR2, GA5 with CR5, CA2's seeds with GA1, CR0 with CR1, and CR4. The full accepted drafts are in TODO.md.)*
+- **Stone (GA2):** Stone is one tier 1 item.
+  - **The Stone vein** sits on the Mining page: level 1, 3 s, 10 XP and 1 Stone a swing. It gives nothing else, no ore and no gems.
+  - **Ore veins** give a Stone only 10% of the time (every swing before), and a gem 1% of the time.
+  - **Each region has its own stone spot while exploring:** Fieldstones (Greenmeadow, Mining 1), Mossy Boulders (Mirewood, 10) and Scree (Cinder, 20). Each pays its region's tier time and XP and gives 1 Stone (3 from a rich spot).
+  - **Ore from stone spots:** 5% of gathers also give an ore. It's the region's own ore half the time, and the rest is shared by the lower ores, rarer as the tier drops: Mirewood gives iron 60% and copper 40%; Cinder gives cobalt 50%, iron 30% and copper 20%. Stone spots turn up gems 1% of the time.
+  - **Unlocking:** every stone spot's finds count toward the one Stone vein (4 finds). Once it's unlocked, stone spots never hold up charting.
+  - **Placement:** for now every area has a stone spot, turning up half as often as its other spots. Step 3 places them by each area's theme, and every region will have at least one area where its ore vein always shows up.
+- **Sand, glass and bottles (CA1):**
+  - **Sand** is a tier 1 item, dug with Mining. Brook Sand (Brookside), Silt Bank (Birchwater) and Black Sand (Cinder Caves) are found while exploring and unlock the idle **Sand Pit** the same way.
+  - **Construction** melts 2 Sand into 1 **Glass** at level 1.
+  - **Alchemy** blows Glass into five bottles: Vial (level 1, 1 Glass makes 5), Flask (20, makes 2), Bottle (40), Decanter (60, 2 Glass) and Jug (80, 3 Glass).
+- **Planks (CA1):** there's one **Plank** item. Each wood's recipe saws 1 log into as many Planks as its tier: Pine 1 (Construction 1), Birch 2 (10), Oak 3 (20), and on to 10. Each recipe keeps its own mastery. Buildings cost the same logs as before in their tier's wood (see Construction below), and take as long and pay as much as before. Lode's chop gives a log's worth of Planks.
+- **The three meats (CR2):** the animal decides its meat. Small, weak animals give **Meat**, big tough ones **Thick Meat**, and the biggest beasts **Prime Meat**. Small animals give 1, medium 2 and large 3.
+  - **Hunting:** the Hare, Otter and Fox are small: 1 Meat each.
+  - **Husbandry:** hens give 1 Meat, goats 2 Meat and oxen 2 Thick Meat. The cuts are gone.
+  - **Cooking each meat:** Cooked Meat (level 1, heals 25), Cooked Thick Meat (20, heals 80) and Cooked Prime Meat (50, about what the tier 6 fish heals). Each has the time and XP of the tier 1, 3 or 6 fish.
+  - **Meals** keep their heals: Turnip Stew is a Turnip + 1 Meat, Leek Hotpot a Leek + 2 Meat, Pepper Steak a Fire Pepper + 1 Thick Meat.
+  - **Hen Eggs** make an **Omelette** (2 eggs, Cooking 1, heals 30).
+- **Hides, fur and leather (GA5, CR5):** hides and furs come in five weights, each covering two tiers: Light (tiers 1–2), Thick (3–4), Sturdy (5–6), Heavy (7–8) and Prime (9–10). The animal's size and toughness decide its weight; the Hare and Otter give Light and the Ember Fox Thick.
+  - **Leatherworking** tans 1 hide into 1 leather of its weight at the weight's first level (1 / 20 / 40 / 60 / 80). Leather + 2 studs makes the next tier's **Studded** leather (10 / 30 / 50 / 70 / 90).
+  - **Smithing** makes the studs: 1 ore → 5, at the ore's level. Studded Light Leather uses Iron Studs, and Studded Thick uses Moonsilver Studs.
+  - **Scaled leather** (leather + 2 Scales, as strong as Studded) comes with enemy loot in step 2.
+  - **Tailoring** cures 1 fur into 1 fur cloth; fur cloth + 2 of the next tier's fibre makes **Lined** fur cloth for the even tiers. Fibre cloth is unchanged.
+  - **Armor** is made from leather and fur cloth, with the same counts, levels and stats. It's named for its material: Light Leather Cap, Studded Leather Cap, Thick Leather Cap, Light Fur Hood, Lined Fur Hood and so on.
+- **Seeds and bird's nests (CA2, GA1):** every crop has its own seed. Tier 1 has Turnip Seeds, Sunpetal Seeds and the Pine Cone; tier 2 Leek Seeds, Marshmint Seeds and Birch Seeds; tier 3 Fire Pepper Seeds, Emberleaf Seeds and the Acorn.
+  - **Foraging** keeps its 25% seed chance, split half and half between the herb's seed and the tier's vegetable seed.
+  - **Woodcutting** gives the tree's seed 5% of the time.
+  - **Harvests** give their seed back 1% of the time per mastery level of the crop, so always at mastery 100.
+  - **Bird's Nests:** 1% of chops find one. You open it from the Bank: 2–4 seeds, picked at random from every seed in the game whatever the tier, and a **Wild Egg** 10% of the time. Wild Eggs only sell for now; Enchanting will use them (CR3).
+- **Crafting XP (CR0, CR1):** a recipe's XP is the materials it uses × the XP one material is worth at the recipe's level. That worth is ¾ of a gather's XP at each tier's first level and rises smoothly to the next tier's: about 8% a level in tier 1, 6.6% in tier 2 and 6% in tier 3. Time rises the same way. Every craft still levels at the same pace for each material gathered, and the cheaper recipes now unlock first, so every new unlock in a tier pays more than the ones before it. Tier 1's Jewelcrafting pays 23 / 24 / 28 / 31 / 33 / 36 / 83 / 90 (rings, then the two amulets); Smithing 15 / 16 / 19 / 20 / 33 / 36 / 51 / 60; Woodworking 15 / 26 / 41 / 60 / 105.
+- **Alchemy (CR4):** see Alchemy below.
+- **Old saves (v25):** old planks become Planks by the logs that went into them, animals' hides and furs become their weight's, cuts become Meat or Thick Meat, mixed seeds split among their tier's three seeds, and old potions become the new bottles by strength (rounding up). Mastery and the combat pick follow. A hero who had any ore vein unlocked, or any area charted, gets the Stone vein and Sand Pit, so no area loses its elite.
+
 ### Gathering
 *(Built in v0.4.0, Milestone 2; Foraging in v0.13.0, Milestone 9.)* All gathering skills share the same times and XP so they level at the same pace:
 
@@ -136,32 +172,33 @@ More skills are planned: see **§16**. All skills level from **1 to 100**, and a
 | 30 | 6s / 68 | Ashwood | Moonsilver | Glass Eel | Frostleaf (+ Moonshade, Frostcotton) | Frost Wolf |
 | 40 | 7s / 118 | Ironbark | Emberite | Ember Koi | Starbloom (+ Dreadroot, Starsilk) | Dusk Bear |
 
-- **Woodcutting** gives logs, **Mining** gives ore and (v0.18.0) **1 Stone with every swing**, for bricks, and **Fishing** gives raw fish.
-- **Foraging** (v0.13.0) gives **herbs** from forage patches. **1 in 4** finds also turns up the tier's **toxic plant**, the base of poisons, and (v0.14.0) **1 in 3** a **fibre** for Tailoring (both in brackets above). Since v0.19.0, **1 in 4** also gives a **seed** for Farming. Trains WIS and some DEX.
-- **Hunting** (v0.14.0): small animals found while exploring. **Every hunt** gives the animal's **hide** (Leatherworking), its **fur** (Tailoring) and a **Meat Chunk** (Cooking). Trains DEX and some STR. Cuts of meat come from Husbandry (v0.19.0).
+- **Woodcutting** gives logs, and its trees drop their own seeds (5%) and Bird's Nests (1%) since v0.25.0. **Mining** gives ore, and since v0.25.0 a Stone 10% of the time; the Stone vein and Sand Pit give Stone and Sand (see Materials rework). **Fishing** gives raw fish.
+- **Foraging** (v0.13.0) gives **herbs** from forage patches. **25%** of finds also turn up the tier's **toxic plant**, and (v0.14.0) **33%** a **fibre** for Tailoring (both in brackets above). Since v0.19.0, **25%** also give a **seed** for Farming: since v0.25.0 half the time the herb's and half the time the tier's vegetable's. Trains WIS and some DEX.
+- **Hunting** (v0.14.0): animals found while exploring. **Every hunt** gives the animal's **hide** (Leatherworking), its **fur** (Tailoring) and its **meat** (Cooking): since v0.25.0 by weight and size (see Materials rework). Trains DEX and some STR.
 - **Extracting** (v0.16.0): draws essence from magic **nexuses** found while exploring: **Lesser** (tier 1), **Greater** (2) and **Pure Essence** (3), then Radiant and Primal in later areas. Essence is tiered, not themed. Same times and XP as the table above. Trains INT and some WIS.
 - **Thieving** (v0.20.0): gold, and things people carry. It has its own section below.
 - **Tools** (v0.20.0) from the shops in towns make a whole skill 5 / 10 / 15% faster (see Towns below).
 - **Spots are found by exploring** (v0.9.0): each tree, rock and fishing spot must be found while exploring before it can be gathered idly (see §8). Tiers 4–5 (level 30 and 40) wait for later areas.
 - **Collectibles:** gems and Pearls go into rings (Jewelcrafting, v0.16.0). The other treasure sells for good gold (v0.20.0).
-  - **Mining:** about 1 in 100 actions finds a **gem**: Quartz, Garnet, Topaz, Sapphire, or the rare Starstone.
-  - **Fishing:** about 1 in 100 actions hooks **treasure**: Pearl, Sea Glass, Sealed Bottle, Barnacled Ring, or the rare Old Compass.
-  - These chances are flat, and attributes don't change them.
+  - **Mining:** about 1% of swings on ore veins and stone spots find a **gem**: Quartz, Garnet, Topaz, Sapphire, or the rare Starstone.
+  - **Woodcutting** (v0.25.0): 1% of chops knock down a **Bird's Nest**.
+  - **Fishing:** about 1% of casts hook **treasure**: Pearl, Sea Glass, Sealed Bottle, Barnacled Ring, or the rare Old Compass.
+  - These chances are flat, and attributes don't change them (skill potions do, v0.25.0).
 
 ### Crafting
 *(Smithing and Cooking built in v0.6.0, Milestone 3.)*
 
 | Skill | Makes | Trains |
 |---|---|---|
-| **Smithing** | Ore + logs → weapons and armor | STR / INT |
-| **Cooking** | Raw fish → cooked food that heals in combat and while exploring. Meat Chunks (v0.14.0) cook into Cooked Meat Chunks (level 1, heal 25). A vegetable and a cut of meat make a meal (v0.19.0) | CON / DEX |
-| **Leatherworking** | Hides → leather armor for DEX heroes (built in v0.14.0, see below) | DEX / CON |
-| **Tailoring** | Fur → robes for INT heroes, and fibre → vestments for WIS heroes (built in v0.14.0, see below) | INT / DEX |
+| **Smithing** | Ore + logs → weapons and armor; ore → studs for Studded leather (v0.25.0) | STR / INT |
+| **Cooking** | Raw fish → cooked food that heals in combat and while exploring. Meat, Thick Meat and Prime Meat cook on their own (v0.25.0). A vegetable and meat make a meal (v0.19.0), and two Hen Eggs an Omelette (v0.25.0) | CON / DEX |
+| **Leatherworking** | Hides → leather (v0.25.0), and leather → armor for DEX heroes (built in v0.14.0, see below) | DEX / CON |
+| **Tailoring** | Fur → fur cloth (v0.25.0) → robes for INT heroes, and fibre → vestments for WIS heroes (built in v0.14.0, see below) | INT / DEX |
 | **Enchanting** | Logs → wands and staves for INT heroes (built in v0.8.0), and logs + a herb → scepters and crooks for WIS heroes (v0.15.0). Essence → enchantments on gear (v0.16.0, see below) | INT / WIS |
-| **Alchemy** | Herbs, toxic plants, logs and ore → potions and weapon poisons (built in v0.13.0, see below) | INT / WIS |
+| **Alchemy** | Glass → bottles, and plants + a bottle → skill potions and combat potions (built in v0.13.0, reworked in v0.25.0, see below) | INT / WIS |
 | **Woodworking** | Logs, fibre and hides → clubs, spears, bows and shields (built in v0.15.0, see below) | STR / DEX |
 | **Jewelcrafting** | Ore + a gem → rings, and ore + essence → amulets (built in v0.16.0, see below) | DEX / WIS |
-| **Construction** | Logs → planks, stone → bricks, and both → the camp's buildings (built in v0.18.0, see below). It has its own **Camp** section in the menus | CON / STR |
+| **Construction** | Logs → Planks, stone → bricks, sand → glass (v0.25.0), and they → the camp's buildings (built in v0.18.0, see below). It has its own **Camp** section in the menus | CON / STR |
 
 ### Leather and cloth armor (v0.14.0, Milestone 10)
 Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed from Helmet, Chestplate and Boots; Hands added in v0.23.0), and you can mix them. Each piece needs its attribute at the tier's level (Iron/Otter/Reed tier: 20, and so on). All of them roll quality, which scales every stat.
@@ -169,8 +206,8 @@ Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed fro
 | Full set | Made by, from | Needs | Tier 1 / 2 / 3 |
 |---|---|---|---|
 | **Metal** (Helmet, Chestplate, Boots) | Smithing, ore | CON | Armor 9 / 18 / 31.5 |
-| **Leather** (Cap, Jerkin, Boots) | Leatherworking, 2 / 4 / 2 hides | DEX | Armor 5.4 / 10.8 / 18.9, and **dodge** 4 / 8 / 12% (points off every enemy's hit chance, never below 10%; traps too) |
-| **Fur cloth** (Hood, Robe, Shoes) | Tailoring, 2 / 4 / 2 fur | INT | Armor 2.7 / 5.4 / 9.5, **magic resist** 8 / 16 / 28, **+8 / 16 / 24% spell damage** |
+| **Leather** (Cap, Jerkin, Boots) | Leatherworking, 2 / 4 / 2 leather (hides before v0.25.0) | DEX | Armor 5.4 / 10.8 / 18.9, and **dodge** 4 / 8 / 12% (points off every enemy's hit chance, never below 10%; traps too) |
+| **Fur cloth** (Hood, Robe, Shoes) | Tailoring, 2 / 4 / 2 fur cloth (fur before v0.25.0) | INT | Armor 2.7 / 5.4 / 9.5, **magic resist** 8 / 16 / 28, **+8 / 16 / 24% spell damage** |
 | **Fibre cloth** (Cowl, Vestments, Sandals) | Tailoring, 2 / 4 / 2 fibre | WIS | Armor 2.7 / 5.4 / 9.5, magic resist 4 / 8 / 14, **+10 / 20 / 30% healing** and **mana refill** |
 
 - **Recipe levels (v0.24.0):** leather and fur pieces at the tier's level, +3 and +6 (head, feet, body); fibre pieces at +1, +4 and +8 (+0 / +5 / +10 and +2 / +7 / +12 before).
@@ -181,12 +218,12 @@ Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed fro
 | Item | Made by, from (tier 1) | Level | Needs | Hands | Tier 1 numbers |
 |---|---|---|---|---|---|
 | **Club** | Woodworking, 2 logs | +0 | STR | One | 4.5 damage every 2.4s |
-| **Shortbow** | Woodworking, 3 logs + 1 fibre | +3 | DEX | Two, ranged | 4 every 1.8s (4.5 before v0.22.0) |
+| **Shortbow** | Woodworking, 3 logs + 1 fibre | +4 | DEX | Two, ranged | 4 every 1.8s (4.5 before v0.22.0) |
 | **Shield** | Woodworking, 4 logs + 1 hide | +6 | CON | Off hand | 5 armor, 20% block (3 and 10% before v0.22.0) |
-| **Spear** | Woodworking, 3 logs | +10 | STR | Two | 7 every 2.6s |
-| **Longbow** | Woodworking, 5 logs + 2 fibre | +14 | DEX | Two, ranged | 8.5 every 3.2s (9 before v0.22.0) |
-| **Scepter** | Enchanting, 2 logs + 1 herb | +4 | WIS | One | 4 magic every 2s, +10% healing |
-| **Crook** | Enchanting, 4 logs + 1 herb | +14 | WIS | Two | 7 magic every 2.8s, +20% healing, +10% mana refill |
+| **Spear** | Woodworking, 3 logs | +2 | STR | Two | 7 every 2.6s |
+| **Longbow** | Woodworking, 5 logs + 2 fibre | +9 | DEX | Two, ranged | 8.5 every 3.2s (9 before v0.22.0) |
+| **Scepter** | Enchanting, 2 logs + 1 herb | +3 | WIS | One | 4 magic every 2s, +10% healing |
+| **Crook** | Enchanting, 4 logs + 1 herb | +9 | WIS | Two | 7 magic every 2.8s, +20% healing, +10% mana refill |
 
 - **Tiers:** damage and armor grow like metal (×1 / 2 / 3.5 / 5.5 / 8). Healing and mana refill grow by the tier (a tier 3 Crook gives +60% and +30%). Block stays 10%. Quality scales all of them.
 - **Wands and staves** are still made straight from logs, with no extra step (decided 2026-12-16).
@@ -201,14 +238,16 @@ Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed fro
 
 | Item | From | Level | Effect (tier 1 / 2 / 3) |
 |---|---|---|---|
-| **Amulet of Vigor** | 3 ore + 3 essence | +0 | +5 / 10 / 15% max HP |
-| **Quartz Ring** | 2 ore + 1 gem | +2 | Refills 0.1 / 0.15 / 0.2% of max HP a second, **in fights and while exploring too** (halved in v0.22.0). The cards show it as 0.5 / 0.75 / 1% every 5 seconds, next to every hero's 0.25%. |
-| **Garnet Ring** | 2 ore + 1 gem | +4 | 5 / 10 / 15% chance of an extra main-hand attack after each weapon attack (never a chain) |
-| **Topaz Ring** | 2 ore + 1 gem | +6 | +5 / 8 / 12 points of hit chance, weapons and spells |
-| **Amulet of Clarity** | 3 ore + 3 essence | +8 | +10 / 20 / 30% max mana |
-| **Pearl Ring** | 2 ore + 1 Pearl | +10 | +15 / 30 / 45% mana refill |
-| **Sapphire Ring** | 2 ore + 1 gem | +12 | 5 / 10 / 15% chance a spell is free: no mana, no cooldown |
-| **Starstone Ring** | 2 ore + 1 gem | +15 | +8 / 14 / 20 points of crit chance (+5 / 10 / 15 before v0.22.0; Luck itself is unchanged; the 50% cap stays) |
+| **Quartz Ring** | 2 ore + 1 gem | +0 | Refills 0.1 / 0.15 / 0.2% of max HP a second, **in fights and while exploring too** (halved in v0.22.0). The cards show it as 0.5 / 0.75 / 1% every 5 seconds, next to every hero's 0.25%. |
+| **Garnet Ring** | 2 ore + 1 gem | +1 | 5 / 10 / 15% chance of an extra main-hand attack after each weapon attack (never a chain) |
+| **Topaz Ring** | 2 ore + 1 gem | +3 | +5 / 8 / 12 points of hit chance, weapons and spells |
+| **Pearl Ring** | 2 ore + 1 Pearl | +4 | +15 / 30 / 45% mana refill |
+| **Sapphire Ring** | 2 ore + 1 gem | +5 | 5 / 10 / 15% chance a spell is free: no mana, no cooldown |
+| **Starstone Ring** | 2 ore + 1 gem | +6 | +8 / 14 / 20 points of crit chance (+5 / 10 / 15 before v0.22.0; Luck itself is unchanged; the 50% cap stays) |
+| **Amulet of Vigor** | 3 ore + 3 essence | +8 | +5 / 10 / 15% max HP |
+| **Amulet of Clarity** | 3 ore + 3 essence | +9 | +10 / 20 / 30% max mana |
+
+- **Levels** (v0.25.0): the rings first, the amulets last, so every unlock pays more XP than the one before (rework point CR0).
 
 **Enchant gear** is a tab on the Enchanting page. Pick something you wear or own, pay **20 essence**, and it's done at once, with Enchanting XP (100 / 250 / 600).
 
@@ -226,21 +265,22 @@ Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed fro
 ### Construction and the camp (v0.18.0, Milestone 13)
 *(Decided 2026-12-16. All numbers are first guesses.)*
 
-- **Planks:** 2 logs → 1 plank of that wood (Pine at level 1, Birch 20, Oak 40; Ashwood and Ironbark wait for later areas). **Bricks:** 2 Stone → 1 Brick, level 1. There's one kind of stone and brick for every tier, like Meat Chunks.
+- **Planks** (v0.25.0): one Plank for every wood. A log saws into as many Planks as its tier (Pine 1 at level 1, Birch 2 at 10, Oak 3 at 20; 2 logs made 1 plank of that wood before). **Bricks:** 2 Stone → 1 Brick, level 1. **Glass** (v0.25.0): 2 Sand → 1 Glass, level 1. Stone, Sand, Brick and Glass are one item each.
 - **Their mastery** gives **+0.2% per level** to make a free extra one (+20% at 100).
 - **Seven buildings** (five in v0.18.0; the Garden and Pasture came with v0.19.0), with a level per tier. Each level is built once and takes the place of the one before:
 
 | Building | Construction level | Planks | Bricks | Other | Level 1 / 2 / 3 |
 |---|---|---|---|---|---|
-| **Shelter** | 1 / 20 / 40 | 30 / 45 / 60 | 10 / 15 / 20 | 20 / 30 / 40 hides | Heals an extra **0.5 / 0.75 / 1%** of max HP a second at camp |
-| **Garden** (v0.19.0) | 3 / 22 / 42 | 20 / 30 / 40 | – | 10 / 15 / 20 fibre | Room for **2 / 4 / 6** plots (Farming) |
-| **Cookfire** | 4 / 23 / 43 | – | 40 / 60 / 80 | 20 / 30 / 40 ore | **5 / 10 / 15%** chance to cook an extra portion (not of burnt food) |
-| **Workbench** | 7 / 26 / 46 | 40 / 60 / 80 | – | 20 / 30 / 40 ore | **3 / 6 / 9%** chance that a craft uses up no materials |
-| **Pasture** (v0.19.0) | 9 / 28 / 48 | 20 / 30 / 40 | 10 / 15 / 20 | – | Room for **1 / 2 / 3** pens (Husbandry) |
-| **Storehouse** | 11 / 30 / 50 | 20 / 30 / 40 | 20 / 30 / 40 | 20 / 30 / 40 fibre | **3 / 6 / 9%** chance of double materials when gathering, at spots found while exploring too, and of double harvests and meat (not gems, treasure or XP) |
-| **Lookout** | 15 / 34 / 54 | 40 / 60 / 80 | – | 20 / 30 / 40 fibre | **12 / 14 / 16%** of spots found while exploring are rich (10% without it) |
+| **Shelter** | 1 / 10 / 20 | 60 / 180 / 360 | 10 / 15 / 20 | 20 / 30 / 40 hides | Heals an extra **0.5 / 0.75 / 1%** of max HP a second at camp |
+| **Garden** (v0.19.0) | 2 / 11 / 21 | 40 / 120 / 240 | – | 10 / 15 / 20 fibre | Room for **2 / 4 / 6** plots (Farming) |
+| **Cookfire** | 3 / 12 / 22 | – | 40 / 60 / 80 | 20 / 30 / 40 ore | **5 / 10 / 15%** chance to cook an extra portion (not of burnt food) |
+| **Workbench** | 5 / 14 / 24 | 80 / 240 / 480 | – | 20 / 30 / 40 ore | **3 / 6 / 9%** chance that a craft uses up no materials |
+| **Pasture** (v0.19.0) | 6 / 15 / 25 | 40 / 120 / 240 | 10 / 15 / 20 | – | Room for **1 / 2 / 3** pens (Husbandry) |
+| **Storehouse** | 7 / 16 / 26 | 40 / 120 / 240 | 20 / 30 / 40 | 20 / 30 / 40 fibre | **3 / 6 / 9%** chance of double materials when gathering, at spots found while exploring too, and of double harvests and meat (not gems, treasure or XP) |
+| **Lookout** | 10 / 19 / 29 | 80 / 240 / 480 | – | 20 / 30 / 40 fibre | **12 / 14 / 16%** of spots found while exploring are rich (10% without it) |
 
-- Planks, hides, ore and fibre come from the matching tier. Materials are used up when the work is done, and the hero stops there.
+- **Planks** (v0.25.0): each level takes as many as its tier's wood would saw from the logs it took before, so 2 × the tier per old plank (the old plank counts were 30 / 45 / 60 for the Shelter and so on). Time and XP still count the old numbers, so buildings take as long and pay as much as before.
+- Hides (by weight: Light for levels 1–2, Thick for 3), ore and fibre come from the matching tier. Materials are used up when the work is done, and the hero stops there.
 - **The Workbench** covers every crafting skill, food, planks and bricks. It doesn't cover buildings or enchanting gear, which costs essence rather than a recipe.
 - **Time and XP** follow the other crafts: 450 / 1,688 / 5,400 XP per building, and half that for the Garden and Pasture. The five v0.18.0 buildings of a tier take about 40 minutes / 1h 20m / 2h 10m with the gathering, and get you to about the level the next tier needs. The Garden and Pasture add about 5 / 10 / 16 minutes each.
 - **No mastery for buildings.** The **camp resets on rebirth**; plank and brick mastery stay.
@@ -254,22 +294,22 @@ Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed fro
 Both run **in the background** while the hero does anything else, offline too (up to the usual limit). The player keeps them in seeds and feed.
 
 **Farming** (trains CON, then WIS), in the **Garden's** 2 / 4 / 6 plots:
-- **One kind of seed per tier**, from Foraging (1 in 4 finds). It grows that tier's vegetable, herb or tree, whichever the player picks.
+- **A seed for every crop** (v0.25.0; one mixed seed per tier before). Seeds come from Foraging (the herb's and the vegetable's, 12.5% each), Woodcutting (the tree's, 5%) and Bird's Nests, and harvests give theirs back 1% of the time per mastery level.
 - **Pick a crop for each plot.** It harvests and sows itself again while there are seeds, and starts by itself when more turn up.
 - **A harvest gives 10** of what was sown. Changing a growing plot gives its seed back.
 
-| Level | Seed | Vegetable | Herb | Tree | Time | XP |
+| Level | Seeds (v0.25.0) | Vegetable | Herb | Tree | Time | XP |
 |---|---|---|---|---|---|---|
-| 1 | Meadow Seeds | Turnip | Sunpetal | Pine Log | 20 min | 300 |
-| 10 | Marsh Seeds | Leek | Marshmint | Birch Log | 30 min | 680 (850 before v0.24.0) |
-| 20 | Ember Seeds | Fire Pepper | Emberleaf | Oak Log | 40 min | 1,360 (2,150 before) |
+| 1 | Turnip Seeds, Sunpetal Seeds, Pine Cone | Turnip | Sunpetal | Pine Log | 20 min | 300 |
+| 10 | Leek Seeds, Marshmint Seeds, Birch Seeds | Leek | Marshmint | Birch Log | 30 min | 680 (850 before v0.24.0) |
+| 20 | Fire Pepper Seeds, Emberleaf Seeds, Acorn | Fire Pepper | Emberleaf | Oak Log | 40 min | 1,360 (2,150 before) |
 
 **Husbandry** (trains WIS, then CON), in the **Pasture's** 1 / 2 / 3 pens:
 - **Meadow Hens** (level 1), **Marsh Goats** (10) and **Ember Oxen** (20). They move in once there's a pen: nothing to buy or catch.
-- **Each animal eats one vegetable** of its tier and gives **one cut of meat** (Raw Hen Leg, Goat Chop or Ox Steak), on the same 20 / 30 / 40 minute timer. 60 / 170 / 430 XP each.
+- **Each animal eats one vegetable** of its tier and gives its **meat** (v0.25.0: hens 1 Meat, goats 2 Meat, oxen 2 Thick Meat; a cut each before), on the same 20 / 30 / 40 minute timer. 60 / 170 / 430 XP each.
 - **Herds grow:** they start at 3 and gain 1 each time they're fed, up to 10. Hungry animals just wait. A new kind of animal starts a new herd.
 
-**Meals** (Cooking): 1 vegetable + 1 cut, with the usual burn chance. They heal twice as much as the tier's fish.
+**Meals** (Cooking): 1 vegetable + meat (v0.25.0: Turnip Stew 1 Meat, Leek Hotpot 2 Meat, Pepper Steak 1 Thick Meat), with the usual burn chance. They heal twice as much as the tier's fish. Their XP follows the crafting rule (Materials rework).
 
 | Meal | Cooking level | Time / XP | Heals |
 |---|---|---|---|
@@ -337,18 +377,18 @@ Both run **in the background** while the hero does anything else, offline too (u
 
 | Mark | Finds |
 |---|---|
-| Traveller | Turnip Stew, 1 in 10 |
-| Market Stall | 3 Turnips or 2 Meadow Seeds, 1 in 6 |
-| Reeve | 2 Pine Planks or 2 Bricks, 1 in 8 |
-| Goblin King's Stash | An Iron Dagger, Sword, Rapier or Mace, 1 in 100 · **Sneak's Mask** (the Bandit's Mask before v0.23.0), 1 in 250 |
-| Marsh Pilgrim | Pearl, 1 in 100 · **Pilgrim's Candle**, 1 in 500 |
-| Apothecary | Potion of Might, Potion of Warding or Bogshade Poison, 1 in 10 |
-| Moneylender | A pawned Iron ring, any gem, 1 in 50 · **Weighted Scales**, 1 in 400 |
-| Bandit Camp | Sea Glass, Sealed Bottle, Barnacled Ring or Old Compass, 1 in 20 · **Mirewalker Boots**, 1 in 250 |
-| Ash Prospector | Quartz, Garnet or Topaz, 1 in 40 |
-| Jeweller | Sapphire or Starstone, 1 in 100 |
-| Guildmaster | Cobalt gear, Superior (3 in 4) or Masterwork, 1 in 100 |
-| Drake's Hoard | Cobalt gear with a tier III enchantment, 1 in 100 · **Ashen Cloak**, 1 in 250 |
+| Traveller | Turnip Stew, 10% |
+| Market Stall | 3 Turnips or 2 Turnip Seeds, 17% |
+| Reeve | 2 Planks or 2 Bricks, 12.5% |
+| Goblin King's Stash | An Iron Dagger, Sword, Rapier or Mace, 1% · **Sneak's Mask** (the Bandit's Mask before v0.23.0), 0.4% |
+| Marsh Pilgrim | Pearl, 1% · **Pilgrim's Candle**, 0.2% |
+| Apothecary | A Flask of Might, Warding or Poison, 10% |
+| Moneylender | A pawned Iron ring, any gem, 2% · **Weighted Scales**, 0.25% |
+| Bandit Camp | Sea Glass, Sealed Bottle, Barnacled Ring or Old Compass, 5% · **Mirewalker Boots**, 0.4% |
+| Ash Prospector | Quartz, Garnet or Topaz, 2.5% |
+| Jeweller | Sapphire or Starstone, 1% |
+| Guildmaster | Cobalt gear, Superior (75%) or Masterwork, 1% |
+| Drake's Hoard | Cobalt gear with a tier III enchantment, 1% · **Ashen Cloak**, 0.4% |
 
 - **The thief's outfit** (Mask, Boots, Cloak): the same stats as that tier's leather cap, boots and jerkin, needs the same DEX, and each takes **5 points** off the chance of being caught.
 - **Weighted Scales:** everything sold fetches 10% more while they're in the Bank.
@@ -375,21 +415,21 @@ Both run **in the background** while the hero does anything else, offline too (u
 | Planet (level) | Skill | First major | Second major |
 |---|---|---|---|
 | **Rove** (1) | Exploration | 10% chance a find counts twice | Caches and shrines twice as often |
-| **Bramble** (5) | Foraging | 10% chance of a second herb | Toxic plants and seeds 1 in 3, not 1 in 4 |
-| | Fishing | 10% chance of a second fish | Treasure 1 in 75, not 1 in 100 |
-| | Hunting | 10% chance of a second hide and fur | 1 in 5 hunts also gives a cut of meat |
+| **Bramble** (5) | Foraging | 10% chance of a second herb | Toxic plants and seeds 33%, not 25% |
+| | Fishing | 10% chance of a second fish | Treasure 1.3%, not 1% |
+| | Hunting | 10% chance of a second hide and fur | 20% of hunts also give the meat of the tier's farm animal |
 | **Kettle** (8) | Alchemy | 10% chance of a second brew | Potions and poisons last 20% longer |
 | | Cooking | Food burns half as often | All food heals 10% more |
-| **Lode** (10) | Woodcutting | 10% chance of a second log | 1 in 10 chops also gives a plank |
-| | Mining | 10% chance of a second ore | Gems 1 in 75, not 1 in 100 |
+| **Lode** (10) | Woodcutting | 10% chance of a second log | 10% of chops also give a log's worth of Planks |
+| | Mining | 10% chance of a second ore | Gems 1.3%, not 1% |
 | **Thimble** (13) | Tailoring, Leatherworking, Smithing | Quality odds as if mastery were 10 higher (up to 110) | 5% chance a craft uses no materials |
 | **Rafter** (15) | Woodworking | The same quality boost | 5% chance a craft uses no materials |
 | | Construction | 10% chance of an extra plank or brick | Buildings take 10% fewer materials |
-| **Furrow** (18) | Farming | Harvests give 12, not 10 | 1 in 5 harvests gives its seed back |
+| **Furrow** (18) | Farming | Harvests give 12, not 10 | 20% of harvests give their seed back (on top of mastery's) |
 | | Husbandry | Herds grow by 2 at a time | Twice the eggs, milk and wool |
 | **Magpie** (20) | Thieving | 5 points less chance of being caught | Lie low half as long |
 | | Jewelcrafting | The same quality boost | 10% chance to get the gem or essence back |
-| **Wisp** (23) | Extracting | 10% chance of a second essence | 1 in 100 also gives a Moonlight |
+| **Wisp** (23) | Extracting | 10% chance of a second essence | 1% also give a Moonlight |
 | | Enchanting | The same quality boost | Enchanting gear costs 16 essence, not 20 |
 | **Zenith** (25) | Astrology | 10% chance of twice the Starlight | Moonlight 25% more often |
 
@@ -419,18 +459,36 @@ Both run **in the background** while the hero does anything else, offline too (u
 - **Crit chance** from the Fox follows the same 50% cap. It never changes Luck.
 - **Where:** the Astrology page has a tab for planets and one for constellations. The class also shows on the Hero, Fight and Explore pages.
 
-### Alchemy (v0.13.0, Milestone 9)
-Each tier has three recipes, unlocking at the tier's level, +3 and +6 (tier 1: 1, 4 and 7; +5 and +10 before v0.24.0):
+### Alchemy (v0.13.0, Milestone 9; reworked in v0.25.0)
+*(Rework point CR4, decided 2026-12-18: the user's split into skill potions and combat potions.)*
 
-| Recipe | Ingredients (tier 1) | Effect (tier 1 / 2 / 3 / 4 / 5) | Lasts |
+- **Two kinds of potion.** **Skill potions** help two partnered skills with a small buff each, never just "faster" or "more". **Combat potions** help in fights, and the Poison is one of them.
+- **Each plant makes one potion; the bottle sets its strength.** Alchemy blows Glass into bottles first (see Materials rework), then fills them:
+
+| Bottle | Alchemy level | Glass | Plants to fill it |
 |---|---|---|---|
-| **Potion of Might** (Minor, plain, Greater, Superior, Grand) | 2 Sunpetal + 1 Pine Log | +10 / 15 / 20 / 25 / 30% damage (weapon and spells) | 10 fights |
-| **Potion of Warding** | 2 Sunpetal + 1 Copper Ore | −10 / 15 / 20 / 25 / 30% damage taken | 10 fights |
-| **Weapon Poison** (Bitterweed, Bogshade, Ashcap, Moonshade, Dreadroot) | 2 Bitterweed + 1 Sunpetal | Each weapon hit that lands poisons the enemy for 1 / 2.5 / 4.5 / 7 / 10 damage a second (halved in v0.22.0) for 5 seconds (a new hit restarts it; it doesn't stack). Poison ignores armor and magic resist, and can finish an enemy. Spells don't apply it. | 30 hits |
+| Vial | 1 | 1 makes 5 | 2 |
+| Flask | 20 | 1 makes 2 | 3 |
+| Bottle | 40 | 1 | 4 |
+| Decanter | 60 | 2 | 5 |
+| Jug | 80 | 3 | 6 |
 
-- Higher tiers use that tier's herb, toxic plant, log and ore.
-- **Recipe mastery** makes what it brews last longer: +0.5% per level, so +50% at mastery 100 (15 fights, 45 hits).
-- **Using them:** the Fight and Explore pages have a **Potion** and a **Poison** picker next to Food. When a fight starts and no potion is active, the hero drinks the chosen one. When the weapon's coating runs out, the next hit that lands re-coats it. Both work offline, and every enemy met while exploring counts as a fight. The battle panel shows what's active and how long it has left; a poisoned enemy's HP bar turns green.
+- A recipe's level is the higher of its bottle's level and its plant's tier level. Names follow the bottle: Vial of Might … Jug of Might.
+- **The potions so far** (the plants of tiers 1–3):
+
+| Plant | Potion | Vial / Flask / Bottle / Decanter / Jug | Lasts |
+|---|---|---|---|
+| Sunpetal | **Might** (combat) | +10 / 20 / 30 / 40 / 50% damage, weapons and spells | 10 fights |
+| Bitterweed | **Poison** (combat) | 1 / 4.5 / 10 / 18 / 29 damage a second for 5 s after each weapon hit that lands (a new hit restarts it; it doesn't stack). It ignores armor and magic resist and can finish an enemy; spells don't apply it | 30 hits |
+| Bogshade | **Warding** (combat) | −10 / 20 / 30 / 40 / 50% damage taken | 10 fights |
+| Marshmint | **Angler's Brew**: Fishing + Cooking | Fishing: +25% treasure chance per size. Cooking: burn chance 5 points lower per size | 100 actions |
+| Emberleaf | **Forgefire Tonic**: Mining + Smithing | Mining: +25% gem chance per size. Smithing: quality rolls as if mastery were 5 levels higher per size | 100 actions |
+| Ashcap | **Gatherer's Draught**: Foraging + Alchemy | Foraging: +25% seed and toxic plant chance per size. Alchemy: brews made while it's active last 10% longer per size | 100 actions |
+
+- **Later plants:** Frostleaf → Clarity (mana), Moonshade → Arcana (spell damage), Starbloom → Astrology + Exploration, Dreadroot → Precision (hit chance). Tiers 6–10 get plants named to fit Renewal (HP regen), Swiftness (attack speed), Evasion (dodge) and Resistance (magic resist), and the skill pairs Woodcutting + Woodworking, Hunting + Leatherworking, Extracting + Enchanting, Thieving + Jewelcrafting, Tailoring + Construction and Farming + Husbandry. Each skill's buff is set when its plant arrives. Any plant can swap, for example to bring Woodcutting's potion earlier.
+- **Two slots.** The **Combat potion** slot (Fight and Explore pages, next to Food) holds one potion or the Poison: a potion is drunk when a fight starts and none is active; the Poison coats the weapon when the coating runs out. The **Skill potion** slot (on the pages of the skills a skill potion helps) holds one skill potion: it's drunk when none is active and the hero works one of its skills, idle or at a spot found while exploring, and counts down only on those skills' actions. Both work offline.
+- **Recipe mastery** makes what it brews last longer: +0.5% per level, so +50% at mastery 100 (15 fights, 45 hits, 150 actions).
+- **Old saves:** old potions became the new ones by strength, rounding up (tier 1 → Vial, 2–3 → Flask, 4–5 → Bottle), and an old poison pick moved into the combat slot.
 
 **Crafting rules:**
 - Crafting uses materials from the Bank and stops with a message when you run out, offline too.
@@ -514,7 +572,7 @@ Smithed gear rolls a quality, and each step up raises the item's damage or armor
 ### Boss uniques (v0.23.0, Milestone 17)
 *(Decided 2026-12-18. All numbers are first guesses.)*
 
-Each region's boss has a piece of gear of its own. It drops with **1 in 25** wins, in a quality rolled like crafting's, with the boss's mastery in place of a recipe's (90 / 9 / 1 / 0% at mastery 0, 30 / 40 / 20 / 10% at 100). There's no limit: better ones keep coming. **Quality raises everything on it**, its effect too (×1.15 / 1.3 / 1.5). They're lost at rebirth, unless one is the heirloom, and they sell for 300 / 1,500 / 4,000 gold before quality (the Bank asks first).
+Each region's boss has a piece of gear of its own. It drops with **4%** of wins, in a quality rolled like crafting's, with the boss's mastery in place of a recipe's (90 / 9 / 1 / 0% at mastery 0, 30 / 40 / 20 / 10% at 100). There's no limit: better ones keep coming. **Quality raises everything on it**, its effect too (×1.15 / 1.3 / 1.5). They're lost at rebirth, unless one is the heirloom, and they sell for 300 / 1,500 / 4,000 gold before quality (the Bank asks first).
 
 | Unique | From | Slot | What it does |
 |---|---|---|---|
@@ -638,28 +696,28 @@ Each gear tier is a **region** of three normal areas and a **boss area** (see §
 
 | Area | Opens | Spots | Enemies | Elite or boss |
 |---|---|---|---|---|
-| Brookside | Exploration 1 | Pine, Shiner, Sunpetal | Field Rat (1), Brook Crab (2) | Mother Gnaw (4), from Exploration 4 |
-| Meadow Hills | Exploration 4 | Copper, Meadow Hare, Sunpetal | Wild Boar (3), Hill Wolf (4) | Old Tusk (6), from Exploration 7 |
-| Old Cairns | Exploration 7 | Lesser Nexus, Traveller, Pine | Restless Bones (5), Cairn Spider (6) | Cairn Warden (8), from Exploration 10 |
-| **Goblin Warren** | Elites beaten 3 times each | Copper | Goblin Scrapper (7), Goblin Hexer (8) | **The Goblin King** (9) |
+| Brookside | Exploration 1 | Pine, Shiner, Sunpetal, Fieldstones, Brook Sand | Field Rat (1), Brook Crab (2) | Mother Gnaw (4), from Exploration 4 |
+| Meadow Hills | Exploration 4 | Copper, Meadow Hare, Sunpetal, Fieldstones | Wild Boar (3), Hill Wolf (4) | Old Tusk (6), from Exploration 7 |
+| Old Cairns | Exploration 7 | Lesser Nexus, Traveller, Pine, Fieldstones | Restless Bones (5), Cairn Spider (6) | Cairn Warden (8), from Exploration 10 |
+| **Goblin Warren** | Elites beaten 3 times each | Copper, Fieldstones | Goblin Scrapper (7), Goblin Hexer (8) | **The Goblin King** (9) |
 
 **Mirewood** (Iron gear)
 
 | Area | Opens | Spots | Enemies | Elite or boss |
 |---|---|---|---|---|
-| Birchwater | Exploration 10 | Birch, Marsh Otter, Marsh Pilgrim | Bog Toad (11), Mire Leech (13) | Gulper (15), from Exploration 13 |
-| The Deep Fen | Exploration 13 | Iron, Trout, Marshmint | Marsh Lurker (14), Will-o'-Wisp (16) | Lanternjaw (18), from Exploration 16 |
-| The Sunken Court | Exploration 16 | Greater Nexus, Birch, Marshmint | Fen Witch (17), Drowned Knight (19) | The Mire King (20), from Exploration 19 |
-| **Bandit Stronghold** | Elites beaten 3 times each | Iron | Road Bandit (19), Bandit Archer (21) | **Bandit Captain** (23) |
+| Birchwater | Exploration 10 | Birch, Marsh Otter, Marsh Pilgrim, Mossy Boulders, Silt Bank | Bog Toad (11), Mire Leech (13) | Gulper (15), from Exploration 13 |
+| The Deep Fen | Exploration 13 | Iron, Trout, Marshmint, Mossy Boulders | Marsh Lurker (14), Will-o'-Wisp (16) | Lanternjaw (18), from Exploration 16 |
+| The Sunken Court | Exploration 16 | Greater Nexus, Birch, Marshmint, Mossy Boulders | Fen Witch (17), Drowned Knight (19) | The Mire King (20), from Exploration 19 |
+| **Bandit Stronghold** | Elites beaten 3 times each | Iron, Mossy Boulders | Road Bandit (19), Bandit Archer (21) | **Bandit Captain** (23) |
 
 **Cinder** (Cobalt gear)
 
 | Area | Opens | Spots | Enemies | Elite or boss |
 |---|---|---|---|---|
-| Scorched Slopes | Exploration 20 | Cobalt, Ember Fox, Ash Prospector | Cave Bat (21), Ash Lizard (23) | Scorchback (25), from Exploration 23 |
-| Smoulderwood | Exploration 23 | Oak, Emberleaf, Ember Fox | Charred Husk (24), Rock Golem (25) | Kiln Golem (27), from Exploration 26 |
-| Cinder Caves | Exploration 26 | Pike, Pure Nexus, Cobalt | Magma Slug (27), Ember Imp (28) | Magmaw (30), from Exploration 29 |
-| **Drake's Roost** | Elites beaten 3 times each | Pure Nexus | Cinder Wyrmling (29), Ash Cultist (31) | **Cinder Drake** (33) |
+| Scorched Slopes | Exploration 20 | Cobalt, Ember Fox, Ash Prospector, Scree | Cave Bat (21), Ash Lizard (23) | Scorchback (25), from Exploration 23 |
+| Smoulderwood | Exploration 23 | Oak, Emberleaf, Ember Fox, Scree | Charred Husk (24), Rock Golem (25) | Kiln Golem (27), from Exploration 26 |
+| Cinder Caves | Exploration 26 | Pike, Pure Nexus, Cobalt, Scree, Black Sand | Magma Slug (27), Ember Imp (28) | Magmaw (30), from Exploration 29 |
+| **Drake's Roost** | Elites beaten 3 times each | Pure Nexus, Scree | Cinder Wyrmling (29), Ash Cultist (31) | **Cinder Drake** (33) |
 
 - **Tougher Mirewood and Cinder (v0.12.1, Milestone 8 tuning):** their regular enemies hit 30% harder (Bog Toad 16, Marsh Lurker 23, Fen Witch 31, Cave Bat 34, Rock Golem 52, Ember Imp 59). The Mire King hits for **56** with **1,170 HP**, and the Cinder Drake hits for **96** with **3,120 HP**. Food is eaten instantly, so any gear can win given enough food; the point is the cost. With the gear and food for the area, the Drake takes about 20–40 Pike. One tier lower, it takes about twice that (Iron and Pike) or 3–5 times (Iron and Trout), and the Mire King takes 70–120 Shiners in Copper gear against 20–30 Trout in Iron.
 
@@ -731,7 +789,7 @@ Every hit has a type: three kinds of **physical** damage, as in D&D, and the mag
 ### Drops
 - **Every enemy:** materials from its tier (ore, logs, raw fish) and a small chance at a gem.
 - **Every kill:** counts as an action for the Lucky Coin roll.
-- **Region bosses** (v0.23.0: The Goblin King, the Bandit Captain and the Cinder Drake): a trophy every kill, plus a **guaranteed Lucky Coin the first time ever** you beat each one, and their unique with 1 in 25 wins. **Elites:** a trophy every kill (it sells; theirs are worth less, since they can be fought again and again), and no coin. **Boss-area enemies** drop about twice what the region's others do, with more gold and better gem odds.
+- **Region bosses** (v0.23.0: The Goblin King, the Bandit Captain and the Cinder Drake): a trophy every kill, plus a **guaranteed Lucky Coin the first time ever** you beat each one, and their unique with 4% of wins. **Elites:** a trophy every kill (it sells; theirs are worth less, since they can be fought again and again), and no coin. **Boss-area enemies** drop about twice what the region's others do, with more gold and better gem odds.
 - **Gold** (v0.20.0): from bandits, Fen Witches, The Mire King and Ember Imps (see Towns, gold and tools in §5).
 - **Combat-only materials** for the best gear come later.
 
@@ -822,7 +880,7 @@ Healing × (1 + 2% per WIS, 1% before v0.24.0). Food still heals more per use; s
 - **Walking trains nothing else:** skill and attribute XP come from the encounters.
 - **New regions:** Mirewood opens at **Exploration 10** and Cinder at **20** (their first areas; 20 and 40 before v0.24.0). The world plan's later regions follow every 10 levels.
 - **Enemies turn up gradually (v0.12.1, decided 2026-12-13):** since v0.23.0 the areas themselves open at those levels (Greenmeadow 1 / 4 / 7, Mirewood 10 / 13 / 16, Cinder 20 / 23 / 26), with two enemies each. A brand-new hero only meets Field Rats and Brook Crabs.
-- **Elites** need two things (v0.23.0; bosses worked this way from v0.10.1): the area must be **charted** (every spot and regular enemy there unlocked for idle play) **and** Exploration must reach the elite's level (+3 / +6 / +9 from the region's level). Then about **1 in 4** enemy encounters there is the elite. The Explore page shows what an elite is still waiting on, and a pop-up says when it starts to roam.
+- **Elites** need two things (v0.23.0; bosses worked this way from v0.10.1): the area must be **charted** (every spot and regular enemy there unlocked for idle play) **and** Exploration must reach the elite's level (+3 / +6 / +9 from the region's level). Then about **25%** of enemy encounters there is the elite. The Explore page shows what an elite is still waiting on, and a pop-up says when it starts to roam.
 - **Area mastery** (0–100 per area, never resets; each of the twelve areas has its own since v0.23.0, and saves copied the old area's to all four of its region): a fixed **75 / 150 / 250** mastery XP per encounter (Greenmeadow Road / Mirewood Marsh / Cinder Caves), on the usual curve. Each level makes walking **0.5% faster** (half the time at 100; 0.25% before v0.24.0), which also means more encounters an hour. At 25, the area starts every new life charted (§5, Mastery).
 
 ### Finds unlock idle play (decided 2026-12-12)
@@ -838,14 +896,14 @@ Healing × (1 + 2% per WIS, 1% before v0.24.0). Food still heals more per use; s
 | Encounter | Chance | What happens |
 |---|---|---|
 | Enemy | 31% (33% before v0.20.0) | A normal fight on the shared action bar: combat training, drops, enemy mastery and kill count. After the kill, the hero walks on. |
-| Gathering spot | 64% (60% before v0.20.0; raised with each new spot so charting doesn't slow down much) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **1 in 10** (more with a Lookout) is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
+| Gathering spot | 64% (60% before v0.20.0; raised with each new spot so charting doesn't slow down much) | One normal gather: the spot's usual time, materials, skill XP, mastery and attribute XP. **10%** (more with a Lookout) is a **rich spot**: 3× materials and 3× skill and attribute XP (mastery stays normal). |
 | Treasure cache | 2% (3% before v0.20.0) | Two handfuls (1–3 each) of the area's materials or some gold, and a **10% + 1% per Luck** chance of a gem or a piece of treasure. |
 | Trap | 2% (3% before v0.20.0) | A DEX dodge roll, like an enemy of the area's level. A dodge trains DEX; a hit costs 10% of max HP and trains CON. A trap alone never knocks the hero out. |
 | Wayside shrine | 1% | +25% skill and attribute XP for 10 minutes. A new shrine restarts the timer, unless a Pilgrim's Candle has more left. |
 
 - **Six spots (v0.16.0):** charting takes about 10% more encounters than with five. Giving spots an even bigger share wouldn't help, since enemies then become the slow part. The weights get another look once all the skills and their spots are in (decided 2026-12-16).
 - **Seven spots (v0.20.0):** someone to rob joined. A hero who gets caught out there lies low before walking on. Charting takes about as long as before.
-- **Your past life's grave** (v0.10.0): after a rebirth, about **1 in 1,000** encounters is your last life's grave, **once per life**, in any area. It holds **10% of each Bank stack** that life left behind (rounded down). Only the newest grave counts: being reborn again before finding it replaces it.
+- **Your past life's grave** (v0.10.0): after a rebirth, about **0.1%** of encounters are your last life's grave, **once per life**, in any area. It holds **10% of each Bank stack** that life left behind (rounded down). Only the newest grave counts: being reborn again before finding it replaces it.
 - **Lucky Coins:** every encounter rolls **2×** the usual coin chance. The kill or gather itself doesn't roll again.
 - **Luck** improves treasure caches (above). It never changes Lucky Coin odds.
 
@@ -854,8 +912,8 @@ Healing × (1 + 2% per WIS, 1% before v0.24.0). Food still heals more per use; s
 
 - **Regions:** each gear tier is a region of **three normal areas** and a **boss area** (tables in §6). Each region's seven spots are spread over its areas, so no area has wood, ore and fish together. A spot can be in two areas, and its finds count in both.
 - **Normal areas** open with Exploration, each with two enemies and an **elite**: a stronger enemy that roams once the area is charted (above). An elite's finds are **wins**; enough of them (6 / 8 / 10) and it can be fought on the Fight page too.
-- **Boss areas** open once each of the region's three elites has been beaten **3 times in this life**. They have one spot, rich 1 in 4 times, and more fights (70% of encounters), with better drops.
-- **The boss comes around** after **10 kills** of the boss area's enemies, while exploring it. Then each enemy met there has a **1 in 4** chance to be the boss. Every win puts the count up by **10** (10, then 20, then 30…). Kills on the Fight page don't count.
+- **Boss areas** open once each of the region's three elites has been beaten **3 times in this life**. They have one spot (two since v0.25.0, with its stone spot), rich 25% of the time, and more fights (70% of encounters), with better drops.
+- **The boss comes around** after **10 kills** of the boss area's enemies, while exploring it. Then each enemy met there has a **25%** chance to be the boss. Every win puts the count up by **10** (10, then 20, then 30…). Kills on the Fight page don't count.
 - **The count resets** after **30 minutes in a row** away from the boss area (anything but exploring it, offline too). Coming back sooner keeps it, and the 30 minutes start over the next time the hero leaves. The Explore and Fight pages show the count and the time left.
 - **Rewards:** see Drops in §6, and Boss uniques in §5.
 - **Pace (pace bot):** a first life beats The Goblin King at about 3.5 h, reaches Mirewood at 4.3 h and Cinder at 9.8 h, opens Drake's Roost at about 16 h and beats the Cinder Drake at about **17.7 h** (15.5 h before the regions). Later lives take about **14.5 h** (12.5 to 12.8 before). A hero in a hurry can skip the Bandit Captain: about 6 in 10 test lives beat him before moving on to Cinder.
@@ -912,8 +970,8 @@ Healing × (1 + 2% per WIS, 1% before v0.24.0). Food still heals more per use; s
 - **Spending coins lowers your Luck.** At every rebirth you choose between spending coins on permanent upgrades and holding them to keep your Luck high.
 - **Coins survive rebirth.**
 - **Luck does not raise the chance of finding coins**, which keeps it from snowballing.
-- **Drops are pure chance:** every action has a **1 in 2,500 chance times its tier** to drop a coin (v0.24.0): 1 in 2,500 at tier 1, 1 in 833 at tier 3, 1 in 250 at tier 10. It was 1 in 5,000 everywhere before. **Exploring:** every encounter rolls twice the usual chance for its area's tier (v0.9.0). There's no bad-luck protection.
-  - The plan was 1 in 5,000 times the tier, for about 8–10 coins in each later life. The pace bot found that gave about 3, so the base was doubled: about 12 coins in a first life (half from achievements) and about 6 in each later life, with the Cinder Drake as the only boss beaten. Each other boss beaten adds one.
+- **Drops are pure chance:** every action has a **0.04% chance times its tier** to drop a coin (v0.24.0): 0.04% at tier 1, 0.12% at tier 3, 0.4% at tier 10. It was 0.02% everywhere before. **Exploring:** every encounter rolls twice the usual chance for its area's tier (v0.9.0). There's no bad-luck protection.
+  - The plan was 0.02% times the tier, for about 8–10 coins in each later life. The pace bot found that gave about 3, so the base was doubled: about 12 coins in a first life (half from achievements) and about 6 in each later life, with the Cinder Drake as the only boss beaten. Each other boss beaten adds one.
 - **Luck mastery** *(added in v0.5.0)*:
   - **Equals the total Lucky Coins ever found on this save.** It has no cap, never goes down when you spend coins, and survives rebirth.
   - **Bonus:** each coin found makes coins **0.001% more likely**, as a relative increase. 10,000 coins found means 10% better odds.
@@ -1073,13 +1131,15 @@ You approve each milestone's plan before it's built, and get a playable test bui
 
 18. ✅ **Balance pass** (v0.22.0): poison halved; shortbow, longbow and mace a little weaker; shields stronger and blocks stop the whole hit; the Quartz Ring halved and the Starstone Ring stronger; stealing pays less and getting caught hurts; and damage types for every weapon, spell and enemy. First Cinder Drake win in about 15.5 h (16.9 h before), and 12.5 h in the second and third lives as other classes (13.5 and 13.7 h before). Nearly all of that comes from the stronger shields: the test hero carries one, and falls about 5 times a life instead of 7 (17.5 h with shields as they were). Stealing about a tenth of the time: 16.8 h (17.8 h before), with about 20,000 gold stolen in a life instead of 34,000 (pace bot, 200 sets of three lives and 150 single lives each).
 
-19. ✅ **Regions** (v0.23.0, Milestone 17): each tier became a region of three areas and a boss area, with 15 new enemies, 9 elites (the Mire King among them), The Goblin King, the bandits moved to Mirewood, three boss uniques, the hands slot with hand armor for every set, and Dusk Shard, the first Dark spell. Tuned with the pace bot: finds 6 / 8 / 10 (8 / 12 / 16 in the plan), elites 1 in 4 of an area's enemies once it's charted (1 in 10 in the plan), Cinder's elites and Drake's Roost's enemies a little weaker, and the Magma Slug's hits physical. First Cinder Drake win in about 17.7 h (15.5 h before), and about 14.5 h in the second and third lives (12.8 and 12.5 h before), studying now and then; stealing about a tenth of the time, 18.4 h (16.8 h before). Test heroes fall about 1.6 times a life (pace bot, 200 sets of three lives, 150 stealing lives and 100 first lives).
+19. ✅ **Regions** (v0.23.0, Milestone 17): each tier became a region of three areas and a boss area, with 15 new enemies, 9 elites (the Mire King among them), The Goblin King, the bandits moved to Mirewood, three boss uniques, the hands slot with hand armor for every set, and Dusk Shard, the first Dark spell. Tuned with the pace bot: finds 6 / 8 / 10 (8 / 12 / 16 in the plan), elites 25% of an area's enemies once it's charted (10% in the plan), Cinder's elites and Drake's Roost's enemies a little weaker, and the Magma Slug's hits physical. First Cinder Drake win in about 17.7 h (15.5 h before), and about 14.5 h in the second and third lives (12.8 and 12.5 h before), studying now and then; stealing about a tenth of the time, 18.4 h (16.8 h before). Test heroes fall about 1.6 times a life (pace bot, 200 sets of three lives, 150 stealing lives and 100 first lives).
 
 20. ✅ **Screen fixes** (v0.23.1): the computer sidebar scrolls by itself instead of scrolling the whole page, the most used pages come first, the skill groups fold, and the skill rows are shorter. Phones are unchanged.
 
 21. ✅ **Ten tiers and rebirth power** (v0.24.0): ten tiers every 10 levels on a steeper curve, every level in the game moved to match, much stronger mastery, the mastery total, remembered areas, coins by tier and a boss coin every life, and a rebirth shop of 322 coins with Head Start, Toolbelt and Old Camp. Saves keep each hero's place in their tier. Pace (pace bot, 60 first lives and 20 runs of five lives, pushing on to the Drake): first Cinder Drake win in about **9.9 h** (17.7 h before), then **7.4 h, 6.7 h, 5.6 h and 5.6 h** in lives 2–5 (14.5 h each before). The plan's targets were 8, 5.5, 4.3 and 2.6 h: the first two regions are on target, but Cinder takes about 6 hours, and later lives are held back by what every life must do again: three wins over each elite, Drake's Roost, and the Exploration levels for each area. A hero who also beats every region boss takes about the same in the first life and 7.5 h in later ones.
 
-**Next:** the Greyspine (the world plan, §8), then Hollowdeep and onward.
+22. ✅ **Materials** (v0.25.0, rework step 1): the Stone vein, Sand Pit and the regions' stone and sand spots (ore from stone); one Plank for every wood, with better wood giving more; Glass and five bottle sizes; Meat, Thick Meat and Prime Meat; hides and furs by weight, tanned leather, Studded leather (studs from Smithing), and cured and Lined fur cloth; a seed for every crop, Bird's Nests and mastery seed-back; crafting XP that rises with each recipe's level, with cheaper recipes first; and Alchemy split into skill potions and combat potions, one slot each. Chances show as percentages. Pace (pace bot, 60 first lives and 120 runs of five lives, against v0.24.0 on the same bot): first Cinder Drake win in about **9.6 h** (9.9 h), with the first Shelter at 1.6 h (2.4 h) since planks are cheaper. Lives 2–5: **7.9 / 7.2 / 6.3 / 6.0 h** (7.4 / 6.5 / 5.9 / 5.4 h). Most of that comes from the bot building more of the camp now that planks are cheaper, and mining the Stone vein for bricks (Mining went from about 2% to 4% of its time); with the camp left out, lives 2–5 take 7.5 / 6.7 / 6.1 / 5.4 h (7.0 / 6.5 / 6.0 / 5.4 h). Stone and sand spots turning up a tenth as often instead of half didn't change that. Coins are unchanged (about 12 in a first life). The life pace is retuned at the end of rework step 6 (ID11).
+
+**Next:** rework step 2 (enemy loot and trophies, see TODO.md), then the rest of the rework list in its order. The world plan's regions (§8) come in step 8.
 
 **Later:** quests (with guaranteed Lucky Coins), and the rest of the new skills planned in **§16**.
 

@@ -6,7 +6,8 @@ import { SECOND_CHANCE } from '../../game/data/astrology';
 import { EXTRA_CHANCE_PER_LEVEL } from '../../game/data/construction';
 import { CRAFTING, type Recipe } from '../../game/data/crafting';
 import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potions';
-import { brewEffectText } from './supplies';
+import { brewEffectText, skillPotionRow } from './supplies';
+import { skillPotionActions } from '../../game/skillPotions';
 import { ITEMS } from '../../game/data/items';
 import type { CraftingSkillId } from '../../game/data/skills';
 import { KEEP_MATERIALS_PER_LEVEL, MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
@@ -17,7 +18,7 @@ import type { AppContext, View } from '../types';
 import { foodHealBonus, gearStats } from '../../game/itemInfo';
 import { foodHeal } from '../../game/combat';
 import { hasPlanet, qualityMastery } from '../../game/stars';
-import { planetHint } from './gathering';
+import { planetHint, POTION_SKILLS } from './gathering';
 import { armorExtras } from './bank';
 import { CAMP_HINT, campPanel } from './campPanel';
 import { enchantGearPanel } from './enchantGear';
@@ -153,7 +154,8 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
         },
       },
       h('div', { class: 'card-art' }, sprite(recipe.sprite, 64)),
-      h('div', { class: 'card-title' }, output.name),
+      // Recipes that make several (v0.25.0), or one of several kinds of the same thing (Planks), say so.
+      h('div', { class: 'card-title' }, (recipe.outputQty ?? 1) > 1 || recipe.id !== recipe.outputId ? `${recipe.name}${(recipe.outputQty ?? 1) > 1 ? ` ×${recipe.outputQty}` : ''}` : output.name),
       meta,
       h('div', { class: 'recipe-inputs' }, ...inputRows.map((r) => r.row)),
       effect,
@@ -174,7 +176,10 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
         shownMastery = mastery.level;
         setText(masteryText, `Mastery ${mastery.level} / ${MAX_MASTERY}`);
         card.title = `Mastery ${mastery.level}: ${Math.round((1 - masterySpeedMultiplier(mastery.level)) * 1000) / 10}% faster, ${Math.round(mastery.level * KEEP_MATERIALS_PER_LEVEL * 1000) / 10}% chance to keep the materials`;
-        if (def.masteryEffect === 'quality') {
+        if (def.masteryEffect === 'quality' && !output.gear) {
+          // A material step (tanning, curing, studs): no quality.
+          effect.replaceChildren(h('span', { class: 'brew-effect' }, 'A material for the next step'));
+        } else if (def.masteryEffect === 'quality') {
           const odds = qualityOdds(qualityMastery(game.state, skill, mastery.level));
           // Rings and amulets say what they do (at Common quality) before you spend a gem on one.
           const stats = output.category === 'jewelry' ? gearStats(output.id) : null;
@@ -185,10 +190,17 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
         } else if (def.masteryEffect === 'duration') {
           // Alchemy: what it does, and how long it lasts with this recipe's mastery.
           const bonus = alchemyDurationBonus(game.state, recipe.id);
-          const lasts = output.potion ? `${potionFights(game.state, output.id)} fights` : output.poison ? `${poisonHits(game.state, output.id)} hits` : '';
+          const lasts = output.potion
+            ? `${potionFights(game.state, output.id)} fights`
+            : output.poison
+              ? `${poisonHits(game.state, output.id)} hits`
+              : output.skillPotion
+                ? `${skillPotionActions(game.state, output.id)} actions`
+                : '';
           effect.replaceChildren(
-            h('span', { class: 'brew-effect' }, brewEffectText(output.id).split(' for ')[0]),
-            h('span', { class: 'heal' }, `Lasts ${lasts} (+${pct(bonus)})`),
+            ...(lasts
+              ? [h('span', { class: 'brew-effect' }, brewEffectText(output.id).split(' for ')[0]), h('span', { class: 'heal' }, `Lasts ${lasts} (+${pct(bonus)})`)]
+              : [h('span', { class: 'brew-effect' }, 'An empty bottle, for potions')]),
           );
         } else if (def.masteryEffect === 'extra') {
           effect.replaceChildren(h('span', { class: 'heal' }, `${pct(mastery.level * EXTRA_CHANCE_PER_LEVEL + (hasPlanet(game.state, skill, 'major1') ? SECOND_CHANCE : 0))} chance of a free extra one`));
@@ -225,9 +237,9 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
 
   const hint =
     def.masteryEffect === 'extra'
-      ? `Tap a recipe to start, and tap it again to stop. Logs become planks and stone becomes bricks, for the camp's buildings. A recipe's mastery adds a chance of a free extra one (up to 20%), makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
+      ? `Tap a recipe to start, and tap it again to stop. Logs become Planks (better wood gives more), stone becomes bricks and sand becomes glass, for the camp's buildings and Alchemy's bottles. A recipe's mastery adds a chance of a free extra one (up to 20%), makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : def.masteryEffect === 'duration'
-      ? `Tap a recipe to start, and tap it again to stop. It uses flora and other materials from your Bank and stops when you run out. Potions are drunk before fights and poisons coat your weapon: pick them next to Food on the Fight or Explore page. A recipe's mastery makes what it brews last longer (up to +50%), makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
+      ? `Tap a recipe to start, and tap it again to stop. Blow glass into bottles first, then fill them: each plant makes one potion, and the bigger the bottle, the stronger it is. Combat potions (the Poison among them) go in the Combat potion slot next to Food on the Fight or Explore page; skill potions go in the Skill potion slot on the pages of the skills they help. A recipe's mastery makes what it brews last longer (up to +50%), makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : def.masteryEffect === 'quality'
       ? `Tap a recipe to start, and tap it again to stop. It uses materials from your Bank and stops when you run out. Each item rolls a quality: ${QUALITIES.map((q) => QUALITY_INFO[q].name).join(', ')}. A recipe's mastery raises the odds of better quality, makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : `Tap a recipe to start, and tap it again to stop. It uses fish, meat and vegetables from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%), makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
@@ -242,12 +254,16 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
   ].join('');
 
   const hintEl = h('p', { class: 'hint' });
+  // The skill potion picker (v0.25.0), on the pages of skills a skill potion helps.
+  const potions = POTION_SKILLS.has(skill) ? skillPotionRow(game) : null;
+  let potionCount = -1;
   const el = h(
     'section',
     { class: 'page' },
     h('button', { type: 'button', class: 'back-link phone-only', onClick: () => ctx.navigate('skills') }, '← All skills'),
     header.el,
     hintEl,
+    potions?.el ?? null,
     groups.length ? tabs : null,
     extra?.panel.el ?? null,
     grid,
@@ -255,6 +271,14 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
 
   function update() {
     header.update();
+    if (potions) {
+      const count = Object.keys(game.state.inventory).filter((k) => ITEMS[k]?.skillPotion).reduce((sum, k) => sum + (game.state.inventory[k] ?? 0), 0);
+      if (count !== potionCount) {
+        potionCount = count;
+        potions.refresh();
+      }
+      potions.update();
+    }
     if (showingExtra()) {
       extra?.panel.update?.();
       return;

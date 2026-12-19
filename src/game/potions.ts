@@ -1,6 +1,6 @@
-// Potions and poisons in fights (Milestone 9). The Fight and Explore pages pick one potion and one
-// poison. A potion is drunk at the start of a fight when none is active and lasts a number of
-// fights; a poison coats the weapon and lasts a number of weapon hits that land.
+// Potions and poisons in fights (Milestone 9). Since v0.25.0 the Fight and Explore pages pick one combat potion:
+// a potion is drunk at the start of a fight when none is active and lasts a number of fights; the Poison coats the
+// weapon and lasts a number of weapon hits that land.
 
 import { ALCHEMY_DURATION_BONUS_PER_LEVEL, type PoisonInfo, type PotionInfo } from './data/alchemy';
 import { BREW_DURATION_BONUS } from './data/astrology';
@@ -10,6 +10,7 @@ import { removeItem } from './rewards';
 import { hasPlanet } from './stars';
 import type { GameState } from './state';
 import type { Summary } from './summary';
+import { takeLongBrew } from './skillPotions';
 
 /** How much longer a brew lasts from its Alchemy recipe's mastery (0 to 0.5) and its planet. */
 export function alchemyDurationBonus(state: GameState, recipeId: string): number {
@@ -59,7 +60,8 @@ export function beginFight(state: GameState, summary: Summary, log: (line: strin
   const key = state.combatSettings.potionKey;
   if (!key || !potionInfo(key) || (state.inventory[key] ?? 0) < 1) return;
   removeItem(state, key, 1, summary);
-  const fights = potionFights(state, key);
+  // A brew made under a Gatherer's Draught lasts longer (v0.25.0).
+  const fights = Math.round(potionFights(state, key) * (1 + takeLongBrew(state, key)));
   state.buffs.potion = { itemId: key, fightsLeft: fights };
   log(`You drink a ${ITEMS[key].name} (${fights} fights).`);
 }
@@ -80,10 +82,11 @@ export function usePoisonHit(state: GameState, summary: Summary, log: (line: str
   let coat = state.buffs.poison;
   if (!coat || coat.hitsLeft <= 0 || !poisonInfo(coat.itemId)) {
     state.buffs.poison = null;
-    const key = state.combatSettings.poisonKey;
+    // The Poison shares the combat potion's slot (v0.25.0).
+    const key = state.combatSettings.potionKey;
     if (!key || !poisonInfo(key) || (state.inventory[key] ?? 0) < 1) return null;
     removeItem(state, key, 1, summary);
-    const hits = poisonHits(state, key);
+    const hits = Math.round(poisonHits(state, key) * (1 + takeLongBrew(state, key)));
     coat = { itemId: key, hitsLeft: hits };
     state.buffs.poison = coat;
     log(`You coat your weapon with ${ITEMS[key].name} (${hits} hits).`);

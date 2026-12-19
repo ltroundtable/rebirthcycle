@@ -46,8 +46,11 @@ import { noTools } from './data/towns';
  *      `found`, `bossAreas` (each boss area's count, this life), `stats.areasCharted`, and the hands slot.
  * v24: ten tiers, one every 10 levels: skill and attribute XP move to the new curves, keeping each hero's place in
  *      their tier (an old level 40 is now 20). New rebirth shop upgrades.
+ * v25: materials (rework step 1): one Plank, hides and furs by weight, three meats, a seed for every crop, bottled
+ *      potions, one combat potion slot (the Poison joins it) and a skill potion (`skillPotionKey`, `buffs.skillPotion`,
+ *      `longBrews`). Old items, mastery and picks move to the new ones.
  */
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -212,7 +215,16 @@ export interface GameState {
     shrineMs: number;
     potion: { itemId: string; fightsLeft: number } | null;
     poison: { itemId: string; hitsLeft: number } | null;
+    /** The skill potion the hero drank (v0.25.0), and actions of its skills left. */
+    skillPotion: { itemId: string; actionsLeft: number } | null;
   };
+  /** The skill potion drunk when none is active and one of its skills is worked (v0.25.0), or null. */
+  skillPotionKey: string | null;
+  /**
+   * Brews made while a Gatherer's Draught helped Alchemy (v0.25.0): how many of each item last longer, and by how much.
+   * One is used up each time the hero drinks or coats with that item.
+   */
+  longBrews: Record<string, { count: number; bonus: number }>;
   hero: { hp: number; mana: number };
   combatSettings: {
     /** Cooked food the hero eats automatically (item key), or null. */
@@ -224,9 +236,12 @@ export interface GameState {
     supportSpell: string | null;
     /** Cast the support spell when HP falls below this share of max HP. */
     healBelow: number;
-    /** Potion drunk at the start of a fight when none is active (item id), or null. */
+    /**
+     * The combat potion (v0.25.0: one slot for a potion or the Poison). A potion is drunk at the start of a fight when
+     * none is active; the Poison coats the weapon when the coating runs out.
+     */
     potionKey: string | null;
-    /** Poison the weapon is coated with when the coating runs out (item id), or null. */
+    /** Unused since v0.25.0 (the Poison shares potionKey's slot); always null. */
     poisonKey: string | null;
   };
   stats: {
@@ -317,7 +332,9 @@ export function newGame(now: number): GameState {
     combat: null,
     explore: null,
     found: {},
-    buffs: { shrineMs: 0, potion: null, poison: null },
+    buffs: { shrineMs: 0, potion: null, poison: null, skillPotion: null },
+    skillPotionKey: null,
+    longBrews: {},
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
     combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6, potionKey: null, poisonKey: null },

@@ -112,6 +112,9 @@ export function showOfflineReport(report: OfflineReport, currentLuck: number): v
   if (s.camp.saved) gains.push(h('li', null, sprite('camp_workbench_1', 24), `Workbench used no materials ${times(s.camp.saved)}`));
   if (s.masteryDoubled) gains.push(h('li', null, sprite('icon_trophy', 24), `Mastery doubled a haul ${times(s.masteryDoubled)}`));
   if (s.masteryKept) gains.push(h('li', null, sprite('icon_trophy', 24), `Mastery kept the materials ${times(s.masteryKept)}`));
+  // v0.25.0: crops' mastery gives seeds back, and skill potions get drunk.
+  if (s.growing.seedsBack) gains.push(h('li', null, sprite('seed_turnip', 24), `Mastery gave a seed back ${times(s.growing.seedsBack)}`));
+  if (s.skillPotions) gains.push(h('li', null, sprite('vial_angler', 24), `Drank ${s.skillPotions === 1 ? 'a skill potion' : `${s.skillPotions} skill potions`}`));
   for (const [key, qty] of Object.entries(s.consumed)) {
     const item = itemView(key);
     if (!item) continue;

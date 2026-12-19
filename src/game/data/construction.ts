@@ -7,50 +7,47 @@ import type { SpriteId } from '../../art/spriteData';
 import { FLORA } from './alchemy';
 import type { Recipe, RecipeInput } from './crafting';
 import { WOODS } from './equipment';
-import { hideId } from './hunting';
+import { hideForTier } from './hunting';
 import type { ItemDef } from './items';
-import { RICH_CHANCE, TIER_STATS } from './tiers';
+import { craftMs, craftXp, RICH_CHANCE, TIER_STATS } from './tiers';
 
-/** Every mining action also gives one. There is a single kind for all tiers, like Meat Chunks. */
+/** Stone and Sand (v0.25.0): tier 1 items from Mining's Stone vein and Sand Pit, and from stone and sand spots while exploring. */
 export const STONE_ID = 'stone';
+export const SAND_ID = 'sand';
 export const BRICK_ID = 'brick';
-export const plankId = (tier: number) => `${WOODS[tier - 1].id}_plank`;
+export const GLASS_ID = 'glass';
+/** One Plank for every wood (v0.25.0; a plank per wood before). Better wood gives more: a log saws into its tier in planks. */
+export const PLANK_ID = 'plank';
+/** Kept for older code: every wood's planks are the one Plank now. */
+export const plankId = (_tier: number) => PLANK_ID;
+/** Planks one log of a tier's wood saws into. */
+export const planksPerLog = (tier: number) => tier;
+/** Old saves: each wood's own plank (before v0.25.0) and how many Planks it's worth (the 2 logs that went into it). */
+export const OLD_PLANKS: Record<string, number> = Object.fromEntries(WOODS.map((w, i) => [`${w.id}_plank`, 2 * planksPerLog(i + 1)]));
 
-const LOGS_PER_PLANK = 2;
 const STONE_PER_BRICK = 2;
-
-const PLANK_BLURBS = [
-  'Sawn pine. It creaks, but it holds.',
-  'Pale, straight boards with a smooth face.',
-  'Heavy boards that will outlast whoever nails them down.',
-  'Grey boards with a faint glow along the grain.',
-  'Boards hard enough to bend nails.',
-];
+const SAND_PER_GLASS = 2;
 
 export const CONSTRUCTION_ITEMS: ItemDef[] = [
-  ...WOODS.map((w, i) => ({
-    id: plankId(i + 1),
-    name: `${w.name} Plank`,
-    description: `${PLANK_BLURBS[i]} Builds up the camp (Construction).`,
-    sprite: `plank_${w.id}` as SpriteId,
-    category: 'building' as const,
-  })),
+  { id: PLANK_ID, name: 'Plank', description: 'A sawn board. Better wood saws into more of them. Builds up the camp (Construction).', sprite: 'plank_pine', category: 'building' },
   { id: STONE_ID, name: 'Stone', description: 'Rubble from the mine. Construction turns it into bricks.', sprite: 'stone', category: 'building' },
   { id: BRICK_ID, name: 'Brick', description: 'Squared, stacked and ready to build with (Construction).', sprite: 'brick', category: 'building' },
+  { id: SAND_ID, name: 'Sand', description: 'Fine sand from the water\'s edge. Construction melts it into glass.', sprite: 'sand', category: 'building' },
+  { id: GLASS_ID, name: 'Glass', description: 'Clear, if a little bubbly. Alchemy blows it into bottles.', sprite: 'glass', category: 'building' },
 ];
 
-/** Like the other crafts: bigger jobs take longer, and XP is about 3/4 of what gathering the materials gave. */
-const workMs = (tier: number, materials: number) => Math.round(TIER_STATS[tier - 1].durationMs * (0.5 + 0.25 * materials));
-const workXp = (tier: number, materials: number) => Math.round(TIER_STATS[tier - 1].xp * materials * 0.75);
+// v0.25.0 (CR0): every recipe's XP is its materials × what one is worth at its level (tiers.ts).
 
+/** Sawing: 1 log into as many Planks as the wood's tier, at the wood's level. Each wood keeps its own mastery. */
 const PLANK_RECIPES: Recipe[] = WOODS.map((w, i) => ({
-  id: plankId(i + 1),
-  name: `${w.name} Plank`,
+  id: `${w.id}_plank`,
+  name: `${w.name} Planks`,
   level: TIER_STATS[i].level,
-  durationMs: workMs(i + 1, LOGS_PER_PLANK),
-  xp: workXp(i + 1, LOGS_PER_PLANK),
-  inputs: [{ itemId: w.logId, qty: LOGS_PER_PLANK }],
-  outputId: plankId(i + 1),
+  durationMs: craftMs(TIER_STATS[i].level, 1),
+  xp: craftXp(TIER_STATS[i].level, 1),
+  inputs: [{ itemId: w.logId, qty: 1 }],
+  outputId: PLANK_ID,
+  outputQty: planksPerLog(i + 1),
   sprite: `plank_${w.id}` as SpriteId,
   group: 'Materials',
 }));
@@ -59,16 +56,32 @@ const BRICK_RECIPE: Recipe = {
   id: BRICK_ID,
   name: 'Brick',
   level: 1,
-  durationMs: workMs(1, STONE_PER_BRICK),
-  xp: workXp(1, STONE_PER_BRICK),
+  durationMs: craftMs(1, STONE_PER_BRICK),
+  xp: craftXp(1, STONE_PER_BRICK),
   inputs: [{ itemId: STONE_ID, qty: STONE_PER_BRICK }],
   outputId: BRICK_ID,
   sprite: 'brick',
   group: 'Materials',
 };
 
-/** Pine Plank and Brick first (both level 1), then the other planks. */
-export const CONSTRUCTION_RECIPES: Recipe[] = [PLANK_RECIPES[0], BRICK_RECIPE, ...PLANK_RECIPES.slice(1)];
+const GLASS_RECIPE: Recipe = {
+  id: GLASS_ID,
+  name: 'Glass',
+  level: 1,
+  durationMs: craftMs(1, SAND_PER_GLASS),
+  xp: craftXp(1, SAND_PER_GLASS),
+  inputs: [{ itemId: SAND_ID, qty: SAND_PER_GLASS }],
+  outputId: GLASS_ID,
+  sprite: 'glass',
+  group: 'Materials',
+};
+
+/** Pine Planks, Brick and Glass first (all level 1), then the other woods. */
+export const CONSTRUCTION_RECIPES: Recipe[] = [PLANK_RECIPES[0], BRICK_RECIPE, GLASS_RECIPE, ...PLANK_RECIPES.slice(1)];
+
+/** Building time and XP: the old crafting rule by the building's tier, so they're unchanged by v0.25.0. */
+const workMs = (tier: number, materials: number) => Math.round(TIER_STATS[tier - 1].durationMs * (0.5 + 0.25 * materials));
+const workXp = (tier: number, materials: number) => Math.round(TIER_STATS[tier - 1].xp * materials * 0.75);
 
 /** Plank and brick mastery: each level adds this chance of a free extra one (+20% at mastery 100). */
 export const EXTRA_CHANCE_PER_LEVEL = 0.002;
@@ -85,7 +98,7 @@ export interface BuildingDef {
   name: string;
   /** Construction levels after the tier's own level. */
   levelOffset: number;
-  /** Materials for level 1. Level 2 takes half as much again, level 3 twice as much. */
+  /** Planks for level 1 before v0.25.0. Level 2 took half as much again, level 3 twice as much (see buildingInputs). */
   planks: number;
   bricks: number;
   other: { kind: 'hide' | 'ore' | 'fibre'; qty: number; use: string } | null;
@@ -191,19 +204,26 @@ export function buildingSkillLevel(def: BuildingDef, level: number): number {
   return TIER_STATS[level - 1].level + def.levelOffset;
 }
 
-/** Materials to raise a building to `level`, from the matching tier. */
+/**
+ * Materials to raise a building to `level`, from the matching tier. Since v0.25.0 every level takes Planks: as many
+ * as its tier's wood would saw into from the logs it took before (2 logs a plank), so 2 × the tier per old plank.
+ */
 export function buildingInputs(def: BuildingDef, level: number): RecipeInput[] {
   const m = COST_MULTIPLIER[level - 1];
   const tier = FLORA[level - 1];
-  const ids = { hide: hideId(level), ore: tier.oreId, fibre: tier.fibre };
+  const ids = { hide: hideForTier(level), ore: tier.oreId, fibre: tier.fibre };
   return [
-    { itemId: plankId(level), qty: def.planks * m },
+    { itemId: PLANK_ID, qty: def.planks * m * 2 * planksPerLog(level) },
     { itemId: BRICK_ID, qty: def.bricks * m },
     ...(def.other ? [{ itemId: ids[def.other.kind], qty: def.other.qty * m }] : []),
   ].filter((i) => i.qty > 0);
 }
 
-const buildingMaterials = (def: BuildingDef, level: number) => buildingInputs(def, level).reduce((sum, i) => sum + i.qty, 0);
+/** Time and XP count the old plank numbers, so buildings take as long and pay as much as before v0.25.0. */
+const buildingMaterials = (def: BuildingDef, level: number) => {
+  const m = COST_MULTIPLIER[level - 1];
+  return (def.planks + def.bricks + (def.other?.qty ?? 0)) * m;
+};
 export const buildingDurationMs = (def: BuildingDef, level: number) => workMs(level, buildingMaterials(def, level));
 export const buildingXp = (def: BuildingDef, level: number) => workXp(level, buildingMaterials(def, level));
 

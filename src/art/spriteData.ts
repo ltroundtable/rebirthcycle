@@ -4113,6 +4113,193 @@ const COALS = [
   '................',
 ];
 
+// ---- v0.25.0: materials (rework step 1) ----
+// Sand heaps, a glass pane, a bird's nest, leather sheets (S = studs), a fur-cloth bolt (L = lining), studs, and the
+// two bigger bottles (Decanter and Jug; the Vial, Flask and Bottle reuse VIAL, FLASK and BOTTLE).
+
+const SAND_PILE = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '.......oo.......',
+  '.....ooSSoo.....',
+  '....oSSSsSSo....',
+  '...oSsSSSSSSo...',
+  '..oSSSSSsSSSSo..',
+  '.oSSsSSSSSSsSSo.',
+  'oSSSSSSsSSSSSSDo',
+  'oDSSSSSSSSSSSDDo',
+  '.oooooooooooooo.',
+  '................',
+];
+
+const GLASS_PANE = [
+  '................',
+  '................',
+  '...oooooooooo...',
+  '...oGGGGGGHGo...',
+  '...oGGGGGHGGo...',
+  '...oGGGGHGGGo...',
+  '...oGGGHGGGGo...',
+  '...oGGHGGGGGo...',
+  '...oGHGGGGGGo...',
+  '...oGGGGGGGHo...',
+  '...oGGGGGGHGo...',
+  '...oGGGGGHGGo...',
+  '...oggggggggo...',
+  '...oooooooooo...',
+  '................',
+  '................',
+];
+
+const NEST = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '.....oo...oo....',
+  '....oEEo.oEEo...',
+  '..ooEEeEoEEeEoo.',
+  '.oTtoEEooEEoTtTo',
+  'oTTtTooooooTtTTo',
+  'oTtTTtTTtTTTtTto',
+  '.otTTTtTTtTTTto.',
+  '..ooTtTTTtTToo..',
+  '....oooooooo....',
+  '................',
+  '................',
+];
+
+const LEATHER_SHEETS = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '...oooooooooo...',
+  '..oLLLLLLLLLLo..',
+  '..oLSLLLLLLSLo..',
+  '..oLLLLLLLLLLo..',
+  '.oooooooooooooo.',
+  '.oLLLLLLLLLLLLo.',
+  '.oLSLLLLLLLLSLo.',
+  '.oLLLLLLLLLLLlo.',
+  '.ollllllllllllo.',
+  '.oooooooooooooo.',
+  '................',
+  '................',
+];
+
+const CLOTH_BOLT = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '..oooooooooooo..',
+  '.oCCCCCCCCCCCCo.',
+  '.oCcCCCCCCCCcCo.',
+  '.oCCCCCCCCCCCCo.',
+  '.oLLLLLLLLLLLLo.',
+  '.oCCCCCCCCCCCCo.',
+  '.oCcCCCCCCCCcCo.',
+  '.oCCCCCCCCCCCco.',
+  '.occcccccccccco.',
+  '..oooooooooooo..',
+  '................',
+  '................',
+];
+
+const STUDS = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '.....oo...oo....',
+  '....oMMo.oMMo...',
+  '....oMmo.oMmo...',
+  '.....oo...oo....',
+  '..oo...oo...oo..',
+  '.oMMo.oMMo.oMMo.',
+  '.oMmo.oMmo.oMmo.',
+  '..oo...oo...oo..',
+  '................',
+  '................',
+  '................',
+  '................',
+];
+
+const DECANTER = [
+  '................',
+  '.......oo.......',
+  '......oKKo......',
+  '......oGGo......',
+  '......oGGo......',
+  '.....oGGGGo.....',
+  '....oGGGGGGo....',
+  '...oLLLLLLLLo...',
+  '..oLHLLLLLLLLo..',
+  '.oLLHLLLLLLLLLo.',
+  '.oLLLLLLLLLLLlo.',
+  '.oLLLLLLLLLLllo.',
+  '..oLLLLLLLLllo..',
+  '...oLLLLLLllo...',
+  '....oooooooo....',
+  '................',
+];
+
+const JUG = [
+  '................',
+  '.....oooooo.....',
+  '....oKKKKKKo....',
+  '....oGGGGGGo....',
+  '...oGGGGGGGGoo..',
+  '...oLLLLLLLLoGo.',
+  '..oLHLLLLLLLLoGo',
+  '..oLHLLLLLLLLoGo',
+  '..oLLLLLLLLLLoGo',
+  '..oLLLLLLLLLLoGo',
+  '..oLLLLLLLLLlGo.',
+  '..oLLLLLLLLLlo..',
+  '..oLLLLLLLLllo..',
+  '...oLLLLLLllo...',
+  '....oooooooo....',
+  '................',
+];
+
+const GLASS_EMPTY = { light: '#cfe0f0', dark: '#9ab0c8' };
+const LIQUID: Record<string, [string, string]> = {
+  might: ['#e5534b', '#a8323a'],
+  ward: ['#4a8ad8', '#2a5aa0'],
+  poison: ['#7ac043', '#4a8a2a'],
+  angler: ['#3ac0c0', '#1e8080'],
+  forgefire: ['#ff8a2a', '#c8521a'],
+  gatherer: ['#c8a848', '#8a7226'],
+};
+const CORK = { K: '#a8783a', k: '#7a5226' };
+
+/** The five bottles, empty or filled with a potion's color. */
+function bottleSprite(size: string, liquid: [string, string] | null): SpriteDef {
+  const [l, d] = liquid ?? [GLASS_EMPTY.light, GLASS_EMPTY.dark];
+  if (size === 'vial') return make(VIAL, { ...CORK, G: '#cfe0f0', P: l, p: d, H: '#ffffff', W: l });
+  if (size === 'flask') return make(FLASK, { ...CORK, G: '#cfe0f0', L: l, l: d, H: '#ffffff' });
+  if (size === 'bottle') return make(BOTTLE, { C: '#a8783a', G: liquid ? l : GLASS_EMPTY.light, P: liquid ? d : GLASS_EMPTY.dark, W: '#ffffff', d: liquid ? d : GLASS_EMPTY.dark });
+  if (size === 'decanter') return make(DECANTER, { ...CORK, G: '#cfe0f0', L: l, l: d, H: '#ffffff' });
+  return make(JUG, { ...CORK, G: '#cfe0f0', L: l, l: d, H: '#ffffff' });
+}
+
+const BOTTLE_SPRITES = Object.fromEntries(
+  ['vial', 'flask', 'bottle', 'decanter', 'jug'].flatMap((size) => [
+    [`bottle_${size}`, bottleSprite(size, null)],
+    ...Object.entries(LIQUID).map(([effect, colors]) => [`${size}_${effect}`, bottleSprite(size, colors)]),
+  ]),
+) as Record<
+  `bottle_${'vial' | 'flask' | 'bottle' | 'decanter' | 'jug'}` | `${'vial' | 'flask' | 'bottle' | 'decanter' | 'jug'}_${'might' | 'ward' | 'poison' | 'angler' | 'forgefire' | 'gatherer'}`,
+  SpriteDef
+>;
+
 export const SPRITES = {
   // Trees
   tree_pine: make(CONIFER, { L: '#6fae4f', M: '#3f7d3a', D: '#25512c', T: '#8a5a3b', t: '#5e3b27' }),
@@ -4527,6 +4714,53 @@ export const SPRITES = {
   wraps_ashweb: make(MITTEN, { C: '#c8c4c0', T: '#ff8a3a' }),
   wraps_frostcotton: make(MITTEN, { C: '#f4f8ff', T: '#8fb4e0' }),
   wraps_starsilk: make(MITTEN, { C: '#4a3a7a', T: '#f2c14e' }),
+
+  // ---- v0.25.0: materials (rework step 1) ----
+  rock_stone: make(ROCK, { ...ROCK_GREY, V: '#a8a2ab', v: '#c8c2c8' }),
+  spot_sand_pit: make(SAND_PILE, { S: '#e8d8a0', s: '#c8b880', D: '#a89860' }),
+  spot_fieldstones: make(STONES, { L: '#d0cab4', M: '#a09a84', D: '#6c6658' }),
+  spot_mossy_boulders: make(ROCK, { g: '#7a8a6a', G: '#5a6a50', d: '#3a4a38', V: '#7aa050', v: '#9ac070' }),
+  spot_scree: make(STONES, { L: '#9a8a90', M: '#6a5a60', D: '#4a3a40' }),
+  spot_brook_sand: make(SAND_PILE, { S: '#e8d8a0', s: '#c8b880', D: '#8ab0b8' }),
+  spot_silt_bank: make(SAND_PILE, { S: '#a89a78', s: '#8a7c5c', D: '#5a6a4a' }),
+  spot_black_sand: make(SAND_PILE, { S: '#5a5058', s: '#403840', D: '#e07030' }),
+  sand: make(SAND_PILE, { S: '#e8d8a0', s: '#c8b880', D: '#a89860' }),
+  glass: make(GLASS_PANE, { G: '#cfe8f0', H: '#ffffff', g: '#9ab8c8' }),
+  birds_nest: make(NEST, { E: '#d8e8e0', e: '#a8c0b8', T: '#a07a4a', t: '#6a4e34' }),
+  wild_egg: make(EGGS, { W: '#d8e8e0', w: '#a8c0b8', L: '#c8d8c8', l: '#98b0a0', S: '#e0e8d8', s: '#b0c0a8' }),
+  omelette: make(MEAT, { M: '#f2d060', m: '#c8a030', W: '#fff4b0' }),
+  hide_light: make(HIDE, { H: '#c8a070', h: '#a07a4a' }),
+  hide_thick: make(HIDE, { H: '#8a6a4a', h: '#6a4e34' }),
+  hide_sturdy: make(HIDE, { H: '#6a4a3a', h: '#4a3226' }),
+  fur_light: make(FUR_TUFT, { F: '#e8dcc8', f: '#c8b8a0', W: '#ffffff' }),
+  fur_thick: make(FUR_TUFT, { F: '#8a6a4a', f: '#6a4e34', W: '#b0906a' }),
+  fur_sturdy: make(FUR_TUFT, { F: '#5a3e30', f: '#3e2a20', W: '#7a5a48' }),
+  leather_light: make(LEATHER_SHEETS, { L: '#c8a070', l: '#a07a4a', S: '#c8a070' }),
+  leather_studded_light: make(LEATHER_SHEETS, { L: '#c8a070', l: '#a07a4a', S: '#d8dce4' }),
+  leather_thick: make(LEATHER_SHEETS, { L: '#8a6a4a', l: '#6a4e34', S: '#8a6a4a' }),
+  leather_studded_thick: make(LEATHER_SHEETS, { L: '#8a6a4a', l: '#6a4e34', S: '#e8f0ff' }),
+  leather_sturdy: make(LEATHER_SHEETS, { L: '#6a4a3a', l: '#4a3226', S: '#6a4a3a' }),
+  furcloth_light: make(CLOTH_BOLT, { C: '#e8dcc8', c: '#c8b8a0', L: '#e8dcc8' }),
+  furcloth_lined_light: make(CLOTH_BOLT, { C: '#e8dcc8', c: '#c8b8a0', L: '#c8b880' }),
+  furcloth_thick: make(CLOTH_BOLT, { C: '#a08060', c: '#7a5e44', L: '#a08060' }),
+  furcloth_lined_thick: make(CLOTH_BOLT, { C: '#a08060', c: '#7a5e44', L: '#f4f8ff' }),
+  furcloth_sturdy: make(CLOTH_BOLT, { C: '#6a4e3e', c: '#4a3428', L: '#6a4e3e' }),
+  studs_iron: make(STUDS, { M: '#b8bcc4', m: '#7a7e88' }),
+  studs_moonsilver: make(STUDS, { M: '#e8f0ff', m: '#a8b4d0' }),
+  thick_meat: make(STEAK, { M: '#b83a38', m: '#842828', F: '#f4dcc8' }),
+  prime_meat: make(STEAK, { M: '#d04848', m: '#962c30', F: '#fff0e0' }),
+  cooked_thick_meat: make(STEAK, { M: '#8a4a30', m: '#5e301f', F: '#d8b088' }),
+  cooked_prime_meat: make(STEAK, { M: '#9a5a38', m: '#683c24', F: '#f0c898' }),
+  seed_turnip: make(SEED_POUCH, { S: '#e8e0f0', s: '#a888c0', T: '#7a5a34', B: '#b8905a', L: '#dcb884', b: '#8a6a3a' }),
+  seed_leek: make(SEED_POUCH, { S: '#c8e8a0', s: '#6a9a4a', T: '#3a5a50', B: '#6a8a78', L: '#94b4a0', b: '#4a6a58' }),
+  seed_fire_pepper: make(SEED_POUCH, { S: '#ff7a4a', s: '#c8382a', T: '#3e2a2a', B: '#7a4a40', L: '#a86a58', b: '#54302a' }),
+  seed_sunpetal: make(SEED_POUCH, { S: '#f2d060', s: '#b88a24', T: '#7a5a34', B: '#b8905a', L: '#dcb884', b: '#8a6a3a' }),
+  seed_marshmint: make(SEED_POUCH, { S: '#8fd8c0', s: '#4a9a84', T: '#3a5a50', B: '#6a8a78', L: '#94b4a0', b: '#4a6a58' }),
+  seed_emberleaf: make(SEED_POUCH, { S: '#ff9a3c', s: '#c8482a', T: '#3e2a2a', B: '#7a4a40', L: '#a86a58', b: '#54302a' }),
+  seed_pine: make(SEED_POUCH, { S: '#a87848', s: '#6a4a2a', T: '#3f7d3a', B: '#8a6a4a', L: '#b0906a', b: '#5e4430' }),
+  seed_birch: make(SEED_POUCH, { S: '#e8e4d8', s: '#a8a090', T: '#7a9a4a', B: '#c8c0a8', L: '#e0dccc', b: '#8a8470' }),
+  seed_oak: make(SEED_POUCH, { S: '#b8783a', s: '#7a4e24', T: '#4a6a2a', B: '#8a6a3a', L: '#a8885a', b: '#5e4428' }),
+  ...BOTTLE_SPRITES,
 } satisfies Record<string, SpriteDef>;
 
 export type SpriteId = keyof typeof SPRITES;

@@ -5,7 +5,7 @@ import type { SpriteId } from '../../art/spriteData';
 import type { TrainedAttributeId } from './attributes';
 import type { Recipe } from './crafting';
 import { FLORA } from './alchemy';
-import { TIER_POWER, TIER_STATS } from './tiers';
+import { craftMs, craftXp, TIER_POWER, TIER_STATS } from './tiers';
 import { WEAPON_DAMAGE } from './damage';
 import type { GearSlot, ItemDef } from './items';
 
@@ -132,9 +132,9 @@ METALS.forEach((metal, tier) => {
       id,
       name,
       level: stats.level + g.levelOffset,
-      // Bigger items take a bit longer; XP is about 3/4 of what gathering the materials gave.
-      durationMs: Math.round(stats.durationMs * (0.5 + 0.25 * materials)),
-      xp: Math.round(stats.xp * materials * 0.75),
+      // v0.25.0 (CR0): each material is worth more XP the higher the recipe's level.
+      durationMs: craftMs(stats.level + g.levelOffset, materials),
+      xp: craftXp(stats.level + g.levelOffset, materials),
       inputs: [{ itemId: metal.oreId, qty: g.ore }, ...(g.logs ? [{ itemId: metal.logId, qty: g.logs }] : [])],
       outputId: id,
       sprite,
@@ -180,9 +180,9 @@ WOODS.forEach((wood, tier) => {
       id,
       name,
       level: stats.level + m.levelOffset,
-      // Same pace as Smithing: a bit longer for more logs, about 3/4 of the XP gathering them gave.
-      durationMs: Math.round(stats.durationMs * (0.5 + 0.25 * (m.logs + (m.herbs ?? 0)))),
-      xp: Math.round(stats.xp * (m.logs + (m.herbs ?? 0)) * 0.75),
+      // Same rule as Smithing: materials × what one is worth at the recipe's level.
+      durationMs: craftMs(stats.level + m.levelOffset, m.logs + (m.herbs ?? 0)),
+      xp: craftXp(stats.level + m.levelOffset, m.logs + (m.herbs ?? 0)),
       inputs: [{ itemId: wood.logId, qty: m.logs }, ...(m.herbs ? [{ itemId: FLORA[tier].herb, qty: m.herbs }] : [])],
       outputId: id,
       sprite,

@@ -21,6 +21,43 @@ export function tierForLevel(level: number): number {
   return Math.max(1, Math.min(TIER_COUNT, Math.floor(level / 10) + 1));
 }
 
+// ---- Crafting time and XP (v0.25.0, rework point CR0) ----
+// A recipe's XP is its materials × what one material is worth at the recipe's level. That worth is 3/4 of a gather's
+// XP at each tier's first level, and rises smoothly (geometrically) from one tier's first level to the next, so a
+// recipe unlocked later in a tier always pays more per material than one before it. Time rises the same way
+// (linearly), and bigger recipes take longer: 0.5 + 0.25 per material of the level's base time.
+
+/** The tier a level sits in for the curve, and how far it is toward the next tier's first level (0–1). */
+function tierSpan(level: number): { t: number; next: number; f: number } {
+  let t = 0;
+  while (t < TIER_COUNT - 1 && level >= TIER_STATS[t + 1].level) t++;
+  const next = Math.min(t + 1, TIER_COUNT - 1);
+  const span = next === t ? 10 : TIER_STATS[next].level - TIER_STATS[t].level;
+  return { t, next, f: (level - TIER_STATS[t].level) / span };
+}
+
+/** XP one material is worth at a recipe level. */
+export function xpPerMaterial(level: number): number {
+  const { t, next, f } = tierSpan(level);
+  const a = TIER_STATS[t].xp;
+  // Past the last tier the curve keeps the last tier's rate of growth.
+  const b = next === t ? (a * a) / TIER_STATS[t - 1].xp : TIER_STATS[next].xp;
+  return 0.75 * a * Math.pow(b / a, f);
+}
+
+/** A recipe's XP for its level and how many materials it takes. */
+export function craftXp(level: number, materials: number): number {
+  return Math.round(xpPerMaterial(level) * materials);
+}
+
+/** A recipe's base time for its level and how many materials it takes. */
+export function craftMs(level: number, materials: number): number {
+  const { t, next, f } = tierSpan(level);
+  const a = TIER_STATS[t].durationMs;
+  const b = next === t ? a + 1000 : TIER_STATS[next].durationMs;
+  return Math.round((a + (b - a) * f) * (0.5 + 0.25 * materials));
+}
+
 /** Share of the gathering spots met while exploring that are rich (the Lookout adds to it). */
 export const RICH_CHANCE = 0.1;
 

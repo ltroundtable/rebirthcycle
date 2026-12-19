@@ -12,7 +12,7 @@ import { BUILDING_LEVELS, BUILDINGS, buildingSprite } from './data/construction'
 import { EXPLORE_AREAS } from './data/exploration';
 import { REGIONS } from './data/combat';
 import { GATHERING } from './data/gathering';
-import { ANIMALS_RAISED, CROPS } from './data/growing';
+import { ANIMALS_RAISED, CROPS, WILD_EGG_ID } from './data/growing';
 import { ITEM_ORDER, ITEMS, LUCKY_COIN_ID } from './data/items';
 import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, SKILLS, type GatheringSkillId } from './data/skills';
 import { SPELLS, spellMasteryKey } from './data/spells';
@@ -41,7 +41,7 @@ export interface LogSection {
 /** Gathering tiers that areas in the game can turn up (tier 1-3). */
 const TIERS_IN_GAME = REGIONS.length;
 /** The spots of a gathering skill the game has so far. (Thieving only lists marks that exist.) */
-const nodesInGame = (skill: GatheringSkillId) => (skill === 'thieving' ? GATHERING[skill].nodes : GATHERING[skill].nodes.slice(0, TIERS_IN_GAME));
+const nodesInGame = (skill: GatheringSkillId) => GATHERING[skill].nodes.filter((n) => skill === 'thieving' || n.tier <= TIERS_IN_GAME);
 
 /** Every item the game can give right now: gathered, dropped, found, or crafted from those. */
 function obtainableItems(): Set<string> {
@@ -51,6 +51,7 @@ function obtainableItems(): Set<string> {
     nodesInGame(skill).forEach((n) => {
       got.add(n.itemId);
       for (const b of n.bonuses ?? []) got.add(b.itemId);
+      for (const f of n.finds?.entries ?? []) got.add(f.itemId);
       for (const f of n.mark?.finds ?? []) for (const o of f.options) got.add(o.itemId);
     });
     def.rareFinds?.entries.forEach((e) => got.add(e.itemId));
@@ -60,7 +61,9 @@ function obtainableItems(): Set<string> {
     if (enemy.unique) got.add(enemy.unique.itemId);
   }
   for (const c of CROPS) got.add(c.itemId);
-  for (const a of ANIMALS_RAISED) got.add(a.cutId).add(a.goodsId);
+  for (const a of ANIMALS_RAISED) got.add(a.meatId).add(a.goodsId);
+  // A Bird's Nest's egg (its seeds are the crops' own).
+  got.add(WILD_EGG_ID);
   // Crafted items: keep adding recipes whose inputs can all be had, until nothing changes.
   for (let changed = true; changed; ) {
     changed = false;

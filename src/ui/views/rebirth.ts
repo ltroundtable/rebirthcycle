@@ -96,7 +96,7 @@ export function rebirthSection(ctx: AppContext): { el: HTMLElement; update: () =
     if (s.rebirth.grave) {
       setText(
         grave,
-        `Your Life ${s.rebirth.grave.life} grave is out there: about 1 in 1,000 exploring encounters can turn it up, once this life. It holds ${Math.round(GRAVE_SHARE * 100)}% of what that life left behind.`,
+        `Your Life ${s.rebirth.grave.life} grave is out there: about 0.1% of exploring encounters can turn it up, once this life. It holds ${Math.round(GRAVE_SHARE * 100)}% of what that life left behind.`,
       );
     }
   }

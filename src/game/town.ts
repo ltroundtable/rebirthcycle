@@ -5,11 +5,11 @@ import { METALS } from './data/equipment';
 import { MOONLIGHT_ID, STARLIGHT_ID } from './data/astrology';
 import { FLORA } from './data/alchemy';
 import { BURNT_FISH_ID, CRAFTING } from './data/crafting';
-import { STONE_ID } from './data/construction';
+import { SAND_ID, STONE_ID } from './data/construction';
 import { ENCHANT_ESSENCE_COST } from './data/enchantments';
 import { GATHERING } from './data/gathering';
-import { ANIMALS_RAISED, CROPS } from './data/growing';
-import { furId, hideId, MEAT_CHUNK_ID } from './data/hunting';
+import { ANIMALS_RAISED, BIRDS_NEST_ID, CROPS, WILD_EGG_ID } from './data/growing';
+import { furOfWeight, hideOfWeight, MEAT_ID, PRIME_MEAT_ID, THICK_MEAT_ID } from './data/hunting';
 import { LUCKY_COIN_ID } from './data/items';
 import { essenceId } from './data/jewelry';
 import { CRAFTING_SKILL_IDS, GATHERING_SKILL_IDS, type GatheringSkillId } from './data/skills';
@@ -51,7 +51,8 @@ export function toolMultiplier(state: GameState, skill: GatheringSkillId): numbe
 
 /** Raw materials by tier, the small stuff from hunting, and what the animals give for selling. */
 const MATERIAL = [2, 5, 12, 25, 50];
-const HIDE = [1, 3, 6, 12, 25];
+/** Hides and furs by weight (v0.25.0): Light, Thick, Sturdy. */
+const HIDE = [2, 6, 18];
 const FARM_GOODS = [5, 12, 30];
 /** Made things are worth this much more than what went into them. */
 const CRAFTED = 1.25;
@@ -59,7 +60,12 @@ const QUALITY_VALUE: Record<Quality, number> = { common: 1, fine: 1.5, superior:
 
 const FIXED: Record<string, number> = {
   [STONE_ID]: 1,
-  [MEAT_CHUNK_ID]: 1,
+  [SAND_ID]: 1,
+  [MEAT_ID]: 1,
+  [THICK_MEAT_ID]: 6,
+  [PRIME_MEAT_ID]: 30,
+  [WILD_EGG_ID]: 10,
+  [BIRDS_NEST_ID]: 15,
   [BURNT_FISH_ID]: 1,
   // Gems sell for a fifth of what the shops ask.
   quartz: 20,
@@ -101,24 +107,32 @@ function buildValues(): Record<string, number> {
   const v: Record<string, number> = { ...FIXED };
   for (const skill of GATHERING_SKILL_IDS) {
     if (skill === 'thieving') continue;
-    GATHERING[skill].nodes.forEach((n, i) => (v[n.itemId] ??= MATERIAL[i]));
+    GATHERING[skill].nodes.forEach((n) => (v[n.itemId] ??= MATERIAL[n.tier - 1]));
   }
+  HIDE.forEach((price, i) => (v[hideOfWeight(i + 1)] = v[furOfWeight(i + 1)] = price));
   METALS.forEach((_, i) => {
-    v[hideId(i + 1)] = v[furId(i + 1)] = HIDE[i];
     v[FLORA[i].toxic] = v[FLORA[i].fibre] = MATERIAL[i];
   });
   for (const c of CROPS) {
     v[c.seedId] ??= MATERIAL[c.tier - 1];
     v[c.itemId] ??= MATERIAL[c.tier - 1];
   }
-  for (const a of ANIMALS_RAISED) {
-    v[a.cutId] = MATERIAL[a.tier - 1];
-    v[a.goodsId] = FARM_GOODS[a.tier - 1];
-  }
-  for (const skill of CRAFTING_SKILL_IDS) {
-    for (const r of CRAFTING[skill].recipes) {
-      v[r.outputId] ??= Math.max(1, Math.round(r.inputs.reduce((sum, i) => sum + (v[i.itemId] ?? 0) * i.qty, 0) * CRAFTED));
+  for (const a of ANIMALS_RAISED) v[a.goodsId] = FARM_GOODS[a.tier - 1];
+  // Made things: what went in, a bit more, shared by how many a craft makes. Some come from other made things (bottles
+  // from glass, studded leather from leather), so this goes round until nothing changes. An item several recipes make
+  // (Planks) is worth its cheapest.
+  const fixed = new Set(Object.keys(v));
+  for (let pass = 0; pass < 4; pass++) {
+    const made: Record<string, number> = {};
+    for (const skill of CRAFTING_SKILL_IDS) {
+      for (const r of CRAFTING[skill].recipes) {
+        if (fixed.has(r.outputId)) continue;
+        const cost = r.inputs.reduce((sum, i) => sum + (v[i.itemId] ?? 0) * i.qty, 0);
+        const each = Math.max(1, Math.round((cost * CRAFTED) / (r.outputQty ?? 1)));
+        made[r.outputId] = Math.min(made[r.outputId] ?? Infinity, each);
+      }
     }
+    Object.assign(v, made);
   }
   return v;
 }

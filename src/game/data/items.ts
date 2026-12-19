@@ -3,9 +3,9 @@ import type { TrainedAttributeId } from './attributes';
 import type { DamageType } from './damage';
 import { LIGHT_ITEMS } from './astrology';
 import { CONSTRUCTION_ITEMS } from './construction';
-import { ALCHEMY_ITEMS, FLORA_ITEMS, type PoisonInfo, type PotionInfo } from './alchemy';
+import { ALCHEMY_ITEMS, FLORA_ITEMS, type PoisonInfo, type PotionInfo, type SkillPotionInfo } from './alchemy';
 import { GEAR_ITEMS, MAGIC_ITEMS } from './equipment';
-import { ARMOR_ITEMS, HUNTING_ITEMS } from './hunting';
+import { ARMOR_ITEMS, HUNTING_ITEMS, MATERIAL_ITEMS } from './hunting';
 import { GROWING_ITEMS } from './growing';
 import { ESSENCE_ITEMS, JEWELRY_ITEMS } from './jewelry';
 import { THIEVING_ITEMS, THIEVING_SPECIALS } from './thieving';
@@ -118,6 +118,8 @@ export interface ItemDef {
   potion?: PotionInfo;
   /** A poison the hero coats their weapon with (Alchemy). */
   poison?: PoisonInfo;
+  /** A skill potion (v0.25.0): helps two skills while the hero works them. */
+  skillPotion?: SkillPotionInfo;
 }
 
 export const CATEGORY_NAMES: Record<ItemCategory, string> = {
@@ -132,7 +134,7 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   trophies: 'Trophies',
   flora: 'Flora',
   crops: 'Seeds and vegetables',
-  hides: 'Hides and fur',
+  hides: 'Hides, fur and leather',
   meat: 'Meat',
   goods: 'Farm goods',
   potions: 'Potions and poisons',
@@ -200,6 +202,7 @@ const ITEM_LIST: ItemDef[] = [
   ...ALCHEMY_ITEMS,
   ...FLORA_ITEMS,
   ...HUNTING_ITEMS,
+  ...MATERIAL_ITEMS,
   ...ESSENCE_ITEMS,
   ...JEWELRY_ITEMS,
   ...CONSTRUCTION_ITEMS,

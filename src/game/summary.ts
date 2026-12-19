@@ -77,7 +77,11 @@ export interface Summary {
    * The Garden and Pasture: harvests per crop id, meals eaten per animal id (a whole herd is one), and the
    * seeds or vegetables that ran out, so something is waiting for more.
    */
-  growing: { harvests: Record<string, number>; meals: Record<string, number>; ranOut: string[] };
+  growing: { harvests: Record<string, number>; meals: Record<string, number>; ranOut: string[]; seedsBack: number };
+  /** Skill potions drunk (v0.25.0). */
+  skillPotions: number;
+  /** Bird's Nests opened (v0.25.0). */
+  nestsOpened: number;
   /** Kills per enemy id. */
   kills: Record<string, number>;
   /** The last few lines of the fight, newest last. */
@@ -139,7 +143,9 @@ export function emptySummary(): Summary {
     sky: { saved: 0, extra: 0 },
     masteryDoubled: 0,
     masteryKept: 0,
-    growing: { harvests: {}, meals: {}, ranOut: [] },
+    growing: { harvests: {}, meals: {}, ranOut: [], seedsBack: 0 },
+    skillPotions: 0,
+    nestsOpened: 0,
     kills: {},
     combatLog: [],
     bossCoins: [],

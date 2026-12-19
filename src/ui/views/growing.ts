@@ -295,7 +295,7 @@ function husbandryView(ctx: AppContext): View {
       if (select.value !== (pen.animalId ?? '')) select.value = pen.animalId ?? '';
       const duration = animal ? animalMs(game.state, animal) : 1;
       setText(herdLine, animal ? `${pen.herd} ${animal.plural}${pen.herd >= HERD_FULL ? ' · full herd' : ''}` : '');
-      setText(trade, animal ? `${pen.herd}× ${ITEMS[animal.feedId].name} → ${pen.herd}× ${ITEMS[animal.cutId].name} and ${ITEMS[animal.goodsId].name}` : '');
+      setText(trade, animal ? `${pen.herd}× ${ITEMS[animal.feedId].name} → ${pen.herd * animal.meatQty}× ${ITEMS[animal.meatId].name} and ${ITEMS[animal.goodsId].name}` : '');
       setText(
         status,
         !animal
@@ -314,7 +314,7 @@ function husbandryView(ctx: AppContext): View {
   const cards = ANIMALS_RAISED.map((a) =>
     infoCard(ctx, 'husbandry', a, `${fmt(a.xpEach)} XP each`, [
       { itemId: a.feedId, text: `Eats 1× ${ITEMS[a.feedId].name}` },
-      { itemId: a.cutId, text: `Gives 1× ${ITEMS[a.cutId].name}` },
+      { itemId: a.meatId, text: `Gives ${a.meatQty}× ${ITEMS[a.meatId].name}` },
       { itemId: a.goodsId, text: `Gives ${hasPlanet(game.state, 'husbandry', 'major2') ? 2 : 1}× ${ITEMS[a.goodsId].name}` },
     ]),
   );

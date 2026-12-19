@@ -31,6 +31,16 @@ export function fmtDuration(ms: number): string {
   return `${s}s`;
 }
 
+/**
+ * A chance as a percentage (v0.25.0: the game shows chances as percentages, never "1 in N"): 0.25 → "25%",
+ * 1/75 → "1.3%", 1/2500 → "0.04%".
+ */
+export function chance(c: number): string {
+  const p = c * 100;
+  const digits = p >= 10 ? 0 : p >= 1 ? 1 : p >= 0.1 ? 2 : 3;
+  return `${Number(p.toFixed(digits))}%`;
+}
+
 export function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }

@@ -24,7 +24,7 @@ import { heroExtras } from './bank';
 import { bar, h, setText } from '../dom';
 import { fxLayer, playFightFx } from '../fx';
 import { pageIntro } from '../intro';
-import { fmt, fmtDuration, fmtSeconds } from '../format';
+import { chance, fmt, fmtDuration, fmtSeconds } from '../format';
 import { restHpPerSecond } from '../../game/camp';
 import type { AppContext, View } from '../types';
 import { classLine } from './classes';
@@ -164,7 +164,7 @@ export function fightView(ctx: AppContext): View {
       ...(enemy.unique ? [sprite(ITEMS[enemy.unique.itemId]?.sprite ?? 'gem_quartz', 18, 'drop-icon unique-drop')] : []),
     );
     const uniqueText = enemy.unique
-      ? h('div', { class: 'card-meta unique-line' }, `1 in ${Math.round(1 / enemy.unique.chance)} wins: ${ITEMS[enemy.unique.itemId]?.name ?? 'its own gear'}`)
+      ? h('div', { class: 'card-meta unique-line' }, `${chance(enemy.unique.chance)} of wins: ${ITEMS[enemy.unique.itemId]?.name ?? 'its own gear'}`)
       : null;
     // Bosses are only fought while exploring, so their card is information only.
     const card = h(

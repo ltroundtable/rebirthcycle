@@ -118,6 +118,8 @@ function makeView(ctx: AppContext, tab: TabId): View {
 function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: string; text: string }[] {
   if (isGatheringSkill(skill)) {
     return GATHERING[skill].nodes.map((n) => {
+      // A region's stone and sand spots are only worked while exploring (v0.25.0).
+      if (n.exploreOnly) return { level: n.level, name: n.name, text: `Level ${n.level}: ${n.name}, while exploring` };
       const lock = spotLock(state, skill, n);
       const text = !lock ? `Unlocked: ${n.name}` : n.mark ? `Level ${n.level}: ${n.name}. ${lock.long}` : `Level ${n.level}: ${n.name} (find it while exploring to gather it here)`;
       return { level: n.level, name: n.name, text };
@@ -125,7 +127,7 @@ function levelUnlocks(state: GameState, skill: SkillId): { level: number; name: 
   }
   if (isCraftingSkill(skill)) {
     const recipes = CRAFTING[skill].recipes.map((r) => {
-      const name = ITEMS[r.outputId]?.name ?? r.name;
+      const name = r.id !== r.outputId ? r.name : (ITEMS[r.outputId]?.name ?? r.name);
       return { level: r.level, name, text: `Unlocked: ${name}` };
     });
     // Construction also unlocks the buildings' levels (v0.18.0).

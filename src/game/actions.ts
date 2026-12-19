@@ -25,7 +25,8 @@ import {
   buildingXp,
   EXTRA_CHANCE_PER_LEVEL,
   isBuildingId,
-  plankId,
+  PLANK_ID,
+  planksPerLog,
   type BuildingId,
 } from './data/construction';
 import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe, type Recipe } from './data/crafting';
@@ -56,6 +57,8 @@ import {
   masterySpeedMultiplier,
 } from './mastery';
 import { tierForLevel } from './data/tiers';
+import { FLORA, SKILL_POTION } from './data/alchemy';
+import { boostedFindChance, noteLongBrews, potionSteps, useSkillPotion } from './skillPotions';
 import { itemKey, rollQuality } from './quality';
 import { addAttributeXp, addItem, addMasteryXp, addXp, removeItem } from './rewards';
 import { hasPlanet, lieLowShare, moonChance, planetSpeed, qualityMastery } from './stars';
@@ -138,25 +141,39 @@ export function rollLuckyCoin(st: GameState, summary: Summary, multiplier = 1, t
   return true;
 }
 
-/** The chance of a spot's extra item right now. Bramble makes toxic plants and seeds turn up more often. */
-export function bonusChance(state: GameState, skillId: GatheringSkillId, bonus: { chance: number }): number {
-  return skillId === 'foraging' && hasPlanet(state, 'foraging', 'major2') ? Math.max(bonus.chance, FORAGE_EXTRA_CHANCE) : bonus.chance;
+/**
+ * The chance of a spot's extra item right now. Bramble makes toxic plants and seeds turn up more often (seeds are split
+ * between two kinds since v0.25.0, so each keeps its share of Bramble's chance), and a Gatherer's Draught adds a share.
+ */
+export function bonusChance(state: GameState, skillId: GatheringSkillId, bonus: { itemId: string; chance: number }, potionSteps = 0): number {
+  if (skillId !== 'foraging') return bonus.chance;
+  // Toxic plants and seeds (not fibre).
+  const seed = ITEMS[bonus.itemId]?.category === 'crops';
+  if (!seed && !FLORA.some((f) => f.toxic === bonus.itemId)) return bonus.chance;
+  const seedShare = seed ? 0.5 : 1;
+  const base = hasPlanet(state, 'foraging', 'major2') ? Math.max(bonus.chance, FORAGE_EXTRA_CHANCE * seedShare) : bonus.chance;
+  return boostedFindChance(base, potionSteps);
 }
 
 /** What a skill's planet adds to a spot: planks from trees, cuts of meat from animals, Moonlight from nexuses. */
-export function planetFinds(state: GameState, skillId: GatheringSkillId, node: GatherNode): { itemId: string; chance: number }[] {
+export function planetFinds(state: GameState, skillId: GatheringSkillId, node: GatherNode): { itemId: string; chance: number; qty: number }[] {
   if (!hasPlanet(state, skillId, 'major2')) return [];
-  const tier = GATHERING[skillId].nodes.indexOf(node) + 1;
-  if (skillId === 'woodcutting') return [{ itemId: plankId(tier), chance: CHOP_PLANK_CHANCE }];
-  if (skillId === 'extracting') return [{ itemId: MOONLIGHT_ID, chance: NEXUS_MOON_CHANCE }];
-  const cut = skillId === 'hunting' ? ANIMALS_RAISED.find((a) => a.tier === tier)?.cutId : undefined;
-  return cut ? [{ itemId: cut, chance: HUNT_CUT_CHANCE }] : [];
+  const tier = node.tier;
+  // Lode: a log's worth of Planks (v0.25.0: as many as the wood's tier).
+  if (skillId === 'woodcutting') return [{ itemId: PLANK_ID, chance: CHOP_PLANK_CHANCE, qty: planksPerLog(tier) }];
+  if (skillId === 'extracting') return [{ itemId: MOONLIGHT_ID, chance: NEXUS_MOON_CHANCE, qty: 1 }];
+  const raised = skillId === 'hunting' ? ANIMALS_RAISED.find((a) => a.tier === tier) : undefined;
+  return raised ? [{ itemId: raised.meatId, chance: HUNT_CUT_CHANCE, qty: raised.meatQty }] : [];
 }
 
-/** Chance of a gem (Mining) or a piece of treasure (Fishing) per action. */
-export function rareFindChance(state: GameState, skillId: GatheringSkillId): number {
+/**
+ * Chance of a gem (Mining) or a piece of treasure (Fishing) per action, or a Bird's Nest (Woodcutting). Lode and
+ * Tide raise gems and treasure; an Angler's Brew or a Forgefire Tonic adds a share of it.
+ */
+export function rareFindChance(state: GameState, skillId: GatheringSkillId, potionSteps = 0): number {
   const base = GATHERING[skillId].rareFinds?.chance ?? 0;
-  return base > 0 && hasPlanet(state, skillId, 'major2') ? RARE_FIND_CHANCE : base;
+  const boosted = base > 0 && (skillId === 'mining' || skillId === 'fishing') && hasPlanet(state, skillId, 'major2') ? RARE_FIND_CHANCE : base;
+  return boostedFindChance(boosted, potionSteps);
 }
 
 /** What one gathering action gave: the spot's own item first, then any extras (not gems or treasure). */
@@ -169,8 +186,8 @@ export interface GatherResult {
 }
 
 /** A gathering spot's tier: its place in the skill's list, or a mark's own tier. */
-export function nodeTier(skillId: GatheringSkillId, node: GatherNode): number {
-  return node.mark?.tier ?? GATHERING[skillId].nodes.indexOf(node) + 1;
+export function nodeTier(_skillId: GatheringSkillId, node: GatherNode): number {
+  return node.mark?.tier ?? node.tier;
 }
 
 /** Chance that a spot's mastery doubles the haul: 1% per level (v0.24.0). */
@@ -193,6 +210,8 @@ export function gatherRewards(
 ): GatherResult {
   const def = GATHERING[skillId];
   const m = options.multiplier ?? 1;
+  // A skill potion that helps this skill (v0.25.0): drunk now if none is active.
+  const potion = useSkillPotion(st, skillId, summary);
   const doubled = Math.random() < campBonus(st, 'storehouse');
   const masteryDoubled = Math.random() < doubleHaulChance(st, skillId, node);
   const qty = m * (doubled ? 2 : 1) * (masteryDoubled ? 2 : 1);
@@ -205,15 +224,25 @@ export function gatherRewards(
     addItem(st, itemId, n, summary);
     got.push({ itemId, qty: n });
   };
-  give(node.itemId, qty + second);
-  // Some spots give a second item too (Mining's stone, Foraging's toxic plants). A second hide comes with a second fur.
+  // A bigger animal gives more of everything (v0.25.0).
+  const size = node.qty ?? 1;
+  give(node.itemId, (qty + second) * size);
+  // Some spots give a second item too (a vein's stone, Foraging's toxic plants and seeds, a tree's seed). A second
+  // hide comes with a second fur.
+  const steps = potionSteps(potion, 'gatherer');
   for (const b of node.bonuses ?? []) {
-    if (Math.random() < bonusChance(st, skillId, b)) give(b.itemId, qty + (ITEMS[b.itemId]?.category === 'hides' ? second : 0));
+    if (Math.random() >= bonusChance(st, skillId, b, steps)) continue;
+    give(b.itemId, (qty + (ITEMS[b.itemId]?.category === 'hides' ? second : 0)) * size);
   }
-  for (const f of planetFinds(st, skillId, node)) if (Math.random() < f.chance) give(f.itemId, f.itemId === MOONLIGHT_ID ? 1 : m);
+  // A region's stone spots turn up ore now and then (v0.25.0).
+  if (node.finds) {
+    const ore = rollRareFind(node.finds);
+    if (ore) give(ore, 1);
+  }
+  for (const f of planetFinds(st, skillId, node)) if (Math.random() < f.chance) give(f.itemId, f.itemId === MOONLIGHT_ID ? 1 : m * f.qty);
   addXp(st, skillId, node.xp * m, summary);
-  if (def.rareFinds) {
-    const found = rollRareFind({ ...def.rareFinds, chance: rareFindChance(st, skillId) });
+  if (def.rareFinds && !node.noRareFinds) {
+    const found = rollRareFind({ ...def.rareFinds, chance: rareFindChance(st, skillId, potionSteps(potion, skillId === 'fishing' ? 'angler' : 'forgefire')) });
     if (found) {
       addItem(st, found, 1, summary);
       summary.rareFinds.push(found);
@@ -460,6 +489,8 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
     blockedReason,
     complete(st, summary) {
       const masteryNow = masteryLevel(st.mastery[key] ?? 0);
+      // A skill potion that helps this craft (v0.25.0): drunk now if none is active.
+      const potion = useSkillPotion(st, skillId, summary);
       // The recipe's mastery (v0.24.0) and the Workbench sometimes save the materials, all of them, whatever comes of
       // the craft.
       if (Math.random() < keepMaterialsChance(st, skillId, recipe)) summary.masteryKept++;
@@ -475,11 +506,16 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
         }
       }
 
-      if (def.burns && Math.random() < burnChanceNow(st, recipe.level)) {
+      // An Angler's Brew lowers the burn chance by 5 points per step.
+      const burn = Math.max(0, burnChanceNow(st, recipe.level) - SKILL_POTION.burnPoints * potionSteps(potion, 'angler'));
+      if (def.burns && Math.random() < burn) {
         addItem(st, BURNT_FISH_ID, 1, summary);
         summary.burnt++;
       } else {
-        const quality = def.masteryEffect === 'quality' ? rollQuality(qualityMastery(st, skillId, masteryNow)) : 'common';
+        // A Forgefire Tonic rolls Smithing's quality as if mastery were 5 levels higher per step.
+        const tonic = skillId === 'smithing' ? SKILL_POTION.qualityLevels * potionSteps(potion, 'forgefire') : 0;
+        // Only gear rolls a quality: leather, fur cloth and studs (v0.25.0) are plain materials.
+        const quality = def.masteryEffect === 'quality' && ITEMS[recipe.outputId]?.gear ? rollQuality(qualityMastery(st, skillId, masteryNow) + tonic) : 'common';
         const made = itemKey(recipe.outputId, quality);
         // A free extra one: the Cookfire's portion, or plank and brick mastery.
         const portion = skillId === 'cooking' && Math.random() < campBonus(st, 'cookfire');
@@ -488,7 +524,11 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
         // A second brew, plank or brick from the skill's planet.
         const second = (skillId === 'alchemy' || skillId === 'construction') && hasPlanet(st, skillId, 'major1') && Math.random() < SECOND_CHANCE;
         if (second) summary.sky.extra++;
-        addItem(st, made, 1 + (extra ? 1 : 0) + (second ? 1 : 0), summary);
+        // Planks, studs, vials and flasks come several to a craft (v0.25.0).
+        const made_ = (1 + (extra ? 1 : 0) + (second ? 1 : 0)) * (recipe.outputQty ?? 1);
+        addItem(st, made, made_, summary);
+        // Brews made under a Gatherer's Draught last longer when they're used.
+        if (skillId === 'alchemy') noteLongBrews(st, made, made_, potionSteps(potion, 'gatherer'));
         addXp(st, skillId, recipe.xp, summary);
         if (quality === 'superior' || quality === 'masterwork') summary.notableCrafts.push(made);
         if (quality === 'masterwork') st.stats.masterworks++;

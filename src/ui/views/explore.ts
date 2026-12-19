@@ -10,7 +10,6 @@ import {
   enemyFindKey,
   EXPLORE_AREAS,
   exploreArea,
-  gatherFindKey,
   regionAreas,
   SHRINE_XP_BONUS,
   type ExploreAreaDef,
@@ -32,7 +31,7 @@ import {
   spotName,
   walkMs,
 } from '../../game/explore';
-import { areaFindsNeeded, foundCount, isFound } from '../../game/finds';
+import { areaFindsNeeded, findsNeededFor, foundCount, isFound } from '../../game/finds';
 import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier, masteryXpForLevel } from '../../game/mastery';
 import type { Summary } from '../../game/summary';
 import { levelForXp, levelProgress, MAX_LEVEL } from '../../game/xp';
@@ -40,7 +39,7 @@ import { autoExploreWaiting, hasAutoExplore, restHpPerSecond } from '../../game/
 import { bar, h, setText } from '../dom';
 import { fxLayer, playFightFx } from '../fx';
 import { pageIntro } from '../intro';
-import { fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
+import { chance, fmt, fmtCountdown, fmtDuration, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 import { campScene as makeCampScene, sceneryLayer } from './campScene';
 import { classLine } from './classes';
@@ -295,7 +294,9 @@ export function exploreView(ctx: AppContext): View {
     for (const spot of area.spots) {
       const node = findNode(spot.skill, spot.nodeId);
       if (!node) continue;
-      const key = gatherFindKey(spot.skill, node.id);
+      // Stone and sand spots count toward the idle Stone vein or Sand Pit (v0.25.0).
+      const key = spot.findKey;
+      const idle = node.exploreOnly ? findNode(spot.skill, node.exploreOnly.unlocks) : node;
       const skill = SKILLS[spot.skill];
       const r = findRow({ art: node.sprite, name: spotName(spot.skill, node.name), sub: '', key, boss: false });
       rows.push({
@@ -304,13 +305,15 @@ export function exploreView(ctx: AppContext): View {
           const s = game.state;
           const n = foundCount(s, key);
           const unlocked = isFound(s, key);
+          const need = findsNeededFor(s, key) ?? areaFindsNeeded(s, area);
           const level = levelForXp(s.skills[spot.skill].xp);
-          setText(r.count, unlocked ? 'Unlocked' : `${n} / ${areaFindsNeeded(s, area)}`);
+          setText(r.count, unlocked ? 'Unlocked' : `${n} / ${need}`);
           r.row.classList.toggle('unlocked', unlocked);
-          r.progress.set(n / areaFindsNeeded(s, area));
+          r.progress.set(n / need);
+          const idleName = idle && idle !== node ? `the ${idle.name}${idle.name === 'Stone' ? ' vein' : ''}` : null;
           setText(
             r.subEl,
-            `${skill.name}${level < node.level ? ` · needs level ${node.level} to ${node.mark ? 'rob them' : 'work it'}` : ''}${unlocked ? ` · on the ${skill.name} page` : ''}`,
+            `${skill.name}${idleName && !unlocked ? ` · unlocks ${idleName}` : ''}${level < node.level ? ` · needs level ${node.level} to ${node.mark ? 'rob them' : 'work it'}` : ''}${unlocked ? (idleName ? ` · ${idleName} is on the ${skill.name} page` : ` · on the ${skill.name} page`) : ''}`,
           );
         },
       });
@@ -358,7 +361,7 @@ export function exploreView(ctx: AppContext): View {
             r.subEl,
             waiting
               ? `Level ${elite.level} · roams ${waiting}`
-              : `Level ${elite.level}${elite.attackType === 'magic' ? ' · magic attacks' : ''}${weakText(elite)} · about 1 in ${Math.round(1 / ELITE_SHARE)} enemies here${toBoss}${unlocked ? ' · on the Fight page' : ''}`,
+              : `Level ${elite.level}${elite.attackType === 'magic' ? ' · magic attacks' : ''}${weakText(elite)} · ${chance(ELITE_SHARE)} of enemies here${toBoss}${unlocked ? ' · on the Fight page' : ''}`,
           );
         },
       });

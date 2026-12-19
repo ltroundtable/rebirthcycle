@@ -11,6 +11,7 @@ import {
   PEN_SHARE,
   PLOT_SHARE,
   RAISED_BY_ID,
+  SEED_BACK_PER_MASTERY,
   type AnimalDef,
   type CropDef,
 } from './data/growing';
@@ -119,8 +120,18 @@ function harvestMultiplier(state: GameState, skill: 'farming' | 'husbandry', id:
   return (doubled ? 2 : 1) * (masteryDoubled ? 2 : 1);
 }
 
+/** Chance a harvest gives its seed back from the crop's mastery: 1% per level, so always at mastery 100 (v0.25.0). */
+export function seedBackChance(state: GameState, crop: CropDef): number {
+  return Math.min(1, masteryLevel(state.mastery[masteryKey('farming', crop.id)] ?? 0) * SEED_BACK_PER_MASTERY);
+}
+
 function harvest(state: GameState, crop: CropDef, summary: Summary): void {
   addItem(state, crop.itemId, harvestQty(state) * harvestMultiplier(state, 'farming', crop.id, summary), summary);
+  // The crop's mastery gives its seed back (v0.25.0: 1% per level), and so, on its own roll, does Furrow's light.
+  if (Math.random() < seedBackChance(state, crop)) {
+    addItem(state, crop.seedId, 1, summary);
+    summary.growing.seedsBack++;
+  }
   if (hasPlanet(state, 'farming', 'major2') && Math.random() < SEED_BACK_CHANCE) addItem(state, crop.seedId, 1, summary);
   addXp(state, 'farming', crop.xp, summary);
   finishAction(state, summary, masteryKey('farming', crop.id), (crop.growMs / 1000) * PLOT_SHARE, crop.xp, GROWING_TRAINS.farming, { tier: crop.tier });
@@ -130,7 +141,7 @@ function harvest(state: GameState, crop: CropDef, summary: Summary): void {
 
 function tend(state: GameState, pen: PenState, animal: AnimalDef, summary: Summary): void {
   const each = pen.herd * harvestMultiplier(state, 'husbandry', animal.id, summary);
-  addItem(state, animal.cutId, each, summary);
+  addItem(state, animal.meatId, each * animal.meatQty, summary);
   addItem(state, animal.goodsId, hasPlanet(state, 'husbandry', 'major2') ? each * 2 : each, summary);
   const xp = animal.xpEach * pen.herd;
   addXp(state, 'husbandry', xp, summary);

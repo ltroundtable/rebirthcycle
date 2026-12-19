@@ -1,7 +1,7 @@
 // Finds: gathering spots and enemies unlock for idle play once exploring has turned them up
 // enough times. Finds belong to this life (rebirth resets them).
 
-import { enemyFindKey, EXPLORE_AREAS, findsNeeded, gatherFindKey, type ExploreAreaDef } from './data/exploration';
+import { enemyFindKey, EXPLORE_AREAS, findsNeeded, type ExploreAreaDef } from './data/exploration';
 import type { GameState } from './state';
 import { findsReduction } from './upgrades';
 
@@ -22,7 +22,8 @@ export function findsNeededFor(state: GameState, key: string): number | null {
 
 /** An area's spots and regular enemies (not its elite or boss), as find keys. */
 export function areaFindKeys(area: ExploreAreaDef): string[] {
-  return [...area.spots.map((spot) => gatherFindKey(spot.skill, spot.nodeId)), ...area.enemyIds.map(enemyFindKey)];
+  // Stone and sand spots share one find each (v0.25.0), so an area counts each find once.
+  return [...new Set(area.spots.map((spot) => spot.findKey)), ...area.enemyIds.map(enemyFindKey)];
 }
 
 /** How many of an area's spots and regular enemies are unlocked for idle play. */

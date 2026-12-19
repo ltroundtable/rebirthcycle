@@ -6,7 +6,7 @@ import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potio
 import { brewEffectText } from './supplies';
 import { ATTRIBUTES } from '../../game/data/attributes';
 import { DAMAGE_TYPES } from '../../game/data/damage';
-import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER, type GearSlot } from '../../game/data/items';
+import { CATEGORY_NAMES, CATEGORY_ORDER, ITEM_ORDER, ITEMS, type GearSlot } from '../../game/data/items';
 import type { Game } from '../../game/game';
 import { foodHealBonus, gearStats, itemView, type ItemView, type GearStats } from '../../game/itemInfo';
 import { QUALITIES } from '../../game/quality';
@@ -17,6 +17,7 @@ import { confirmModal } from '../modal';
 import type { AppContext, View } from '../types';
 import { diffChips } from './gearDiff';
 import { CANDLE_ID, SCALES_ID } from '../../game/data/thieving';
+import { BIRDS_NEST_ID } from '../../game/data/growing';
 import { FIRST_TOWN } from '../../game/data/towns';
 import { canSell, saleNeedsCare, saleTotal, sellValue } from '../../game/town';
 
@@ -251,6 +252,22 @@ export function bankView(ctx: AppContext): View {
     ];
   }
 
+  /** Bird's Nests (v0.25.0): open one, ten or all of them. */
+  function nestRow(): Child[] {
+    const held = game.state.inventory[BIRDS_NEST_ID] ?? 0;
+    const open = (n: number) => {
+      const got = game.openNests(n);
+      if (!got) return;
+      const parts = Object.entries(got).map(([id, qty]) => `${fmt(qty)} ${ITEMS[id]?.name ?? id}`);
+      ctx.toast(`You open ${n === 1 ? 'the nest' : `${fmt(n)} nests`}: ${parts.join(', ')}.`, 'good', { icon: sprite('birds_nest', 24) });
+      render();
+    };
+    const amounts = [...[1, 10].filter((n) => n < held), held];
+    return [
+      h('div', { class: 'btn-row detail-actions' }, ...amounts.map((n) => h('button', { type: 'button', class: n === 1 ? 'btn primary' : 'btn small', onClick: () => open(n) }, n === 1 ? 'Open it' : `Open ${n === held ? 'all' : fmt(n)}`))),
+    ];
+  }
+
   function candleRow(): Child[] {
     const left = game.state.buffs.shrineMs;
     return [
@@ -387,6 +404,7 @@ export function bankView(ctx: AppContext): View {
     }
 
     if (v.key === CANDLE_ID) extra.push(...candleRow());
+    if (v.key === BIRDS_NEST_ID) extra.push(...nestRow());
     extra.push(...sellRow(v));
 
     detail.append(

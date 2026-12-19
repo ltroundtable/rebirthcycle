@@ -7,9 +7,9 @@ import { FLORA } from './alchemy';
 import type { TrainedAttributeId } from './attributes';
 import type { Recipe } from './crafting';
 import { WOODS } from './equipment';
-import { hideId } from './hunting';
+import { hideForTier } from './hunting';
 import type { GearSlot, ItemDef } from './items';
-import { TIER_POWER, TIER_STATS } from './tiers';
+import { craftMs, craftXp, TIER_POWER, TIER_STATS } from './tiers';
 import { WEAPON_DAMAGE } from './damage';
 
 interface WoodType {
@@ -38,9 +38,9 @@ interface WoodType {
 
 const WOOD_TYPES: WoodType[] = [
   { id: 'club', name: 'Club', slot: 'weapon', levelOffset: 0, logs: 2, damage: 4.5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A heavy stick with opinions.' },
-  { id: 'shortbow', name: 'Shortbow', slot: 'weapon', levelOffset: 2, logs: 3, fibre: 1, damage: 4, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', twoHanded: true, ranged: true, blurb: 'Quick to draw and quick to draw again.' },
-  { id: 'shield', name: 'Shield', slot: 'offhand', levelOffset: 4, logs: 4, hides: 1, armor: 5, block: 0.2, requires: 'con', blurb: 'Planks, straps and stubbornness.' },
-  { id: 'spear', name: 'Spear', slot: 'weapon', levelOffset: 6, logs: 3, damage: 7, speedMs: 2600, scales: 'Strength and Dexterity', scaleAttrs: ['str', 'dex'], requires: 'str', twoHanded: true, blurb: 'Keeps trouble at arm\'s length.' },
+  { id: 'shortbow', name: 'Shortbow', slot: 'weapon', levelOffset: 4, logs: 3, fibre: 1, damage: 4, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', twoHanded: true, ranged: true, blurb: 'Quick to draw and quick to draw again.' },
+  { id: 'shield', name: 'Shield', slot: 'offhand', levelOffset: 6, logs: 4, hides: 1, armor: 5, block: 0.2, requires: 'con', blurb: 'Planks, straps and stubbornness.' },
+  { id: 'spear', name: 'Spear', slot: 'weapon', levelOffset: 2, logs: 3, damage: 7, speedMs: 2600, scales: 'Strength and Dexterity', scaleAttrs: ['str', 'dex'], requires: 'str', twoHanded: true, blurb: 'Keeps trouble at arm\'s length.' },
   { id: 'longbow', name: 'Longbow', slot: 'weapon', levelOffset: 9, logs: 5, fibre: 2, damage: 8.5, speedMs: 3200, scales: 'Dexterity and Strength', scaleAttrs: ['dex', 'str'], requires: 'dex', twoHanded: true, ranged: true, blurb: 'Tall as its archer, and it hits like it.' },
 ];
 
@@ -84,13 +84,13 @@ WOODS.forEach((wood, i) => {
       id,
       name,
       level: stats.level + w.levelOffset,
-      // Like Smithing: bigger pieces take a bit longer, and XP is about 3/4 of what gathering the materials gave.
-      durationMs: Math.round(stats.durationMs * (0.5 + 0.25 * materials)),
-      xp: Math.round(stats.xp * materials * 0.75),
+      // Like Smithing: materials × what one is worth at the recipe's level (v0.25.0).
+      durationMs: craftMs(stats.level + w.levelOffset, materials),
+      xp: craftXp(stats.level + w.levelOffset, materials),
       inputs: [
         { itemId: wood.logId, qty: w.logs },
         ...(w.fibre ? [{ itemId: FLORA[i].fibre, qty: w.fibre }] : []),
-        ...(w.hides ? [{ itemId: hideId(i + 1), qty: w.hides }] : []),
+        ...(w.hides ? [{ itemId: hideForTier(i + 1), qty: w.hides }] : []),
       ],
       outputId: id,
       sprite,

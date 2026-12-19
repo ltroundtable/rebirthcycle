@@ -84,12 +84,12 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   {
     id: 'hill_wolf', name: 'Hill Wolf', areaId: 'meadow_hills', level: 4, masteryPerKill: 100, maxHp: 60, damage: 6, attackMs: 2000, armor: 2, magicResist: 0, attackType: 'physical',
     sprite: 'enemy_hill_wolf', boss: false, description: 'Hunts the hares, and anyone slower than them.',
-    drops: [drop('hare_hide', 0.4, 1, 2), drop('copper_ore', 0.3, 1, 2), drop('gem', 0.02)],
+    drops: [drop('light_hide', 0.4, 1, 2), drop('copper_ore', 0.3, 1, 2), drop('gem', 0.02)],
   },
   {
     id: 'old_tusk', name: 'Old Tusk', areaId: 'meadow_hills', level: 6, masteryPerKill: 450, maxHp: 190, damage: 9, attackMs: 2600, armor: 5, magicResist: 1, attackType: 'physical',
     sprite: 'enemy_old_tusk', boss: false, description: 'The oldest boar on the hills. Its scars have scars.',
-    drops: [drop('old_tusks_tusk', 1), drop('hare_hide', 1, 2, 4), drop('copper_ore', 1, 3, 6), drop('gem', 0.08)],
+    drops: [drop('old_tusks_tusk', 1), drop('light_hide', 1, 2, 4), drop('copper_ore', 1, 3, 6), drop('gem', 0.08)],
   },
   // Old Cairns
   {
@@ -135,12 +135,12 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   {
     id: 'mire_leech', name: 'Mire Leech', areaId: 'birchwater', level: 13, masteryPerKill: 175, maxHp: 180, damage: 18, attackMs: 2200, armor: 4, magicResist: 6, attackType: 'physical',
     sprite: 'enemy_mire_leech', boss: false, description: 'Long as your arm, and always hungry.',
-    drops: [drop('otter_hide', 0.4, 1, 2), drop('birch_log', 0.3, 1, 3), drop('gem', 0.03)],
+    drops: [drop('light_hide', 0.4, 1, 2), drop('birch_log', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
     id: 'gulper', name: 'Gulper', areaId: 'birchwater', level: 15, masteryPerKill: 900, maxHp: 560, damage: 28, attackMs: 2800, armor: 10, magicResist: 10, attackType: 'physical',
     sprite: 'enemy_gulper', boss: false, description: 'A toad big enough to swallow a cart. It has.',
-    drops: [drop('gulpers_stone', 1), drop('birch_log', 1, 4, 8), drop('otter_hide', 1, 2, 4), drop('gem', 0.1)],
+    drops: [drop('gulpers_stone', 1), drop('birch_log', 1, 4, 8), drop('light_hide', 1, 2, 4), drop('gem', 0.1)],
   },
   // The Deep Fen
   {
@@ -183,7 +183,7 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   {
     id: 'bandit_archer', name: 'Bandit Archer', areaId: 'bandit_stronghold', level: 21, masteryPerKill: 450, maxHp: 360, damage: 40, attackMs: 2600, armor: 10, magicResist: 10, attackType: 'physical', ranged: true,
     sprite: 'enemy_bandit_archer', boss: false, description: 'Shoots first. Asks for your purse second.',
-    drops: [drop('gold', 1, 25, 60), drop('raw_trout', 0.5, 3, 6), drop('otter_hide', 0.4, 2, 4), drop('gem', 0.07)],
+    drops: [drop('gold', 1, 25, 60), drop('raw_trout', 0.5, 3, 6), drop('light_hide', 0.4, 2, 4), drop('gem', 0.07)],
   },
   {
     id: 'bandit_captain', name: 'Bandit Captain', areaId: 'bandit_stronghold', level: 23, masteryPerKill: 1600, maxHp: 1500, damage: 62, attackMs: 2400, armor: 24, magicResist: 20, attackType: 'physical',
@@ -202,12 +202,12 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   {
     id: 'ash_lizard', name: 'Ash Lizard', areaId: 'scorched_slopes', level: 23, masteryPerKill: 350, maxHp: 520, damage: 42, attackMs: 2400, armor: 18, magicResist: 10, attackType: 'physical',
     sprite: 'enemy_ash_lizard', boss: false, description: 'Basks on hot rocks. Bites anything that blocks the sun.',
-    drops: [drop('fox_hide', 0.4, 1, 3), drop('cobalt_ore', 0.3, 1, 3), drop('gem', 0.04)],
+    drops: [drop('thick_hide', 0.4, 1, 3), drop('cobalt_ore', 0.3, 1, 3), drop('gem', 0.04)],
   },
   {
     id: 'scorchback', name: 'Scorchback', areaId: 'scorched_slopes', level: 25, masteryPerKill: 1500, maxHp: 1050, damage: 56, attackMs: 2800, armor: 24, magicResist: 15, attackType: 'physical',
     sprite: 'enemy_scorchback', boss: false, description: 'An ash lizard grown huge, its back cracked like cooling lava.',
-    drops: [drop('scorchback_plate', 1), drop('cobalt_ore', 1, 5, 10), drop('fox_hide', 1, 3, 6), drop('gem', 0.15)],
+    drops: [drop('scorchback_plate', 1), drop('cobalt_ore', 1, 5, 10), drop('thick_hide', 1, 3, 6), drop('gem', 0.15)],
   },
   // Smoulderwood
   {

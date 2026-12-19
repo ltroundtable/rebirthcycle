@@ -3,7 +3,7 @@ import type { TrainedAttributeId } from './attributes';
 import { ALCHEMY_RECIPES } from './alchemy';
 import { CONSTRUCTION_RECIPES } from './construction';
 import { MEAL_RECIPES } from './growing';
-import { LEATHERWORKING_RECIPES, MEAT_RECIPE, TAILORING_RECIPES } from './hunting';
+import { LEATHERWORKING_RECIPES, MEAT_RECIPES, STUD_RECIPES, TAILORING_RECIPES } from './hunting';
 import { ENCHANTING_RECIPES, SMITHING_RECIPES } from './equipment';
 import { JEWELCRAFTING_RECIPES } from './jewelry';
 import { WOODWORKING_RECIPES } from './woodworking';
@@ -26,6 +26,8 @@ export interface Recipe {
   inputs: RecipeInput[];
   /** Base item id made (smithed gear also rolls a quality). */
   outputId: string;
+  /** How many one craft makes (v0.25.0: planks by the wood's tier, studs, vials and flasks). 1 if unset. */
+  outputQty?: number;
   sprite: SpriteId;
   /** Tab the recipe is listed under, e.g. the metal for Smithing. */
   group: string | null;
@@ -56,8 +58,8 @@ const FISH: [string, string][] = [
   ['ember_koi', 'Ember Koi'],
 ];
 
-/** Meat Chunks, fish and (v0.19.0) meals, in level order. */
-const COOKING_RECIPES: Recipe[] = [MEAT_RECIPE, ...FISH.map(([id, name], tier) => ({
+/** The three meats, fish, meals (v0.19.0) and the Omelette (v0.25.0), in level order. */
+const COOKING_RECIPES: Recipe[] = [...MEAT_RECIPES, ...FISH.map(([id, name], tier) => ({
   id,
   name,
   level: TIER_STATS[tier].level,
@@ -72,7 +74,8 @@ const COOKING_RECIPES: Recipe[] = [MEAT_RECIPE, ...FISH.map(([id, name], tier) =
 export const CRAFTING: Record<CraftingSkillId, CraftingDef> = {
   smithing: {
     skill: 'smithing',
-    recipes: SMITHING_RECIPES,
+    // Studs (v0.25.0) sit in their metal's tab, before its gear.
+    recipes: [...STUD_RECIPES, ...SMITHING_RECIPES].sort((a, b) => a.level - b.level),
     trains: { main: 'str', minor: 'int' },
     masteryEffect: 'quality',
     burns: false,

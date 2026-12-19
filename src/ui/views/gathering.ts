@@ -13,7 +13,9 @@ import { canSell } from '../../game/town';
 import { offlineCapHours } from '../../game/upgrades';
 import { DOUBLE_HAUL_PER_LEVEL, MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
 import { bar, h, setText } from '../dom';
-import { fmtSeconds, lowerFirst } from '../format';
+import { chance, fmtSeconds, lowerFirst } from '../format';
+import { skillPotionRow } from './supplies';
+import { ALCHEMY_ITEMS } from '../../game/data/alchemy';
 import type { AppContext, View } from '../types';
 import { skillHeader } from './skillHeader';
 
@@ -21,7 +23,8 @@ function attributeName(id: string): string {
   return ATTRIBUTES.find((a) => a.id === id)?.name ?? id;
 }
 
-const oneIn = (chance: number) => `1 in ${Math.round(1 / chance)}`;
+/** Skills some skill potion in the game helps (v0.25.0): their pages show the skill potion picker. */
+export const POTION_SKILLS = new Set(ALCHEMY_ITEMS.flatMap((i) => i.skillPotion?.skills ?? []));
 
 /** What a spot gives, one line each: its item and any extras, or a mark's gold and finds. */
 function yieldLines(ctx: AppContext, skill: GatheringSkillId, node: GatherNode): HTMLElement[] {
@@ -33,16 +36,19 @@ function yieldLines(ctx: AppContext, skill: GatheringSkillId, node: GatherNode):
       ...node.mark.finds.map((f) => {
         // The thief's outfit and the Weighted Scales turn up once per life.
         const found = f.once && ctx.game.state.uniquesFound.includes(f.options[0].itemId);
-        return line(sprite(f.sprite, 20), `${f.text} (${found ? 'found' : oneIn(f.chance)})`, true);
+        return line(sprite(f.sprite, 20), `${f.text} (${found ? 'found' : chance(f.chance)})`, true);
       }),
     ];
   }
   const item = ITEMS[node.itemId];
   return [
     line(sprite(item.sprite, 20), item.name),
-    ...[...(node.bonuses ?? []).map((b) => ({ itemId: b.itemId, chance: bonusChance(ctx.game.state, skill, b) })), ...planetFinds(ctx.game.state, skill, node)]
+    ...[...(node.bonuses ?? []).map((b) => ({ itemId: b.itemId, chance: bonusChance(ctx.game.state, skill, b), qty: node.qty ?? 1 })), ...planetFinds(ctx.game.state, skill, node)]
       .filter((b) => ITEMS[b.itemId])
-      .map((b) => line(sprite(ITEMS[b.itemId].sprite, 20), b.chance >= 1 ? ITEMS[b.itemId].name : `${ITEMS[b.itemId].name} (${oneIn(b.chance)})`, true)),
+      .map((b) => {
+        const qty = b.qty > 1 ? `${b.qty}× ` : '';
+        return line(sprite(ITEMS[b.itemId].sprite, 20), b.chance >= 1 ? `${qty}${ITEMS[b.itemId].name}` : `${qty}${ITEMS[b.itemId].name} (${chance(b.chance)})`, true);
+      }),
   ];
 }
 
@@ -142,7 +148,9 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
         title: `${region.name} and ${TOWNS.find((t) => t.areaId === region.id)?.name ?? 'its town'}`,
         cards: gatherCards(ctx, skill, def.nodes.filter((n) => n.mark?.tier === region.tier)),
       }))
-    : [{ title: null, cards: gatherCards(ctx, skill, def.nodes) }];
+    : [{ title: null, cards: gatherCards(ctx, skill, def.nodes.filter((n) => !n.exploreOnly)) }];
+  // The skill potion picker (v0.25.0), on the pages of skills a skill potion helps.
+  const potions = POTION_SKILLS.has(skill) ? skillPotionRow(game) : null;
 
   const storehouse = stealing ? 0 : campBonus(game.state, 'storehouse');
   const tool = game.state.tools[skill];
@@ -156,7 +164,7 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
       ? 'A caught hero gets nothing, takes a hit (harder from higher marks, less with armor) and lies low for as long as the try took. Every level above a mark makes that 2% less likely. Your hero eats the food picked on the Fight page when HP drops below "Eat below". Stealing isn\'t resting, so the Shelter doesn\'t heal you meanwhile, and a beaten thief goes back to camp.'
       : null,
     `Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`,
-    def.rareHint && def.rareFinds ? def.rareHint.replace('1 in 100', oneIn(rareFindChance(game.state, skill))) : def.rareHint,
+    def.rareHint && def.rareFinds ? def.rareHint.replace('{rare}', chance(rareFindChance(game.state, skill))) : def.rareHint,
     storehouse ? `Your Storehouse gives a ${Math.round(storehouse * 100)}% chance of double materials.` : null,
     tool
       ? `${toolName(skill, tool)}: ${Math.round(tool * TOOL_SPEED_PER_TIER * 100)}% faster.`
@@ -174,12 +182,23 @@ export function gatheringView(ctx: AppContext, skill: GatheringSkillId): View {
     h('button', { type: 'button', class: 'back-link phone-only', onClick: () => ctx.navigate('skills') }, '← All skills'),
     header.el,
     h('p', { class: 'hint' }, hint),
+    potions?.el ?? null,
     ...groups.flatMap((g) => [g.title ? h('h2', { class: 'section-title' }, g.title) : null, g.cards.el]),
   );
 
+  let potionCount = -1;
   function update() {
     header.update();
     for (const g of groups) g.cards.update();
+    if (potions) {
+      // Refresh the picker's counts when potions are made or drunk.
+      const count = Object.keys(game.state.inventory).filter((k) => ITEMS[k]?.skillPotion).reduce((sum, k) => sum + (game.state.inventory[k] ?? 0), 0);
+      if (count !== potionCount) {
+        potionCount = count;
+        potions.refresh();
+      }
+      potions.update();
+    }
   }
   update();
 

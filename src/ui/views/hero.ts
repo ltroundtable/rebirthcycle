@@ -31,7 +31,7 @@ import {
 } from '../../game/mastery';
 import { bar, h, setText } from '../dom';
 import { pageIntro } from '../intro';
-import { fmt, fmtSeconds } from '../format';
+import { chance, fmt, fmtSeconds } from '../format';
 import type { AppContext, View } from '../types';
 
 // v0.14.0: leather and cloth share these slots with metal, so the names are general (helmets, caps, hoods…).
@@ -259,7 +259,7 @@ export function heroView(ctx: AppContext): View {
         setText(levelText, String(luck(s)));
         setText(coinsText, `1 + ${fmt(held)} Lucky Coin${held === 1 ? '' : 's'} held.`);
         setText(masteryText, `Luck mastery ${fmt(found)} · +${pct(found * LUCK_MASTERY_BONUS_PER_COIN)} coin odds`);
-        setText(oddsText, `Coin chance per action: 1 in ${fmt(Math.round(1 / luckyCoinChance(s)))}`);
+        setText(oddsText, `Coin chance per action: ${chance(luckyCoinChance(s))} (times the action's tier)`);
       });
       return h(
         'div',

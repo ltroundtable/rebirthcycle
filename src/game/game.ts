@@ -22,6 +22,8 @@ import { emptySummary, somethingGrew, type Summary } from './summary';
 import type { EnchantId } from './data/enchantments';
 import { applyEnchant, enchantProblem, type EnchantTarget } from './enchant';
 import { beginFight, poisonInfo, potionInfo } from './potions';
+import { skillPotionInfo } from './skillPotions';
+import { openNests } from './nests';
 import type { ClassId } from './data/classes';
 import { attune, buyPlanet, buyStar, pickClass } from './stars';
 import { buyGoods, buyTool, lightCandle, noteTowns, sell } from './town';
@@ -186,16 +188,30 @@ export class Game {
     this.save();
   }
 
-  /** The potion drunk before fights (Alchemy), or null for none. A potion already active keeps going. */
+  /** The combat potion (Alchemy): a potion drunk before fights, or the Poison (v0.25.0: one slot). One already active keeps going. */
   setPotion(key: string | null): void {
-    this.state.combatSettings.potionKey = key && potionInfo(key) ? key : null;
+    this.state.combatSettings.potionKey = key && (potionInfo(key) || poisonInfo(key)) ? key : null;
+    this.state.combatSettings.poisonKey = null;
     this.save();
   }
 
-  /** The poison the weapon is coated with when the coating runs out, or null for none. */
-  setPoison(key: string | null): void {
-    this.state.combatSettings.poisonKey = key && poisonInfo(key) ? key : null;
+  /** The skill potion (v0.25.0), drunk when none is active and the hero works one of its skills. */
+  setSkillPotion(key: string | null): void {
+    this.state.skillPotionKey = key && skillPotionInfo(key) ? key : null;
     this.save();
+  }
+
+  /** Opens Bird's Nests from the Bank (v0.25.0). Returns what came out, or null if there were none. */
+  openNests(count: number): Record<string, number> | null {
+    const summary = emptySummary();
+    const got = openNests(this.state, count, summary);
+    if (got) this.save();
+    return got;
+  }
+
+  /** Kept for older callers: since v0.25.0 the Poison shares the combat potion's slot. */
+  setPoison(key: string | null): void {
+    this.setPotion(key);
   }
 
   setEatBelow(fraction: number): void {
