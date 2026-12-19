@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v3.5 · 2026-12-19 · Milestones 1–17, the XP update, the first balance pass, ten tiers with stronger rebirths (v0.24.0) and the materials rework (v0.25.0, rework step 1) are live. The world plan for ten tiers is in §8; the rework list and its order are in TODO.md.
+**Status:** Draft v3.6 · 2026-12-19 · Milestones 1–17, the XP update, the first balance pass, ten tiers with stronger rebirths (v0.24.0), the materials rework (v0.25.0, rework step 1) and enemy loot and trophies (v0.26.0, rework step 2) are live. The world plan for ten tiers is in §8; the rework list and its order are in TODO.md.
 **Chances** are written as percentages (5%), never "1 in 20" (decided 2026-12-18). The game shows them that way too; an option to show fractions comes with rework point SE1.
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
@@ -257,6 +257,17 @@ Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed fro
 | **Protection** | Armor and shields | 6 / 25 / 45 | −2 / 3 / 4% damage taken per piece (traps too) |
 | **Insight** | Armor | 10 / 29 / 49 | +1 / 2 / 3 points of dodge per piece |
 | **Leeching** | Weapons | 14 / 33 / 53 | Heals 3 / 4 / 5% of the weapon damage dealt |
+| **Flame, Tide, Stone, Gale, Radiance, Shadow** (v0.26.0) | Weapons | 6 / 15 / 25 | +10 / 15 / 20% of each hit again, as Fire, Water, Earth, Air, Light or Dark magic damage |
+
+- **Elemental enchantments** (v0.26.0, rework point CR3) also take **5 of the element's magical parts**:
+  - Fire: Cinder Ash or Imp Horn.
+  - Water: Witch's Knot.
+  - Earth: Golem Core.
+  - Air: a single Wild Egg, from Bird's Nests.
+  - Light: Wisp Glow.
+  - Dark: Grave Dust or Hex Charm.
+- **How the extra damage works:** it's magic damage, so enemy magic resistance cuts it and the enemy's weakness or resistance to the element applies. It adds to a wand's or staff's channeled element.
+- **Later:** armor wards against the elements come with hero resistances (WO10), using the same parts.
 
 - **One enchantment per item.** A new one replaces the old. Any tier of essence works on any tier of gear, and quality doesn't change an enchantment.
 - An enchanted item is its own stack in the Bank, marked with a small star.
@@ -277,10 +288,15 @@ Three kinds of armor share the **Head, Body, Hands and Feet** slots (renamed fro
 | **Workbench** | 5 / 14 / 24 | 80 / 240 / 480 | – | 20 / 30 / 40 ore | **3 / 6 / 9%** chance that a craft uses up no materials |
 | **Pasture** (v0.19.0) | 6 / 15 / 25 | 40 / 120 / 240 | 10 / 15 / 20 | – | Room for **1 / 2 / 3** pens (Husbandry) |
 | **Storehouse** | 7 / 16 / 26 | 40 / 120 / 240 | 20 / 30 / 40 | 20 / 30 / 40 fibre | **3 / 6 / 9%** chance of double materials when gathering, at spots found while exploring too, and of double harvests and meat (not gems, treasure or XP) |
+| **Trophy Hall** (v0.26.0) | 9 / 18 / 28 | 60 / 180 / 360 | 20 / 30 / 40 | – | Shelves for Greenmeadow's, then Mirewood's, then Cinder's trophies (see below) |
 | **Lookout** | 10 / 19 / 29 | 80 / 240 / 480 | – | 20 / 30 / 40 fibre | **12 / 14 / 16%** of spots found while exploring are rich (10% without it) |
 
 - **Planks** (v0.25.0): each level takes as many as its tier's wood would saw from the logs it took before, so 2 × the tier per old plank (the old plank counts were 30 / 45 / 60 for the Shelter and so on). Time and XP still count the old numbers, so buildings take as long and pay as much as before.
-- Hides (by weight: Light for levels 1–2, Thick for 3), ore and fibre come from the matching tier. Materials are used up when the work is done, and the hero stops there.
+- Hides (by weight: Light for levels 1–2, Thick for 3), ore and fibre come from the matching tier.
+- **The Trophy Hall** (v0.26.0, rework point EX5, the user's idea): each level opens a region's shelf.
+  - Putting a trophy up uses it, and it then gives **+3% damage and −3% damage taken** in its own area (an elite's in its area, a boss's in its boss area).
+  - With all four of a region's trophies up, every bonus doubles to **+6% / −6%** and covers the whole region.
+  - The hall starts over with the camp each life. Old Camp from the rebirth shop raises it to level 1 like every building. Materials are used up when the work is done, and the hero stops there.
 - **The Workbench** covers every crafting skill, food, planks and bricks. It doesn't cover buildings or enchanting gear, which costs essence rather than a recipe.
 - **Time and XP** follow the other crafts: 450 / 1,688 / 5,400 XP per building, and half that for the Garden and Pasture. The five v0.18.0 buildings of a tier take about 40 minutes / 1h 20m / 2h 10m with the gathering, and get you to about the level the next tier needs. The Garden and Pasture add about 5 / 10 / 16 minutes each.
 - **No mastery for buildings.** The **camp resets on rebirth**; plank and brick mastery stay.
@@ -616,7 +632,8 @@ Each region's boss has a piece of gear of its own. It drops with **4%** of wins,
 *(Built in v0.7.0, Milestone 4.)*
 
 **How a fight works:**
-- **Fight tab:** pick an area and an enemy, and the hero battles it automatically and repeatedly. A new enemy appears 3 seconds after each kill.
+- **Fight tab:** pick an area and an enemy, and the hero battles it automatically and repeatedly. A new enemy appears 3 seconds after each kill. Since v0.26.0, **Fight the whole area** next to each area's name picks each new foe at random from its unlocked regular enemies (not its elite).
+- **Borders** (v0.26.0): bosses have a gold double border and elites a mid-blue one.
 - **Enemies are found by exploring** (v0.9.0): an enemy appears on the Fight tab once you've found it enough times while exploring its area. **Bosses are only ever fought while exploring** (see §8).
 - **One thing at a time:** fighting replaces any skill action, and starting a skill ends the fight.
 - **Food slot:** choose a cooked food, and the hero eats it automatically below a HP level you set (10–90%; default 40% for new games since v0.8.0). Eating is **instant** and doesn't use the action bar.
@@ -696,19 +713,19 @@ Each gear tier is a **region** of three normal areas and a **boss area** (see §
 
 | Area | Opens | Spots | Enemies | Elite or boss |
 |---|---|---|---|---|
-| Brookside | Exploration 1 | Pine, Shiner, Sunpetal, Fieldstones, Brook Sand | Field Rat (1), Brook Crab (2) | Mother Gnaw (4), from Exploration 4 |
-| Meadow Hills | Exploration 4 | Copper, Meadow Hare, Sunpetal, Fieldstones | Wild Boar (3), Hill Wolf (4) | Old Tusk (6), from Exploration 7 |
-| Old Cairns | Exploration 7 | Lesser Nexus, Traveller, Pine, Fieldstones | Restless Bones (5), Cairn Spider (6) | Cairn Warden (8), from Exploration 10 |
-| **Goblin Warren** | Elites beaten 3 times each | Copper, Fieldstones | Goblin Scrapper (7), Goblin Hexer (8) | **The Goblin King** (9) |
+| Brookside | Exploration 1 | Pine, Shiner, Sunpetal, Fieldstones, Brook Sand | Field Rat (1), Brook Crab (2), Goblin Scrapper (3) | Mother Gnaw (4), from Exploration 4 |
+| Meadow Hills | Exploration 4 | Copper, Meadow Hare, Sunpetal, Fieldstones | Wild Boar (3), Hill Wolf (4), Goblin Scout (4) | Old Tusk (6), from Exploration 7 |
+| Old Cairns | Exploration 7 | Lesser Nexus, Traveller, Pine, Fieldstones | Restless Bones (5), Cairn Spider (6), Goblin Hexer (5) | Cairn Warden (8), from Exploration 10 |
+| **Goblin Warren** | Elites beaten 3 times each | Copper, Fieldstones | Goblin Scrapper, Scout and Hexer (6), Goblin Brute (8) | **The Goblin King** (9) |
 
 **Mirewood** (Iron gear)
 
 | Area | Opens | Spots | Enemies | Elite or boss |
 |---|---|---|---|---|
-| Birchwater | Exploration 10 | Birch, Marsh Otter, Marsh Pilgrim, Mossy Boulders, Silt Bank | Bog Toad (11), Mire Leech (13) | Gulper (15), from Exploration 13 |
-| The Deep Fen | Exploration 13 | Iron, Trout, Marshmint, Mossy Boulders | Marsh Lurker (14), Will-o'-Wisp (16) | Lanternjaw (18), from Exploration 16 |
-| The Sunken Court | Exploration 16 | Greater Nexus, Birch, Marshmint, Mossy Boulders | Fen Witch (17), Drowned Knight (19) | The Mire King (20), from Exploration 19 |
-| **Bandit Stronghold** | Elites beaten 3 times each | Iron, Mossy Boulders | Road Bandit (19), Bandit Archer (21) | **Bandit Captain** (23) |
+| Birchwater | Exploration 10 | Birch, Marsh Otter, Marsh Pilgrim, Mossy Boulders, Silt Bank | Bog Toad (11), Mire Leech (13), Cutpurse (11) | Gulper (15), from Exploration 13 |
+| The Deep Fen | Exploration 13 | Iron, Trout, Marshmint, Mossy Boulders | Marsh Lurker (14), Will-o'-Wisp (16), Sniper (15) | Lanternjaw (18), from Exploration 16 |
+| The Sunken Court | Exploration 16 | Greater Nexus, Birch, Marshmint, Mossy Boulders | Fen Witch (17), Drowned Knight (19), Trickster (17) | The Mire King (20), from Exploration 19 |
+| **Bandit Stronghold** | Elites beaten 3 times each | Iron, Mossy Boulders | Cutpurse (19), Sniper (21), Trickster (20), Guard Dog (20) | **Bandit Captain** (23) |
 
 **Cinder** (Cobalt gear)
 
@@ -753,8 +770,13 @@ Every hit has a type: three kinds of **physical** damage, as in D&D, and the mag
 | Restless Bones | 5 | 75 | 8 | Slashing | Bludgeoning, Light | Piercing |
 | Cairn Spider | 6 | 90 | 8 | Piercing | Slashing | Fire |
 | Cairn Warden (elite) | 8 | 260 | 11 | Slashing | Bludgeoning, Light | Slashing |
-| Goblin Scrapper | 7 | 110 | 10 | Slashing | Piercing | Fire |
-| Goblin Hexer | 8 | 120 | 12 magic | Dark | Slashing | Fire |
+| Goblin Scrapper (Brookside, v0.26.0) | 3 | 45 | 5 | Slashing | Piercing | Slashing |
+| Goblin Scout (Meadow Hills, v0.26.0) | 4 | 50 | 6, ranged | Piercing | Slashing | Piercing |
+| Goblin Hexer (Old Cairns, v0.26.0) | 5 | 70 | 8 magic | Dark | Slashing | Fire |
+| Goblin Scrapper (Warren) | 6 | 95 | 9 | Slashing | Piercing | Fire |
+| Goblin Scout (Warren, v0.26.0) | 6 | 85 | 9, ranged | Piercing | Bludgeoning | Piercing |
+| Goblin Hexer (Warren) | 6 | 100 | 10 magic | Dark | Slashing | Fire |
+| Goblin Brute (v0.26.0) | 8 | 160 | 14 | Bludgeoning | Fire | Slashing |
 | The Goblin King (boss) | 9 | 420 | 13 | Bludgeoning | Fire | Bludgeoning |
 | Bog Toad | 11 | 150 | 16 | Bludgeoning | Slashing | Water |
 | Mire Leech | 13 | 180 | 18 | Piercing | Fire | Bludgeoning |
@@ -765,8 +787,13 @@ Every hit has a type: three kinds of **physical** damage, as in D&D, and the mag
 | Fen Witch | 17 | 320 | 31 magic | Dark | Bludgeoning, Light | Fire, Slashing |
 | Drowned Knight | 19 | 400 | 36 | Slashing | Bludgeoning, Light | Slashing, Dark |
 | The Mire King (elite) | 20 | 1,170 | 56 | Bludgeoning | Water | Piercing |
-| Road Bandit | 19 | 380 | 38 | Slashing | Bludgeoning | Piercing |
-| Bandit Archer | 21 | 360 | 40 | Piercing | Slashing | Water |
+| Cutpurse (Birchwater, v0.26.0) | 11 | 140 | 15 | Slashing | Bludgeoning | Piercing |
+| Sniper (The Deep Fen, v0.26.0) | 15 | 200 | 24, ranged | Piercing | Slashing | Water |
+| Trickster (The Sunken Court, v0.26.0) | 17 | 280 | 30 magic | Dark | Piercing, Light | Dark |
+| Cutpurse (Stronghold; the Road Bandit before v0.26.0) | 19 | 380 | 38 | Slashing | Bludgeoning | Piercing |
+| Sniper (Stronghold; the Bandit Archer before v0.26.0) | 21 | 360 | 40 | Piercing | Slashing | Water |
+| Trickster (Stronghold, v0.26.0) | 20 | 380 | 38 magic | Dark | Piercing, Light | Dark |
+| Guard Dog (v0.26.0) | 20 | 400 | 36 | Piercing | Fire | Piercing |
 | Bandit Captain (boss) | 23 | 1,500 | 62 | Slashing | Piercing, Dark | Bludgeoning |
 | Cave Bat | 21 | 350 | 34 | Piercing | Piercing, Light | Earth |
 | Ash Lizard | 23 | 520 | 42 | Piercing | Bludgeoning | Fire, Slashing |
@@ -787,11 +814,16 @@ Every hit has a type: three kinds of **physical** damage, as in D&D, and the mag
 - **Moonsilver and Emberite regions** come later.
 
 ### Drops
-- **Every enemy:** materials from its tier (ore, logs, raw fish) and a small chance at a gem.
+*(Reworked in v0.26.0, rework point FI2, decided 2026-12-19: loot fits the enemy. The full table is in TODO.md under FI2.)*
+- **Beasts** always drop their meat (Meat, Thick Meat or Prime Meat by size) and their hide, fur or **Scales** (Light in Greenmeadow and Mirewood, Thick in Cinder), and sometimes **Bones**. A Field Rat drops 1 Meat and 1 Light Fur, and Bones 20% of the time.
+- **Armed people** always drop gold, and 3% of the time a piece of what they carry from their region's tier, with a quality roll: Goblin Scrappers copper daggers and swords, Scouts pine bows, Brutes copper maces, Cutpurses iron daggers, Snipers birch bows, Drowned Knights iron armor and Ash Cultists oak staves and wands.
+- **Magical enemies** always drop their region's essence, and 20% of the time their own **magical part**: Grave Dust, Hex Charm, Wisp Glow, Witch's Knot, Golem Core, Cinder Ash or Imp Horn. Enchanting uses them (see Enchant gear).
+- **Gems** only from people, golems, elites and bosses. Drops that didn't fit (a rat's fish and logs) are gone; Rock and Kiln Golems still drop ore and Stone.
+- **Elites and bosses** follow their kind's rules, two to three times bigger, with gold and gems. Their **trophies** drop on 25% of wins (elites) and 50% (bosses), and sell for 4× and 2× what they did (every win before), so the gold is the same. Bosses also drop a piece of their region's metal gear 25% of the time.
 - **Every kill:** counts as an action for the Lucky Coin roll.
-- **Region bosses** (v0.23.0: The Goblin King, the Bandit Captain and the Cinder Drake): a trophy every kill, plus a **guaranteed Lucky Coin the first time ever** you beat each one, and their unique with 4% of wins. **Elites:** a trophy every kill (it sells; theirs are worth less, since they can be fought again and again), and no coin. **Boss-area enemies** drop about twice what the region's others do, with more gold and better gem odds.
-- **Gold** (v0.20.0): from bandits, Fen Witches, The Mire King and Ember Imps (see Towns, gold and tools in §5).
-- **Combat-only materials** for the best gear come later.
+- **Region bosses** (v0.23.0: The Goblin King, the Bandit Captain and the Cinder Drake): a **guaranteed Lucky Coin the first time in each life** you beat each one, and their unique with 4% of wins.
+- **Combat-only materials** (WO11): Scales and the magical parts only come from fighting.
+- **Bones** only sell for now.
 
 ---
 
@@ -1139,7 +1171,16 @@ You approve each milestone's plan before it's built, and get a playable test bui
 
 22. ✅ **Materials** (v0.25.0, rework step 1): the Stone vein, Sand Pit and the regions' stone and sand spots (ore from stone); one Plank for every wood, with better wood giving more; Glass and five bottle sizes; Meat, Thick Meat and Prime Meat; hides and furs by weight, tanned leather, Studded leather (studs from Smithing), and cured and Lined fur cloth; a seed for every crop, Bird's Nests and mastery seed-back; crafting XP that rises with each recipe's level, with cheaper recipes first; and Alchemy split into skill potions and combat potions, one slot each. Chances show as percentages. Pace (pace bot, 60 first lives and 120 runs of five lives, against v0.24.0 on the same bot): first Cinder Drake win in about **9.6 h** (9.9 h), with the first Shelter at 1.6 h (2.4 h) since planks are cheaper. Lives 2–5: **7.9 / 7.2 / 6.3 / 6.0 h** (7.4 / 6.5 / 5.9 / 5.4 h). Most of that comes from the bot building more of the camp now that planks are cheaper, and mining the Stone vein for bricks (Mining went from about 2% to 4% of its time); with the camp left out, lives 2–5 take 7.5 / 6.7 / 6.1 / 5.4 h (7.0 / 6.5 / 6.0 / 5.4 h). Stone and sand spots turning up a tenth as often instead of half didn't change that. Coins are unchanged (about 12 in a first life). The life pace is retuned at the end of rework step 6 (ID11).
 
-**Next:** rework step 2 (enemy loot and trophies, see TODO.md), then the rest of the rework list in its order. The world plan's regions (§8) come in step 8.
+23. ✅ **Enemy loot and trophies** (v0.26.0, rework step 2):
+   - **Loot** that fits each enemy, with Bones, Scales, Scaled leather (and its armor for tiers 2 and 4) and seven magical parts.
+   - **Six elemental enchantments** paid for with parts.
+   - **New enemies:** goblins across Greenmeadow (the Goblin Scout and Brute among them) and rogues across Mirewood (Cutpurse, Sniper, Trickster and Guard Dog). The Road Bandit and Bandit Archer became the Cutpurse and Sniper.
+   - **Fight the whole area,** the **Trophy Hall**, rarer trophies worth more, and new boss and elite borders.
+   - **Two hotfixes:** stone and sand spots now train the Stone vein's and Sand Pit's mastery, and recipes are back in level order everywhere.
+   - **Saves (v26):** areas charted before keep their new enemies unlocked.
+   - **Pace** (pace bot, against v0.25.0 on the same bot, 60 first lives and 120 runs of five lives): first Cinder Drake win in about **9.7 h** (9.7 h); lives 2–5 **7.8 / 7.4 / 6.4 / 5.9 h** (8.0 / 7.4 / 6.3 / 5.9 h). The extra enemy in each area didn't slow charting noticeably. The bot doesn't build the Trophy Hall or use the elemental enchantments.
+
+**Next:** rework step 3 (redo the three built regions in Explore, see TODO.md), then the rest of the rework list in its order. The world plan's regions (§8) come in step 8.
 
 **Later:** quests (with guaranteed Lucky Coins), and the rest of the new skills planned in **§16**.
 

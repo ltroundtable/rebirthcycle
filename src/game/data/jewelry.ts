@@ -69,6 +69,9 @@ const JEWELS: Jewel[] = [
   { kind: 'ring', id: 'starstone', name: 'Starstone Ring', levelOffset: 6, gemId: 'starstone', stat: 'crit', values: [0.08, 0.14, 0.2, 0.26, 0.32], blurb: 'It glints just before something goes very right.' },
 ];
 
+// v0.26.0 hotfix: in level order, so the crafting page, the Bank and the Completion Log list them that way.
+JEWELS.sort((a, b) => a.levelOffset - b.levelOffset);
+
 export const JEWELRY_ITEMS: ItemDef[] = [];
 export const JEWELCRAFTING_RECIPES: Recipe[] = [];
 

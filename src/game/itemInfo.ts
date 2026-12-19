@@ -59,6 +59,8 @@ export interface GearStats {
   stealth: number | null;
   /** Enchantments (quality doesn't change them). Sharpness and Insight are already in `damage` and `dodge`. */
   leech: number | null;
+  /** An elemental enchantment (v0.26.0): its element and the share of each hit dealt as it. */
+  element: { type: import('./data/damage').DamageType; share: number } | null;
   protection: number | null;
   /** Boss uniques (v0.23.0), after quality. See GearInfo. */
   lifesteal: number | null;
@@ -99,6 +101,8 @@ export function gearStats(key: string): GearStats | null {
     manaBonus: share(gear.manaBonus),
     stealth: gear.stealth ?? null,
     leech: enchanted('leech') || null,
+    // An elemental enchantment (v0.26.0): the element, and the share of each hit dealt as it.
+    element: view.enchant && ENCHANT_BY_ID[view.enchant.id]?.element ? { type: ENCHANT_BY_ID[view.enchant.id].element!, share: enchantValue(view.enchant) } : null,
     protection: enchanted('protect') || null,
     lifesteal: share(gear.lifesteal, 10_000),
     lifestealPerMissing: share(gear.lifestealPerMissing, 10_000),

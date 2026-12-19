@@ -50,6 +50,7 @@ export function campScene(): { el: HTMLElement; render(state: GameState, area: E
       building('workbench'),
       building('storehouse'),
       building('pasture'),
+      building('trophy_hall'),
       ...animals.map((id) => thing(id, 'camp-animal')),
     ].filter((t) => t !== null);
     // A full camp is wider than a phone, so everything shrinks to fit (see .camp-row in style.css).

@@ -41,7 +41,8 @@ export interface LogSection {
 /** Gathering tiers that areas in the game can turn up (tier 1-3). */
 const TIERS_IN_GAME = REGIONS.length;
 /** The spots of a gathering skill the game has so far. (Thieving only lists marks that exist.) */
-const nodesInGame = (skill: GatheringSkillId) => GATHERING[skill].nodes.filter((n) => skill === 'thieving' || n.tier <= TIERS_IN_GAME);
+// Stone and sand spots share the Stone vein's and Sand Pit's mastery (v0.26.0), so they aren't listed apart.
+const nodesInGame = (skill: GatheringSkillId) => GATHERING[skill].nodes.filter((n) => skill === 'thieving' || (n.tier <= TIERS_IN_GAME && !n.exploreOnly));
 
 /** Every item the game can give right now: gathered, dropped, found, or crafted from those. */
 function obtainableItems(): Set<string> {

@@ -3,7 +3,7 @@ import { describeAction, type ActionInfo } from './actions';
 import { hasAutoExplore } from './camp';
 import type { SkillId } from './data/skills';
 import { attributeLevel } from './attributes';
-import { maxHp, maxMana, newBattle, openingTimerMs, spellUnlocked, theName } from './combat';
+import { areaFightPool, maxHp, maxMana, newBattle, openingTimerMs, spellUnlocked, theName } from './combat';
 import { ATTRIBUTES } from './data/attributes';
 import { ENEMIES } from './data/combat';
 import { areaForFind, enemyFindKey, exploreArea } from './data/exploration';
@@ -24,6 +24,7 @@ import { applyEnchant, enchantProblem, type EnchantTarget } from './enchant';
 import { beginFight, poisonInfo, potionInfo } from './potions';
 import { skillPotionInfo } from './skillPotions';
 import { openNests } from './nests';
+import { displayProblem, displayTrophy } from './trophies';
 import type { ClassId } from './data/classes';
 import { attune, buyPlanet, buyStar, pickClass } from './stars';
 import { buyGoods, buyTool, lightCandle, noteTowns, sell } from './town';
@@ -137,6 +138,29 @@ export class Game {
     this.state.combat = newBattle(enemyId, enemy.maxHp, 0);
     this.state.combat.enemyTimerMs = openingTimerMs(this.state);
     beginFight(this.state, emptySummary(), () => {});
+    this.save();
+    return null;
+  }
+
+  /** Puts a trophy on its Trophy Hall shelf (v0.26.0). Returns an error message, or null. */
+  displayTrophy(trophyId: string): string | null {
+    const problem = displayProblem(this.state, trophyId);
+    if (problem) return problem;
+    displayTrophy(this.state, trophyId, emptySummary());
+    this.save();
+    return null;
+  }
+
+  /** Fights the whole area (v0.26.0): each new foe is one of its unlocked regular enemies, at random. */
+  startAreaFight(areaId: string): string | null {
+    const area = exploreArea(areaId);
+    if (!area) return "That area doesn't exist.";
+    const pool = areaFightPool(this.state, areaId);
+    if (!pool.length) return `Find ${area.name}'s enemies while exploring to fight them here.`;
+    const first = pool[Math.floor(Math.random() * pool.length)];
+    const error = this.startFight(first);
+    if (error) return error;
+    if (this.state.combat) this.state.combat.areaId = areaId;
     this.save();
     return null;
   }

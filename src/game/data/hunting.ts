@@ -284,6 +284,31 @@ function addLine(
   }
 }
 
+// ---- Scaled leather (v0.26.0, FI2): leather + 2 Scales, the second route to the even tiers, with its own armor ----
+const SCALES_PER_LEATHER = 2;
+/** The even tiers' Scaled leather: as strong as Studded. */
+export const scaledLeatherForTier = (tier: number) => `scaled_${WEIGHTS[weightForTier(tier) - 1].id}_leather`;
+
+function addScaledLine(tier: number, short: string): void {
+  if (tier % 2 === 1) return;
+  const stats = TIER_STATS[tier - 1];
+  const w = WEIGHTS[weightForTier(tier) - 1];
+  const leather = scaledLeatherForTier(tier);
+  MATERIAL_ITEMS.push({
+    id: leather,
+    name: `Scaled ${w.name} Leather`,
+    description: `${w.name} Leather set with Scales from a lizard or a drake. As tough as studded, and a little lighter.`,
+    sprite: `leather_scaled_${w.id}` as SpriteId,
+    category: 'hides',
+  });
+  LEATHERWORKING_RECIPES.push({
+    id: leather, name: `Scaled ${w.name} Leather`, level: stats.level, durationMs: craftMs(stats.level, 2), xp: craftXp(stats.level, 2),
+    inputs: [{ itemId: leatherForTier(tier - 1), qty: 1 }, { itemId: 'scales', qty: SCALES_PER_LEATHER }], outputId: leather, sprite: `leather_scaled_${w.id}` as SpriteId, group: tabWord(tier, 'Studded'),
+  });
+  const word = tier === 2 ? 'Scaled Leather' : `Scaled ${w.name} Leather`;
+  addLine(tier, LEATHER, { idPrefix: `${short}scale`, namePrefix: word, spritePrefix: `scaled_${w.id}`, material: leather, requires: 'dex', recipes: LEATHERWORKING_RECIPES, group: tabWord(tier, 'Studded') });
+}
+
 // Item ids keep the old animal names (hareskin_cap…), so gear already made keeps working; only the names changed.
 ANIMALS.forEach((a) => {
   const fibre = FLORA[a.tier - 1];
@@ -292,6 +317,7 @@ ANIMALS.forEach((a) => {
   const leatherTab = tabWord(a.tier, 'Studded');
   const furTab = `${tabWord(a.tier, 'Lined')} / ${fibre.fibreWord}`;
   addLine(a.tier, LEATHER, { idPrefix: `${s}skin`, namePrefix: leatherWord(a.tier), spritePrefix: s, material: leatherForTier(a.tier), requires: 'dex', recipes: LEATHERWORKING_RECIPES, group: leatherTab });
+  addScaledLine(a.tier, s);
   addLine(a.tier, FUR_CLOTH, { idPrefix: `${s}fur`, namePrefix: furWord(a.tier), spritePrefix: s, material: furClothForTier(a.tier), requires: 'int', recipes: TAILORING_RECIPES, group: furTab });
   addLine(a.tier, FIBRE_CLOTH, { idPrefix: fibre.fibreWord.toLowerCase(), namePrefix: fibre.fibreWord, spritePrefix: fibre.fibreWord.toLowerCase(), material: fibre.fibre, requires: 'wis', recipes: TAILORING_RECIPES, group: furTab });
 });

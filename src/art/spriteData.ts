@@ -2773,12 +2773,32 @@ const FIRE = { Y: '#ffd24a', O: '#ff9a3c', R: '#e5532b' };
 const SOIL = { D: '#6a4630', d: '#54361f' };
 const GREENS = { G: '#5f9a3a', g: '#3f6a2a' };
 
+/** The Trophy Hall (v0.26.0): a little hall with a gold trophy in the doorway. T/t roof, B/b/L wood, R/Q bricks. */
+const TROPHY_HALL = [
+  '................',
+  '.......oo.......',
+  '.....ooTToo.....',
+  '...ooTTTTTToo...',
+  '.ooTTTTTTTTTToo.',
+  'oTTtTTTtTTTtTTTo',
+  'oooooooooooooooo',
+  '.oLBBBBBBBBBBLo.',
+  '.oLBBoooooBBBLo.',
+  '.oLBBoYYYoBBBLo.',
+  '.oLBBooYooBBBLo.',
+  '.oLBBBoYoBBBBLo.',
+  '.oLBBoYYYoBBBLo.',
+  '.oRQRRQRRQRRQRo.',
+  '.oooooooooooooo.',
+  '................',
+];
+
 /** The camp buildings, one sprite per level (and a second fire frame for the Cookfire). */
 function campSet() {
   const shelters = [SHELTER_1, SHELTER_2, SHELTER_3];
   const gardens = [GARDEN_1, GARDEN_2, GARDEN_3];
   const pastures = [PASTURE_1, PASTURE_2, PASTURE_3];
-  const set = {} as Record<`camp_${'shelter' | 'garden' | 'cookfire' | 'workbench' | 'pasture' | 'storehouse' | 'lookout'}_${1 | 2 | 3}` | `camp_cookfire_${1 | 2 | 3}b`, SpriteDef>;
+  const set = {} as Record<`camp_${'shelter' | 'garden' | 'cookfire' | 'workbench' | 'pasture' | 'storehouse' | 'lookout' | 'trophy_hall'}_${1 | 2 | 3}` | `camp_cookfire_${1 | 2 | 3}b`, SpriteDef>;
   ([1, 2, 3] as const).forEach((level, i) => {
     const wood = BUILD_WOODS[i];
     const metal = BUILD_METALS[i];
@@ -2791,6 +2811,7 @@ function campSet() {
     set[`camp_workbench_${level}`] = make(WORKBENCH, { ...wood, ...metal, S: '#b7bfcc', H: '#a0703f' });
     set[`camp_storehouse_${level}`] = make(STOREHOUSE, { ...wood, ...BRICK_RED, T: '#7a5a8a', t: '#5a4068', r: BUILD_FIBRES[i] });
     set[`camp_lookout_${level}`] = make(LOOKOUT, { ...wood, T: '#7a5a8a', F: '#e5534b', r: BUILD_FIBRES[i] });
+    set[`camp_trophy_hall_${level}`] = make(TROPHY_HALL, { ...wood, ...BRICK_RED, T: '#3a5a8a', t: '#24406a', Y: ['#e08a3c', '#d8dce4', '#f2c14e'][i] });
   });
   return set;
 }
@@ -4761,6 +4782,31 @@ export const SPRITES = {
   seed_birch: make(SEED_POUCH, { S: '#e8e4d8', s: '#a8a090', T: '#7a9a4a', B: '#c8c0a8', L: '#e0dccc', b: '#8a8470' }),
   seed_oak: make(SEED_POUCH, { S: '#b8783a', s: '#7a4e24', T: '#4a6a2a', B: '#8a6a3a', L: '#a8885a', b: '#5e4428' }),
   ...BOTTLE_SPRITES,
+
+  // ---- v0.26.0: enemy loot, new enemies and Scaled leather (rework step 2) ----
+  enemy_goblin_scout: make(GOBLIN, { G: '#8ac860', Y: '#ffe060', C: '#4a6a3a', B: '#2e3a22', S: '#a0703f' }),
+  enemy_goblin_brute: make(GOBLIN_KING, { G: '#5f9a3a', Y: '#e08a3c', W: '#ffffff', R: '#6a4a3a', C: '#7a5a3a', B: '#4a3626' }),
+  enemy_trickster: make(HOODED, { H: '#3a4a8a', C: '#6a3a8a', B: '#2a2a4a', S: '#e0b090', D: '#2a2a4a', k: OUTLINE }),
+  enemy_guard_dog: make(FOX, { F: '#8a5a3a', W: '#d8b890', K: OUTLINE, N: OUTLINE, T: '#5e3b27' }),
+  bones: make(TUSK, { W: '#ffffff', S: '#d8d0c0' }),
+  scales: make(SCALE, { L: '#9ac070', R: '#5a8a3a', M: '#3a5a2a' }),
+  part_grave_dust: make(SAND_PILE, { S: '#8d8790', s: '#6c6670', D: '#4a4550' }),
+  part_hex_charm: make(PEARL, { W: '#e8d8ff', L: '#b890e0', M: '#7a4aa8', D: '#4a2a6a' }),
+  part_wisp_glow: make(ESSENCE_JAR, { K: '#a8783a', k: '#7a5226', G: '#2c3150', W: '#ffffff', L: '#fff4b0', M: '#f2d060', D: '#c8a030' }),
+  part_witchs_knot: make(SPOOL, { W: '#3a6a5a', T: '#6aa890', t: '#3a6a5a' }),
+  part_golem_core: make(GEM, { W: '#ffe8c8', L: '#c8a070', M: '#8a6a4a', D: '#5e4430' }),
+  part_cinder_ash: make(SAND_PILE, { S: '#5a5058', s: '#403840', D: '#e05a2a' }),
+  part_imp_horn: make(TUSK, { W: '#e05a3a', S: '#8a2a1a' }),
+  leather_scaled_light: make(LEATHER_SHEETS, { L: '#c8a070', l: '#a07a4a', S: '#7aa050' }),
+  leather_scaled_thick: make(LEATHER_SHEETS, { L: '#8a6a4a', l: '#6a4e34', S: '#5a8a3a' }),
+  cap_scaled_light: make(HELMET, { S: '#6a8a4a', W: '#9ac070', s: '#45603a' }),
+  lboots_scaled_light: make(BOOTS, { L: '#9ac070', M: '#6a8a4a', D: '#45603a' }),
+  lgloves_scaled_light: make(GLOVE, { L: '#9ac070', M: '#6a8a4a', D: '#45603a' }),
+  jerkin_scaled_light: make(CHESTPLATE, { L: '#9ac070', M: '#6a8a4a', D: '#45603a' }),
+  cap_scaled_thick: make(HELMET, { S: '#4a6a3a', W: '#7aa050', s: '#2e4a26' }),
+  lboots_scaled_thick: make(BOOTS, { L: '#7aa050', M: '#4a6a3a', D: '#2e4a26' }),
+  lgloves_scaled_thick: make(GLOVE, { L: '#7aa050', M: '#4a6a3a', D: '#2e4a26' }),
+  jerkin_scaled_thick: make(CHESTPLATE, { L: '#7aa050', M: '#4a6a3a', D: '#2e4a26' }),
 } satisfies Record<string, SpriteDef>;
 
 export type SpriteId = keyof typeof SPRITES;

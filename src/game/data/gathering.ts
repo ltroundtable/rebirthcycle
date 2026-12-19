@@ -254,6 +254,14 @@ export const GATHERING: Record<GatheringSkillId, GatheringDef> = {
   },
 };
 
+/**
+ * The spot whose mastery a spot trains and uses: its own, or (v0.26.0 hotfix) for a region's stone or sand spot the
+ * Stone vein's or the Sand Pit's, the way every other spot shares its mastery with its idle twin.
+ */
+export function masteryNodeId(node: GatherNode): string {
+  return node.exploreOnly?.unlocks ?? node.id;
+}
+
 export function findNode(skill: GatheringSkillId, nodeId: string): GatherNode | undefined {
   return GATHERING[skill].nodes.find((n) => n.id === nodeId);
 }

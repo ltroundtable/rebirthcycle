@@ -37,9 +37,14 @@ Claude's suggested order, which the user accepted. A point that's split over two
 - CR0 and CR1 crafting XP and level unlocks, checking CR6 and CR8 along the way
 - CR4 Alchemy: bottle sizes and herb effects (it follows on from CA1's vials)
 
-**2. Enemy loot and trophies**
+**2. Enemy loot and trophies** *(Built in v0.26.0, with the two hotfixes. Every point drafted and accepted 2026-12-19.)*
+- *Hotfix in this build (reported by the user, 2026-12-19):* mining a stone or sand spot while exploring gave Mining XP but trained its own hidden mastery, not the Stone vein's or the Sand Pit's.
+  - The fix: they train the Stone vein's or Sand Pit's mastery, like every other spot trains its idle twin, and use it for speed and double hauls.
+  - Mastery already earned on Fieldstones, Mossy Boulders and Scree moves to the Stone vein (added together), and Brook Sand, Silt Bank and Black Sand to the Sand Pit.
+  - The Completion Log stops listing them separately.
+- *Hotfix in this build (reported by the user, 2026-12-19):* since v0.25.0 reordered some unlocks, Jewelcrafting's recipes (and Woodworking's) no longer show in level order. Everywhere they appear (the crafting page, the Bank and the Completion Log), they're put back in recipe-level order.
 - FI2 enemy loot
-- WO11 combat-only materials
+- WO11 combat-only materials *(done: covered by FI2)*
 - CR3 Enchanting: magical parts and the new magic types
 - FI1 fighting the whole area, EX5 elites and trophies, and BA4 tiered items (meat, treasures, trophies)
 
@@ -116,7 +121,7 @@ The bones are good, but it needs a lot of work. Go one region at a time. Redo th
   - You could help a fisherman reel in a big fish, fend off an enemy, or steal from them.
   - They might share information that gives a buff.
   - Work out ideas like these for each area as we go through the regions.
-- [ ] **EX5 Elites and trophies.** Elites stay in every area except the landing area, and they work about the same as now. Find something to do with trophies.
+- [x] **EX5 Elites and trophies.** Elites stay in every area except the landing area, and they work about the same as now. Find something to do with trophies. *(Trophies built in v0.26.0 (the Trophy Hall); elites stay as they are.)*
 - [ ] **EX6 Dungeons.** Boss areas are now called dungeons. They feel alright, but they should feel different from normal areas.
 - [ ] **EX7 More areas per region.** Regions don't all need the same number of areas. Make areas that make sense for each region. For Greenmeadow:
   - the footpath, the brook, hills, cairns and a forest
@@ -124,11 +129,96 @@ The bones are good, but it needs a lot of work. Go one region at a time. Redo th
   - maybe a secret area that a questline, an item or random conditions unlock
 
 ### Fight
-- [ ] **FI1 Fight the whole area.** Maybe an option to fight all the enemies in an area. Or that's how it works by default, and focusing on one enemy needs something, maybe its trophy. Trophies would then have to be rarer.
-- [ ] **FI2 Enemy loot that fits the enemy.** (The user is excited for this one.) A rat drops what a rat would drop: some meat, bones or fur. Decide which drops are rolled and which are guaranteed for some enemies.
+- [x] **FI1 Fight the whole area.** Maybe an option to fight all the enemies in an area. Or that's how it works by default, and focusing on one enemy needs something, maybe its trophy. Trophies would then have to be rarer. *(Built in v0.26.0.)*
+  **Accepted draft for FI1, EX5 and BA4's trophies (2026-12-19), built with the rest of step 2.** The user pitched the new enemies, the Trophy Hall and the borders.
+  - **New enemies:**
+    - Brookside: Goblin Scrapper (3).
+    - Meadow Hills: Goblin Scout (4), with a bow.
+    - Old Cairns: Goblin Hexer (5).
+    - Goblin Warren: Scrapper, Scout and Hexer at 6, and Goblin Brute (8).
+    - Birchwater: Cutpurse (11), a dagger rogue.
+    - The Deep Fen: Sniper (15).
+    - The Sunken Court: Trickster (17), a magic rogue.
+    - Bandit Stronghold: Cutpurse 19, Sniper 21, Trickster 20 and Guard Dog 20.
+    - Cinder waits for its region pass.
+  - **Renames:** Road Bandit → Cutpurse and Bandit Archer → Sniper, keeping their kills and mastery.
+  - **Enemies in two places:** the same goblin in two areas is two enemies with one name. The Fight page shows each one's level, and each keeps its own kills, finds and mastery. Today's Warren Scrapper and Hexer keep their records as the Warren versions.
+  - **Loot (FI2 rules):**
+    - Scout: gold, pine bow 3%.
+    - Brute: more gold, copper mace 3%, gems.
+    - Cutpurse: gold, iron dagger 3%.
+    - Sniper: gold, birch bow 3%.
+    - Trickster: gold, Greater Essence, Hex Charm 20%.
+    - Guard Dog: 2 Meat, Light Hide and Light Fur, Bones 30%.
+  - **Stats and weaknesses:** stats like other enemies of their level. Weaknesses are set so each region still evens out.
+  - **Charting:** each area gains an enemy to find. If it slows too much, the new enemies need fewer finds (pace bot).
+  - **Fighting a whole area:** "Fight the whole area" on the Fight page picks each foe at random from the area's unlocked regular enemies. Picking one enemy stays as it is, and elites stay a separate pick. (Claude's opinion, accepted.)
+  - **The Trophy Hall** (a camp building):
+    - Levels 1 / 2 / 3 open shelves for Greenmeadow, Mirewood and Cinder.
+    - It needs Construction 9 / 18 / 28 and costs 60 / 180 / 360 Planks and 20 / 30 / 40 Bricks.
+    - Displaying a trophy uses one up. An elite's trophy gives +3% damage and −3% damage taken in its area; a boss's in its boss area.
+    - With all four of a region's trophies up, every bonus doubles (+6% / −6%) and covers the whole region.
+    - It starts over at rebirth with the camp.
+  - **Trophies:** elites drop theirs on 25% of wins and bosses on 50%. They sell for 4× (elites) and 2× (bosses), so the gold per kill stays the same. Elites still need 3 wins each for the boss area.
+  - **Borders:** bosses get today's elite border; elites get a new mid-blue one.
+  - **Later:** treasure and gem tiers (the rest of BA4) come in step 3 with the fishing pools.
+- [x] **FI2 Enemy loot that fits the enemy.** (The user is excited for this one.) A rat drops what a rat would drop: some meat, bones or fur. Decide which drops are rolled and which are guaranteed for some enemies. *(Built in v0.26.0.)*
   - Enemies with weapons and armor drop weapons and armor.
   - Beasts drop meat, bone, hide, fur, scales or whatever fits.
   - Magical enemies drop magical items.
+
+  **Accepted draft (2026-12-19), built with the rest of step 2:**
+  - **Rules:**
+    - Beasts always drop their meat (by size, CR2) and their hide, fur or Scales (Light in Greenmeadow and Mirewood, Thick in Cinder). Bones are a rolled extra.
+    - Armed people always drop gold, as now. 3% of kills drop a piece of what they carry, from their region's tier, with a quality roll.
+    - Magical enemies always drop their region's essence. 20% of kills drop their own magical part.
+    - Gems come only from people, golems, elites and bosses, at today's chances.
+    - Elites and bosses follow their kind's rules, two to three times bigger, and keep their trophies, gold, uniques and the first-win coin.
+    - Drops that don't fit are gone: fish and logs from beasts, and ore and herbs from people.
+  - **New items:**
+    - **Bones:** they sell for now (step 4 may give them a use).
+    - **Scales:** they make Scaled leather (1 leather + 2 Scales) and its own armor set for tiers 2 and 4 (Scaled Leather Cap, Boots, Gloves and Jerkin), as strong as the Studded set. Fire resistance may come later with WO10.
+    - **Seven magical parts:** Grave Dust, Hex Charm, Wisp Glow, Witch's Knot, Golem Core, Cinder Ash and Imp Horn. They sell until CR3 decides their use.
+  - **Greenmeadow:**
+    - Field Rat: 1 Meat, 1 Light Fur; Bones 20%.
+    - Brook Crab: 1 Meat.
+    - Wild Boar: 1 Thick Meat, 2 Light Hide; Bones 30%.
+    - Hill Wolf: 2 Meat, 1 Light Hide, 1 Light Fur; Bones 30%.
+    - Restless Bones: 1–2 Lesser Essence, 2–4 Bones; Grave Dust 20%.
+    - Cairn Spider: 1–3 Nettle Fibre; Lesser Essence 30%.
+    - Goblin Scrapper: 8–20 gold; Copper Dagger or Sword 3%, gem 5%.
+    - Goblin Hexer: 10–25 gold, 2–4 Lesser Essence; Hex Charm 20%, gem 6%.
+    - Mother Gnaw (elite): Tail, 3 Meat, 3 Light Fur, 2 Bones; gem 6%.
+    - Old Tusk (elite): Tusk, 3 Thick Meat, 5 Light Hide, 2 Bones; gem 8%.
+    - Cairn Warden (elite): Seal, 3–6 Lesser Essence, Grave Dust, 15–35 gold; gem 10%.
+    - The Goblin King (boss): Tooth, 120–180 gold; Copper gear 25%, gem 15%, Gloves 4%.
+  - **Mirewood:**
+    - Bog Toad: 1 Meat; Bones 20%.
+    - Mire Leech: 1 Meat.
+    - Marsh Lurker: 1 Thick Meat, 2 Light Hide; Scales 25%, Bones 30%.
+    - Will-o'-Wisp: 1–2 Greater Essence; Marshmint 40%, Wisp Glow 20%.
+    - Fen Witch: 15–45 gold, 1–2 Greater Essence; Witch's Knot 20%, gem 4%.
+    - Drowned Knight: 15–35 gold; Iron armor 3%, Bones 30%, gem 4%.
+    - Road Bandit: 25–60 gold; Iron Dagger, Sword, Rapier or Mace 3%, gem 6%.
+    - Bandit Archer: 25–60 gold; Birch Shortbow or Longbow 3%, gem 7%.
+    - Gulper (elite): Stone, 3 Meat, 2 Bones; gem 10%.
+    - Lanternjaw (elite): Lure, 3 Thick Meat, 4 Light Hide, 3 Scales; gem 12%.
+    - The Mire King (elite): Crown, 50–130 gold, 3–6 Greater Essence, Grave Dust; gem 12%.
+    - Bandit Captain (boss): Badge, 300–500 gold; Iron gear 25%, gem 20%, Sabre 4%.
+  - **Cinder:**
+    - Cave Bat: 1 Meat, 1 Thick Fur.
+    - Ash Lizard: 2 Meat, 1 Scales; Bones 30%.
+    - Charred Husk: 1–2 Pure Essence; Oak Log 60%, Cinder Ash 20%.
+    - Rock Golem: 2–5 Cobalt Ore, 3–6 Stone; Golem Core 20%, gem 6%.
+    - Magma Slug: 2 Meat; Pure Essence 30%.
+    - Ember Imp: 40–120 gold, 1–2 Pure Essence; Imp Horn 20%, gem 5%.
+    - Cinder Wyrmling: 1 Thick Meat, 2 Scales; Bones 30%.
+    - Ash Cultist: 60–140 gold, 2–4 Pure Essence; Oak Staff or Wand 3%, gem 8%.
+    - Scorchback (elite): Plate, 3 Thick Meat, 4 Scales; gem 15%.
+    - Kiln Golem (elite): Heart, 5–10 Cobalt Ore, 6–12 Stone, Golem Core; gem 15%.
+    - Magmaw (elite): Core, 3 Thick Meat, 3–6 Pure Essence; gem 18%.
+    - The Cinder Drake (boss): Scale, 3 Prime Meat, 6 Scales, 3 Bones; gem 25%, Crown 4%.
+  - **Pace:** fights stop handing out fish, logs and ore (apart from golems). The pace bot checks it.
 
 ### Towns
 - [ ] **TO1 Town areas unlock shops.** Buying works well. Tie a town's exploring area to the Shop tab.
@@ -153,7 +243,7 @@ The bones are good, but it needs a lot of work. Go one region at a time. Redo th
 - [ ] **BA1 Bank UI.** The biggest UI update of all, with filters to show different kinds of items.
 - [ ] **BA2 Equipment slots.** Rework them.
 - [ ] **BA3 More weapons.** Add a few.
-- [ ] **BA4 Tiered items.** Rework some tiered items: meat, treasures and trophies in particular.
+- [ ] **BA4 Tiered items.** *(Meat done in v0.25.0 and trophies in v0.26.0; treasure and gems come in step 3.)* Rework some tiered items: meat, treasures and trophies in particular.
 
 ### Gathering
 - [x] **GA1 Woodcutting: bird's nests.** Woodcutting is fine. Maybe add a rare bird's nest: a chest that gives a handful of seeds and the occasional egg. *(Built in v0.25.0.)*
@@ -258,7 +348,22 @@ The bones are good, but it needs a lot of work. Go one region at a time. Redo th
     - Raw Hen Legs become 1 Meat each, Goat Chops 2 Meat and Ox Steaks 2 Thick Meat.
     - The Meat Chunk's mastery carries over.
     - The Completion Log and achievements use the new names.
-- [ ] **CR3 Enchanting: new magic types.** At some point, expand it to cover the new magic types, maybe using magical parts from magical beasts. Bird's nests' Wild Eggs (GA1) are meant to be used in Enchanting eventually (decided 2026-12-18).
+- [x] **CR3 Enchanting: new magic types.** At some point, expand it to cover the new magic types, maybe using magical parts from magical beasts. Bird's nests' Wild Eggs (GA1) are meant to be used in Enchanting eventually (decided 2026-12-18). *(Built in v0.26.0.)*
+  **Accepted draft (2026-12-19), built with the rest of step 2.** The pitch was Claude's suggestions, accepted by the user.
+  - **Six weapon enchantments,** one per element:
+    - Flame (Fire): Cinder Ash or Imp Horn.
+    - Tide (Water): Witch's Knot.
+    - Stone (Earth): Golem Core.
+    - Gale (Air): 1 Wild Egg.
+    - Radiance (Light): Wisp Glow.
+    - Shadow (Dark): Grave Dust or Hex Charm.
+  - **Effect:** every hit the weapon lands also deals 10 / 15 / 20 / 25 / 30% of its damage as the element, by essence tier.
+    - It counts as magic damage, so enemy magic resistance and the enemy's weakness or resistance to the element apply.
+    - On a wand or staff it adds to the channeled element.
+  - **Cost:** 20 essence of the tier plus 5 of the element's parts (5 of one kind where there are two). Air takes 1 Wild Egg.
+  - **Unlock:** at each tier's level +5 (Enchanting 6 / 15 / 25).
+  - **XP and rules:** 100 / 250 / 600 XP, as now. One enchantment per item, and a new one replaces the old. They're listed on the Enchant gear tab, and gear value adds the essence's worth.
+  - **Later:** armor wards against the elements come with hero resistances (WO10), using the same parts. No charms or new magic weapons, and the existing four enchantments are unchanged.
 - [x] **CR4 Alchemy: bottle sizes and herb effects.** Okay as is for now. An idea from 2026-12-18, while discussing CA1: *(Built in v0.25.0.)*
   - Alchemy could blow bigger glass bottles for higher-tier potions and poisons.
   - Each herb would have its own effect, and a bigger bottle makes a stronger version of that potion or poison.
@@ -436,7 +541,7 @@ Planned and approved 2026-12-18, not built yet. The regions come after the built
   - Tiers 6–10 still need materials.
   - Each region brings its own tier.
 - [ ] **WO10 Hero resistances.** Enemy attacks already have a damage type. Gear that resists them comes with the later regions.
-- [ ] **WO11 Combat-only materials** for the best gear.
+- [x] **WO11 Combat-only materials** for the best gear. *(Covered by FI2: Scales and the magical parts only come from fighting. Marked done by the user, 2026-12-19.)*
 
 ### Other ideas waiting (from DESIGN.md and earlier talks)
 - [ ] **ID1 Quests,** with guaranteed Lucky Coins as rewards.

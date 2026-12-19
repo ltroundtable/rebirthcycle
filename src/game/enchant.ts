@@ -40,6 +40,13 @@ export function enchantedKey(key: string, id: EnchantId, tier: number): string {
   return itemKey(baseId, quality, { id, tier });
 }
 
+/** The magical parts an elemental enchantment would use (v0.26.0): 5 of whichever kind the Bank has most of, or null. */
+export function enchantParts(state: GameState, def: EnchantDef): { itemId: string; qty: number } | null {
+  if (!def.parts) return null;
+  const best = [...def.parts.itemIds].sort((a, b) => (state.inventory[b] ?? 0) - (state.inventory[a] ?? 0))[0];
+  return { itemId: best, qty: def.parts.qty };
+}
+
 /** Why this can't be done right now, or null. */
 export function enchantProblem(state: GameState, target: EnchantTarget, id: EnchantId, tier: number): string | null {
   const key = enchantTargetKey(state, target);
@@ -54,6 +61,11 @@ export function enchantProblem(state: GameState, target: EnchantTarget, id: Ench
   const essence = essenceId(tier);
   const cost = enchantCost(state);
   if ((state.inventory[essence] ?? 0) < cost) return `You need ${cost} ${ITEMS[essence].name}.`;
+  const parts = enchantParts(state, def);
+  if (parts && (state.inventory[parts.itemId] ?? 0) < parts.qty) {
+    const names = def.parts!.itemIds.map((id) => ITEMS[id]?.name ?? id).join(' or ');
+    return `You need ${parts.qty} ${names}.`;
+  }
   return null;
 }
 
@@ -63,6 +75,8 @@ export function applyEnchant(state: GameState, target: EnchantTarget, id: Enchan
   if (!key) return;
   const made = enchantedKey(key, id, tier);
   removeItem(state, essenceId(tier), enchantCost(state), summary);
+  const parts = enchantParts(state, ENCHANT_BY_ID[id]);
+  if (parts) removeItem(state, parts.itemId, parts.qty, summary);
   if ('worn' in target) {
     state.equipment[target.worn] = made;
   } else {

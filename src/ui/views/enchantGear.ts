@@ -10,7 +10,7 @@ import {
 } from '../../game/data/enchantments';
 import { ITEMS } from '../../game/data/items';
 import { essenceId } from '../../game/data/jewelry';
-import { enchantedKey, enchantLevel, enchantProblem, enchantTargetKey, enchantXp, type EnchantTarget } from '../../game/enchant';
+import { enchantedKey, enchantLevel, enchantParts, enchantProblem, enchantTargetKey, enchantXp, type EnchantTarget } from '../../game/enchant';
 import { itemView, type ItemView } from '../../game/itemInfo';
 import { enchantCost } from '../../game/stars';
 import { GEAR_SLOTS } from '../../game/state';
@@ -55,6 +55,7 @@ export function enchantGearPanel(ctx: AppContext): { el: HTMLElement; render: ()
     const current = enchantedKey(view.key, def.id, tier) === view.key;
     const name = enchantName({ id: def.id, tier });
     const problem = enchantProblem(game.state, target, def.id, tier);
+    const parts = enchantParts(game.state, def);
     return h(
       'div',
       { class: 'enchant-tier' },
@@ -70,6 +71,15 @@ export function enchantGearPanel(ctx: AppContext): { el: HTMLElement; render: ()
               sprite(essence.sprite, 16),
               `${cost}× ${essence.name} (${fmt(have)}) · ${fmt(enchantXp(tier))} XP`,
             ),
+        // Elemental enchantments (v0.26.0) take magical parts too.
+        !locked && parts
+          ? h(
+              'div',
+              { class: `enchant-cost${(game.state.inventory[parts.itemId] ?? 0) < parts.qty ? ' short' : ''}` },
+              sprite(ITEMS[parts.itemId].sprite, 16),
+              `${parts.qty}× ${def.parts!.itemIds.map((id) => ITEMS[id].name).join(' or ')} (${fmt(def.parts!.itemIds.reduce((sum, id) => sum + (game.state.inventory[id] ?? 0), 0))})`,
+            )
+          : null,
       ),
       h(
         'button',
@@ -112,7 +122,7 @@ export function enchantGearPanel(ctx: AppContext): { el: HTMLElement; render: ()
       h(
         'p',
         { class: 'hint' },
-        `Spend ${enchantCost(s)} essence to put an enchantment on a weapon, a shield or a piece of armor. Each item holds one, and a new one replaces the old. It happens at once, and your hero can keep doing something else. Essence comes from Extracting.`,
+        `Spend ${enchantCost(s)} essence to put an enchantment on a weapon, a shield or a piece of armor. Each item holds one, and a new one replaces the old. It happens at once, and your hero can keep doing something else. Essence comes from Extracting. The elemental enchantments (Flame, Tide, Stone, Gale, Radiance and Shadow) also take magical parts from magical enemies, or a Wild Egg for Gale, and add their element to every hit.`,
       ),
       h(
         'div',

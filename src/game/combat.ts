@@ -49,11 +49,12 @@ import {
   REGIONS,
   type EnemyDef,
 } from './data/combat';
-import { ELITE_WINS_FOR_BOSS_AREA, enemyFindKey, regionElites, REGION_OF_ENEMY } from './data/exploration';
+import { ELITE_WINS_FOR_BOSS_AREA, enemyFindKey, exploreArea, regionElites, REGION_OF_ENEMY } from './data/exploration';
 import { GATHERING } from './data/gathering';
-import { findsNeededFor, noteCharted } from './finds';
+import { findsNeededFor, isFound, noteCharted } from './finds';
+import { trophyBonus } from './trophies';
 import { rollQuality } from './quality';
-import { LUCKY_COIN_ID } from './data/items';
+import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID, spellMasteryKey, type SpellDef, type SpellKind } from './data/spells';
 import { foodHealBonus, gearStats, itemView } from './itemInfo';
 import { masteryKey, masteryLevel } from './mastery';
@@ -127,6 +128,9 @@ export interface HeroStats {
   /** Leeching: share of the weapon damage each hand deals that heals the hero. */
   leech: number;
   offhandLeech: number;
+  /** Elemental enchantments on the main-hand weapon and an off-hand dagger (v0.26.0). */
+  element: { type: DamageType; share: number } | null;
+  offhandElement: { type: DamageType; share: number } | null;
   /** Protection: share taken off all damage, after armor and magic resistance. */
   protection: number;
   /** Grasping Gloves (v0.23.0): share of weapon and spell damage that heals, plus more per 10% of HP missing. */
@@ -243,6 +247,8 @@ export function heroStats(state: GameState): HeroStats {
     freeSpell,
     leech: weapon?.leech ?? 0,
     offhandLeech: offhand?.leech ?? 0,
+    element: weapon?.element ?? null,
+    offhandElement: offhand?.element ?? null,
     protection: protection + stars.protection,
     lifesteal,
     lifestealPerMissing,
@@ -455,6 +461,14 @@ function onKill(b: Battle, enemy: EnemyDef): void {
         addItem(state, gem, 1, summary);
         summary.rareFinds.push(gem);
       }
+    } else if (d.options?.length) {
+      // A piece of what an armed enemy carries (v0.26.0), with a quality roll like a fresh craft's.
+      const id = d.options[Math.floor(Math.random() * d.options.length)];
+      const quality = ITEMS[id]?.gear ? rollQuality(0) : 'common';
+      const key = quality === 'common' ? id : `${id}@${quality}`;
+      addItem(state, key, 1, summary);
+      summary.rareFinds.push(key);
+      log(b, `${TheName(enemy)} drops ${itemView(key)?.name ?? 'its gear'}.`);
     } else {
       addItem(state, d.itemId, qty, summary);
     }
@@ -482,6 +496,12 @@ function onKill(b: Battle, enemy: EnemyDef): void {
     summary.luckyCoins++;
     summary.bossCoins.push(enemy.id);
   }
+}
+
+/** An area's regular enemies that are unlocked for the Fight page: "Fight the whole area" picks from these (v0.26.0). */
+export function areaFightPool(state: GameState, areaId: string): string[] {
+  const area = exploreArea(areaId);
+  return area ? area.enemyIds.filter((id) => ENEMIES[id] && isFound(state, enemyFindKey(id))) : [];
 }
 
 /** The tier of the region an enemy lives in (1 if it isn't in one). */
@@ -691,6 +711,8 @@ function situation(b: Battle, hero: HeroStats, enemy: EnemyDef): number {
   const { stars } = hero;
   const half = enemy.maxHp / 2;
   return (
+    // The Trophy Hall (v0.26.0): its area's trophy, or the region's full set.
+    (1 + trophyBonus(b.state, enemy)) *
     (b.state.hero.hp < hero.maxHp / 2 ? 1 + stars.lowHpDamage : 1) *
     (b.c.enemyHp > half ? 1 + stars.opener : b.c.enemyHp < half ? 1 + stars.finisher : 1)
   );
@@ -777,7 +799,7 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   }
 
   if (!enemy) return false;
-  const main: Strike = { damage: hero.damage, magic: hero.magicWeapon, trains: hero.trains, hand: 'main', leech: hero.leech, type: hero.weaponType };
+  const main: Strike = { damage: hero.damage, magic: hero.magicWeapon, trains: hero.trains, hand: 'main', leech: hero.leech, type: hero.weaponType, element: hero.element };
   // The Bear: every 5th weapon attack's main hit is a strong one.
   c.attacks = ((c.attacks || 0) + 1) % STRONG_ATTACK_EVERY;
   const strong = hero.stars.fifthAttack > 0 && c.attacks === 0;
@@ -790,7 +812,7 @@ function finishHeroAction(b: Battle, hero: HeroStats, enemy: EnemyDef | null): b
   // An off-hand dagger strikes right after, with its own roll to hit (it trains Dexterity, as daggers do).
   if (
     hero.offhandDamage > 0 &&
-    weaponStrike(b, hero, enemy, { damage: hero.offhandDamage, magic: false, trains: ['dex'], hand: 'off', leech: hero.offhandLeech, type: hero.offhandType })
+    weaponStrike(b, hero, enemy, { damage: hero.offhandDamage, magic: false, trains: ['dex'], hand: 'off', leech: hero.offhandLeech, type: hero.offhandType, element: hero.offhandElement })
   ) {
     return true;
   }
@@ -815,6 +837,8 @@ interface Strike {
   riposte?: boolean;
   /** Its damage type (v0.22.0), against the enemy's weaknesses and resistances. */
   type: DamageType | null;
+  /** An elemental enchantment (v0.26.0): this share of the strike's damage again, as magic of the element. */
+  element?: { type: DamageType; share: number } | null;
 }
 
 /** One weapon strike, from either hand. Returns true if the enemy was defeated. */
@@ -830,13 +854,23 @@ function weaponStrike(b: Battle, hero: HeroStats, enemy: EnemyDef, strike: Strik
   const through = 1 - hero.stars.pierce;
   const reduction = strike.magic ? magicReduction(enemy.magicResist * through) : armorReduction(enemy.armor * through);
   let dmg = strike.damage * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - reduction) * typeMultiplier(enemy, strike.type) * situation(b, hero, enemy);
-  if (crit) dmg *= hero.critMultiplier;
-  dmg = Math.max(0.5, round1(dmg));
+  // An elemental enchantment adds its share of the strike as magic damage of its element: magic resistance cuts it,
+  // and the enemy's weakness or resistance to the element applies (v0.26.0).
+  let elemental = 0;
+  if (strike.element) {
+    elemental = strike.damage * strike.element.share * variance() * (1 + enemyMasteryBonus(state, enemy.id)) * (1 - magicReduction(enemy.magicResist * through)) * typeMultiplier(enemy, strike.element.type) * situation(b, hero, enemy);
+  }
+  if (crit) {
+    dmg *= hero.critMultiplier;
+    elemental *= hero.critMultiplier;
+  }
+  elemental = round1(elemental);
+  dmg = Math.max(0.5, round1(dmg + elemental));
   // Leeching (and Grasping Gloves) heal from the damage the enemy had left to take. It isn't a spell, so it doesn't train Wisdom.
   const leeched = Math.min((strike.leech + lifestealShare(b, hero)) * Math.min(dmg, c.enemyHp), hero.maxHp - state.hero.hp);
   if (leeched > 0) state.hero.hp += leeched;
   const drained = leeched >= 0.05 ? ` (+${round1(leeched)} HP)` : '';
-  const note = typeNote(enemy, strike.type);
+  const note = typeNote(enemy, strike.type) + (elemental > 0 ? ` (${elemental} of it ${DAMAGE_TYPES[strike.element!.type].name}${typeNote(enemy, strike.element!.type)})` : '');
   if (strike.hand === 'main' && strike.riposte) log(b, `${crit ? 'Critical riposte!' : 'Riposte!'} You hit ${enemy.name} for ${dmg}${note}${drained}, and it has to start its attack over.`);
   else if (strike.hand === 'main') log(b, `${crit ? 'Critical hit!' : 'You hit'} ${enemy.name} ${strike.strong ? 'with all your strength ' : ''}for ${dmg}${note}${drained}.`);
   else log(b, `${crit ? 'Critical! ' : ''}Your ${strike.hand === 'off' ? 'off-hand dagger' : 'extra attack'} hits ${theName(enemy)} for ${dmg}${note}${drained}.`);
@@ -868,7 +902,7 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
   // A Potion of Warding cuts the damage that gets through (Milestone 9).
   const dmg = blocked ? 0 : Math.max(
     0.5,
-    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (1 - hero.protection) * (1 - enemyMasteryGuard(state, enemy.id)) * (blocked ? BLOCKED_DAMAGE_SHARE : 1) * (shrugged ? 0.5 : 1)),
+    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (1 - hero.protection) * (1 - enemyMasteryGuard(state, enemy.id)) * (1 - trophyBonus(state, enemy)) * (blocked ? BLOCKED_DAMAGE_SHARE : 1) * (shrugged ? 0.5 : 1)),
   );
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);
@@ -1009,6 +1043,11 @@ export function advanceCombat(state: GameState, ms: number, summary: Summary): v
       lines: summary.combatLog,
       hooks: {
         timerDone() {
+          // Fighting the whole area (v0.26.0): the next foe is any of its unlocked regular enemies.
+          if (c.areaId) {
+            const pool = areaFightPool(state, c.areaId);
+            if (pool.length) c.enemyId = pool[Math.floor(Math.random() * pool.length)];
+          }
           const enemy = ENEMIES[c.enemyId];
           if (!enemy) return;
           c.enemyHp = enemy.maxHp;

@@ -19,6 +19,8 @@ import { bar, h, setText } from '../dom';
 import { fmt, fmtCountdown, fmtDuration } from '../format';
 import type { AppContext } from '../types';
 import { campScene } from './campScene';
+import { REGIONS } from '../../game/data/combat';
+import { displayProblem, hallShelves, regionSetComplete, regionTrophies, TROPHY_BONUS, TROPHY_SET_BONUS, trophyDisplayed } from '../../game/trophies';
 
 /** Shown above the tabs, where the other tab's hint goes. */
 export const CAMP_HINT =
@@ -29,12 +31,15 @@ export function campPanel(ctx: AppContext): { el: HTMLElement; render: () => voi
   const scene = campScene();
   const healing = h('p', { class: 'camp-healing' });
   const grid = h('div', { class: 'card-grid camp-grid' });
+  // The Trophy Hall's shelves (v0.26.0).
+  const hall = h('div', { class: 'trophy-hall' });
   const el = h(
     'div',
     { class: 'camp-panel' },
     scene.el,
     healing,
     grid,
+    hall,
   );
   let cards: { update: () => void }[] = [];
 
@@ -115,10 +120,69 @@ export function campPanel(ctx: AppContext): { el: HTMLElement; render: () => voi
     for (const c of cards) c.update();
   }
 
+  /** One shelf per region: its trophies, whether each is up, and a button to put it up. */
+  function renderHall() {
+    const s = game.state;
+    const shelves = hallShelves(s);
+    const pct = (n: number) => `${Math.round(n * 100)}%`;
+    hall.replaceChildren(
+      h('h2', { class: 'section-title' }, 'Trophy Hall'),
+      h(
+        'p',
+        { class: 'hint' },
+        shelves
+          ? `Each trophy on its shelf gives +${pct(TROPHY_BONUS)} damage and −${pct(TROPHY_BONUS)} damage taken in its own area. With all four of a region's up, that's +${pct(TROPHY_SET_BONUS)} and −${pct(TROPHY_SET_BONUS)} everywhere in the region. Putting one up uses it, and the hall starts over with the camp each life.`
+          : 'Build the Trophy Hall to put up elites\' and bosses\' trophies: each one makes you hit harder and take less damage in its area.',
+      ),
+      ...REGIONS.filter((r) => r.tier <= Math.max(1, shelves)).map((region) => {
+        const open = shelves >= region.tier;
+        const set = regionSetComplete(s, region.id);
+        return h(
+          'div',
+          { class: `trophy-shelf${set ? ' complete' : ''}` },
+          h('h3', { class: 'area-enemies-title' }, region.name, set ? h('span', { class: 'tier-tab-level' }, 'Set complete') : null),
+          h(
+            'div',
+            { class: 'trophy-row' },
+            ...regionTrophies(region.id).map((id) => {
+              const item = ITEMS[id];
+              const up = trophyDisplayed(s, id);
+              const have = s.inventory[id] ?? 0;
+              const problem = displayProblem(s, id);
+              return h(
+                'div',
+                { class: `trophy-slot${up ? ' up' : ''}` },
+                sprite(item.sprite, 32),
+                h('div', { class: 'trophy-name' }, item.name),
+                up
+                  ? h('div', { class: 'card-meta' }, 'On its shelf')
+                  : h(
+                      'button',
+                      {
+                        type: 'button',
+                        class: `btn small${problem ? '' : ' primary'}`,
+                        disabled: !open || have < 1,
+                        onClick: () => {
+                          const error = game.displayTrophy(id);
+                          ctx.toast(error ?? `${item.name} is up on its shelf.`, error ? 'warn' : 'good');
+                          renderHall();
+                        },
+                      },
+                      open ? `Put it up (${fmt(have)})` : `Hall level ${region.tier}`,
+                    ),
+              );
+            }),
+          ),
+        );
+      }),
+    );
+  }
+
   function render() {
     const made = BUILDINGS.map(makeCard);
     cards = made;
     grid.replaceChildren(...made.map((c) => c.card));
+    renderHall();
     update();
   }
 

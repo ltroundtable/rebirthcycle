@@ -167,36 +167,36 @@ function area(
 export const EXPLORE_AREAS: ExploreAreaDef[] = [
   // Greenmeadow
   area('brookside', 'Brookside', 'greenmeadow', {
-    unlockLevel: 1, eliteId: 'mother_gnaw', eliteLevel: 4, spots: ['wood', 'fish', 'herb', 'stone', 'sand'], enemyIds: ['field_rat', 'brook_crab'], trapLevel: 2,
+    unlockLevel: 1, eliteId: 'mother_gnaw', eliteLevel: 4, spots: ['wood', 'fish', 'herb', 'stone', 'sand'], enemyIds: ['field_rat', 'brook_crab', 'brookside_scrapper'], trapLevel: 2,
     scenery: ['tree_pine', 'scenery_reeds', 'tree_pine'], art: 'fish_shiner', blurb: 'A clear brook under the pines.',
   }),
   area('meadow_hills', 'Meadow Hills', 'greenmeadow', {
-    unlockLevel: 4, eliteId: 'old_tusk', eliteLevel: 7, spots: ['ore', 'hunt', 'herb', 'stone'], enemyIds: ['wild_boar', 'hill_wolf'], trapLevel: 4,
+    unlockLevel: 4, eliteId: 'old_tusk', eliteLevel: 7, spots: ['ore', 'hunt', 'herb', 'stone'], enemyIds: ['wild_boar', 'hill_wolf', 'hills_scout'], trapLevel: 4,
     scenery: ['tree_oak', 'rock_copper', 'tree_oak'], art: 'animal_hare', blurb: 'Rolling hills, wildflowers and a copper seam.',
   }),
   area('old_cairns', 'Old Cairns', 'greenmeadow', {
-    unlockLevel: 7, eliteId: 'cairn_warden', eliteLevel: 10, spots: ['nexus', 'person', 'wood', 'stone'], enemyIds: ['restless_bones', 'cairn_spider'], trapLevel: 6,
+    unlockLevel: 7, eliteId: 'cairn_warden', eliteLevel: 10, spots: ['nexus', 'person', 'wood', 'stone'], enemyIds: ['restless_bones', 'cairn_spider', 'cairns_hexer'], trapLevel: 6,
     scenery: ['scenery_cairn', 'tree_pine', 'scenery_cairn'], art: 'scenery_cairn', blurb: 'Old burial stones by the road, humming with magic.',
   }),
   area('goblin_warren', 'Goblin Warren', 'greenmeadow', {
-    kind: 'boss', bossId: 'goblin_king', spots: ['ore', 'stone'], enemyIds: ['goblin_scrapper', 'goblin_hexer'], trapLevel: 8,
+    kind: 'boss', bossId: 'goblin_king', spots: ['ore', 'stone'], enemyIds: ['goblin_scrapper', 'goblin_scout', 'goblin_hexer', 'goblin_brute'], trapLevel: 8,
     scenery: ['scenery_hut', 'rock_copper', 'scenery_hut'], art: 'scenery_hut', blurb: 'Tunnels full of goblins, and their king.',
   }),
   // Mirewood
   area('birchwater', 'Birchwater', 'mirewood', {
-    unlockLevel: 10, eliteId: 'gulper', eliteLevel: 13, spots: ['wood', 'hunt', 'person', 'stone', 'sand'], enemyIds: ['bog_toad', 'mire_leech'], trapLevel: 12,
+    unlockLevel: 10, eliteId: 'gulper', eliteLevel: 13, spots: ['wood', 'hunt', 'person', 'stone', 'sand'], enemyIds: ['bog_toad', 'mire_leech', 'cutpurse'], trapLevel: 12,
     scenery: ['tree_birch', 'scenery_reeds', 'tree_birch'], art: 'tree_birch', blurb: 'Birch groves along the causeways into the marsh.',
   }),
   area('deep_fen', 'The Deep Fen', 'mirewood', {
-    unlockLevel: 13, eliteId: 'lanternjaw', eliteLevel: 16, spots: ['ore', 'fish', 'herb', 'stone'], enemyIds: ['marsh_lurker', 'will_o_wisp'], trapLevel: 15,
+    unlockLevel: 13, eliteId: 'lanternjaw', eliteLevel: 16, spots: ['ore', 'fish', 'herb', 'stone'], enemyIds: ['marsh_lurker', 'will_o_wisp', 'sniper'], trapLevel: 15,
     scenery: ['scenery_reeds', 'rock_iron', 'scenery_reeds'], art: 'scenery_reeds', blurb: 'Dark water, bog iron and things with glowing eyes.',
   }),
   area('sunken_court', 'The Sunken Court', 'mirewood', {
-    unlockLevel: 16, eliteId: 'mire_king', eliteLevel: 19, spots: ['nexus', 'wood', 'herb', 'stone'], enemyIds: ['fen_witch', 'drowned_knight'], trapLevel: 18,
+    unlockLevel: 16, eliteId: 'mire_king', eliteLevel: 19, spots: ['nexus', 'wood', 'herb', 'stone'], enemyIds: ['fen_witch', 'drowned_knight', 'trickster'], trapLevel: 18,
     scenery: ['scenery_ruin', 'scenery_reeds', 'scenery_ruin'], art: 'scenery_ruin', blurb: 'A drowned palace, where the Mire King still holds court.',
   }),
   area('bandit_stronghold', 'Bandit Stronghold', 'mirewood', {
-    kind: 'boss', bossId: 'bandit_captain', spots: ['ore', 'stone'], enemyIds: ['road_bandit', 'bandit_archer'], trapLevel: 21,
+    kind: 'boss', bossId: 'bandit_captain', spots: ['ore', 'stone'], enemyIds: ['road_bandit', 'bandit_archer', 'stronghold_trickster', 'guard_dog'], trapLevel: 21,
     scenery: ['scenery_palisade', 'tree_birch', 'scenery_palisade'], art: 'scenery_palisade', blurb: 'A palisade on stilts, where the bandits keep their loot.',
   }),
   // Cinder

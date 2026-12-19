@@ -69,7 +69,8 @@ const LIFE_CLASSES = (process.env.PACE_CLASSES ?? 'warrior,rogue,guardian').spli
 const STUDY_EVERY = Number(process.env.PACE_STUDY ?? 0);
 /** Skills it buys planet upgrades for, in the order it uses them most. PACE_PLANETS=0 saves all light for the class. */
 const PLANET_ORDER: SkillId[] = (process.env.PACE_PLANETS ?? '1') === '1' ? ['exploration', 'cooking', 'fishing', 'mining', 'smithing', 'woodcutting', 'construction', 'extracting', 'foraging'] : [];
-const CAMP_PLAN = BUILDINGS.filter((b) => USE_FARM || (b.id !== 'garden' && b.id !== 'pasture'));
+// The bot doesn't put trophies up, so it doesn't build the Trophy Hall (v0.26.0).
+const CAMP_PLAN = BUILDINGS.filter((b) => b.id !== 'trophy_hall' && (USE_FARM || (b.id !== 'garden' && b.id !== 'pasture')));
 
 type Kind = 'explore' | 'gather' | 'craft' | 'rest';
 interface Step { kind: Kind; label: string; skill?: SkillId; start(): string | null; done(): boolean; end?(): void }

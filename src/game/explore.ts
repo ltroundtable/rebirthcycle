@@ -34,7 +34,7 @@ import {
   type EncounterWeights,
   type ExploreAreaDef,
 } from './data/exploration';
-import { findNode, GATHERING } from './data/gathering';
+import { findNode, GATHERING, masteryNodeId } from './data/gathering';
 import { takeStealHit } from './steal';
 import { ITEMS } from './data/items';
 import { GRAVE_CHANCE } from './data/rebirth';
@@ -307,7 +307,9 @@ function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, su
   const node = spot ? findNode(spot.skill, spot.nodeId) : undefined;
   if (!spot || !node) return 0;
   const qty = spot.rich ? RICH_MULTIPLIER : 1;
-  const key = masteryKey(spot.skill, node.id);
+  // A stone or sand spot trains the Stone vein's or Sand Pit's mastery (v0.26.0 hotfix).
+  const key = masteryKey(spot.skill, masteryNodeId(node));
+  const masteryName = node.exploreOnly ? (findNode(spot.skill, masteryNodeId(node))?.name ?? node.name) : node.name;
   const xpBefore = state.skills[spot.skill].xp;
   const masteryBefore = state.mastery[key] ?? 0;
   if (node.mark) {
@@ -335,7 +337,7 @@ function finishSpot(state: GameState, ex: ExploreState, area: ExploreAreaDef, su
   journal(
     summary,
     `${SPOT_WORDS[spot.skill].past} ${spot.rich ? `a rich ${spotName(spot.skill, node.name)}` : aOrAn(spotName(spot.skill, node.name))}: ` +
-      `${gotText}${doubled ? ' (doubled by your Storehouse)' : ''}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${node.name} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`,
+      `${gotText}${doubled ? ' (doubled by your Storehouse)' : ''}, +${xpGained} ${SKILLS[spot.skill].name} XP, +${masteryGained} ${masteryName} mastery XP, ${gainFindXp(state, findXp(area) * qty, summary)}.`,
   );
   return 0;
 }

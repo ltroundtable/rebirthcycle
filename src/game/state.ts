@@ -49,8 +49,11 @@ import { noTools } from './data/towns';
  * v25: materials (rework step 1): one Plank, hides and furs by weight, three meats, a seed for every crop, bottled
  *      potions, one combat potion slot (the Poison joins it) and a skill potion (`skillPotionKey`, `buffs.skillPotion`,
  *      `longBrews`). Old items, mastery and picks move to the new ones.
+ * v26: enemy loot and trophies (rework step 2): `trophyHall`, `combat.areaId` (fighting the whole area), new enemies
+ *      in the areas (charted areas get them unlocked), and stone and sand spots' mastery moves to the Stone vein and
+ *      Sand Pit.
  */
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';
@@ -77,6 +80,8 @@ export interface HeroAction {
  */
 export interface CombatState {
   enemyId: string;
+  /** "Fight the whole area" (v0.26.0): each new foe is one of this area's unlocked regular enemies. Unset: one enemy. */
+  areaId?: string;
   enemyHp: number;
   /** The hero's current action, or null when idle (between enemies with nothing to cast). */
   heroAction: HeroAction | null;
@@ -218,6 +223,8 @@ export interface GameState {
     /** The skill potion the hero drank (v0.25.0), and actions of its skills left. */
     skillPotion: { itemId: string; actionsLeft: number } | null;
   };
+  /** Trophies on the Trophy Hall's shelves in this life (v0.26.0): item ids. They start over with the camp. */
+  trophyHall: string[];
   /** The skill potion drunk when none is active and one of its skills is worked (v0.25.0), or null. */
   skillPotionKey: string | null;
   /**
@@ -335,6 +342,7 @@ export function newGame(now: number): GameState {
     buffs: { shrineMs: 0, potion: null, poison: null, skillPotion: null },
     skillPotionKey: null,
     longBrews: {},
+    trophyHall: [],
     hero: { hp: HP_BASE + HP_PER_CON, mana: MANA_BASE + MANA_PER_INT },
     // Magic is available from the start, so the first spells start in their slots.
     combatSettings: { foodKey: null, eatBelow: 0.4, attackSpell: 'ember_dart', supportSpell: 'mend', healBelow: 0.6, potionKey: null, poisonKey: null },

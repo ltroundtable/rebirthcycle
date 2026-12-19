@@ -32,7 +32,7 @@ import {
 import { BURNT_FISH_ID, burnChance, CRAFTING, findRecipe, type Recipe } from './data/crafting';
 import { areaForFind, areaNamesForFind, exploreArea, gatherFindKey } from './data/exploration';
 import { ANIMALS_RAISED, CROP_BY_ID, RAISED_BY_ID } from './data/growing';
-import { findNode, GATHERING, LUCKY_COIN_CHANCE, type GatherNode, type RareFindTable } from './data/gathering';
+import { findNode, GATHERING, LUCKY_COIN_CHANCE, masteryNodeId, type GatherNode, type RareFindTable } from './data/gathering';
 import { ITEMS, LUCKY_COIN_ID } from './data/items';
 import { SPELL_BY_ID } from './data/spells';
 import { buildingCost, buildProblem, campBonus } from './buildings';
@@ -192,7 +192,7 @@ export function nodeTier(_skillId: GatheringSkillId, node: GatherNode): number {
 
 /** Chance that a spot's mastery doubles the haul: 1% per level (v0.24.0). */
 export function doubleHaulChance(state: GameState, skillId: GatheringSkillId, node: GatherNode): number {
-  return masteryLevel(state.mastery[masteryKey(skillId, node.id)] ?? 0) * DOUBLE_HAUL_PER_LEVEL;
+  return masteryLevel(state.mastery[masteryKey(skillId, masteryNodeId(node))] ?? 0) * DOUBLE_HAUL_PER_LEVEL;
 }
 
 /**
@@ -248,7 +248,7 @@ export function gatherRewards(
       summary.rareFinds.push(found);
     }
   }
-  finishAction(st, summary, masteryKey(skillId, node.id), node.durationMs / 1000, node.xp, def.trains, {
+  finishAction(st, summary, masteryKey(skillId, masteryNodeId(node)), node.durationMs / 1000, node.xp, def.trains, {
     attributeMultiplier: m,
     rollCoin: options.rollCoin,
     tier: nodeTier(skillId, node),
@@ -348,7 +348,7 @@ export function gatherBlockedReason(state: GameState, skillId: GatheringSkillId,
 
 /** One gathering action's time, after that spot's mastery speed-up, the skill's tool, its planet and Quick Hands. */
 export function gatherDurationMs(state: GameState, skillId: GatheringSkillId, node: GatherNode): number {
-  const mastery = masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey(skillId, node.id)] ?? 0));
+  const mastery = masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey(skillId, masteryNodeId(node))] ?? 0));
   return node.durationMs * mastery * toolMultiplier(state, skillId) * planetSpeed(state, skillId) * quickHandsMultiplier(state);
 }
 

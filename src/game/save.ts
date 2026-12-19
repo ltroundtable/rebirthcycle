@@ -5,7 +5,8 @@ import { PLANET_UPGRADE_BY_KEY } from './data/astrology';
 import { CLASS_BY_ID, isClassId, STAR_BY_KEY, STRONG_ATTACK_EVERY } from './data/classes';
 import { BOW_OPENING_MS, ENEMIES } from './data/combat';
 import { enemyFindKey, exploreArea, isFindKey, regionAreas, WALK_MS } from './data/exploration';
-import { findNode } from './data/gathering';
+import { findNode, GATHERING } from './data/gathering';
+import { TROPHY_OF } from './trophies';
 import { isFound, noteCharted } from './finds';
 import { attributeXpForLevel, MAX_ATTRIBUTE_LEVEL } from './attributes';
 import { TRAINED_ATTRIBUTE_IDS } from './data/attributes';
@@ -186,6 +187,8 @@ function sanitizeBattle(v: Record<string, unknown>, version: number, exploring: 
   if (!enemy && !exploring) return null;
   const fight: CombatState = {
     enemyId: enemy ? enemyId : '',
+    // Fighting the whole area (save v26).
+    ...(typeof v.areaId === 'string' && exploreArea(v.areaId) && !exploring ? { areaId: v.areaId } : {}),
     enemyHp: enemy ? Math.min(enemy.maxHp, nonNegative(v.enemyHp, enemy.maxHp)) : 0,
     // Saves before v9 had separate weapon and spell timers: the fight just starts a fresh action bar.
     heroAction: version >= 9 ? sanitizeHeroAction(v.heroAction) : null,
@@ -365,10 +368,43 @@ function unlockStoneAndSand(state: GameState): void {
   };
   if (['copper', 'iron', 'cobalt'].some((id) => isFound(state, gatherFindKey('mining', id)))) unlock(stoneKey);
   for (const area of EXPLORE_AREAS) {
-    const others = areaFindKeys(area).filter((key) => key !== stoneKey && key !== sandKey);
+    // Enemies added in v26 don't count either: an area charted before had none of them.
+    const added = new Set(V26_ENEMIES.map(enemyFindKey));
+    const others = areaFindKeys(area).filter((key) => key !== stoneKey && key !== sandKey && !added.has(key));
     if (!others.every((key) => isFound(state, key))) continue;
     if (areaFindKeys(area).includes(stoneKey)) unlock(stoneKey);
     if (areaFindKeys(area).includes(sandKey)) unlock(sandKey);
+  }
+}
+
+/** Save v26 hotfix: a region's stone and sand spots trained their own mastery; it moves to the Stone vein and Sand Pit. */
+function mergeSpotMastery(raw: Record<string, unknown>): Record<string, unknown> {
+  if (!isObject(raw.mastery)) return raw;
+  const mastery: Record<string, unknown> = { ...raw.mastery };
+  for (const node of GATHERING.mining.nodes) {
+    if (!node.exploreOnly) continue;
+    const from = `mining:${node.id}`;
+    const to = `mining:${node.exploreOnly.unlocks}`;
+    const xp = mastery[from];
+    delete mastery[from];
+    if (typeof xp === 'number' && xp > 0) mastery[to] = (typeof mastery[to] === 'number' ? (mastery[to] as number) : 0) + xp;
+  }
+  return { ...raw, mastery };
+}
+
+/** Enemies that joined areas in v0.26.0. An area charted before keeps them unlocked, so it keeps its elite. */
+const V26_ENEMIES = ['brookside_scrapper', 'hills_scout', 'cairns_hexer', 'goblin_scout', 'goblin_brute', 'cutpurse', 'sniper', 'trickster', 'stronghold_trickster', 'guard_dog'];
+
+function unlockNewEnemies(state: GameState): void {
+  const fresh = new Set(V26_ENEMIES.map(enemyFindKey));
+  for (const area of EXPLORE_AREAS) {
+    const keys = areaFindKeys(area);
+    const old = keys.filter((key) => !fresh.has(key));
+    if (old.length === keys.length || !old.every((key) => isFound(state, key))) continue;
+    for (const key of keys.filter((k) => fresh.has(k))) {
+      const need = findsNeededFor(state, key);
+      if (need !== null) state.found[key] = Math.max(state.found[key] ?? 0, need);
+    }
   }
 }
 
@@ -386,6 +422,8 @@ function sanitize(input: unknown, now: number): GameState {
 
   // v25: the materials rework renamed and merged items (see upgradeToMaterials).
   if (version < 25) raw = upgradeToMaterials(raw);
+  // v26: stone and sand spots' mastery joins the Stone vein's and Sand Pit's.
+  if (version < 26) raw = mergeSpotMastery(raw);
 
   const state = newGame(now);
   state.createdAt = nonNegative(raw.createdAt, now);
@@ -592,6 +630,10 @@ function sanitize(input: unknown, now: number): GameState {
   state.stats.areasCharted = ids(stats.areasCharted, (id) => !!exploreArea(id));
   if (version < 23) noteCharted(state);
   if (version < 25) unlockStoneAndSand(state);
+  if (version < 26) unlockNewEnemies(state);
+  // The Trophy Hall's shelves (save v26).
+  const hall = Array.isArray(raw.trophyHall) ? raw.trophyHall : [];
+  state.trophyHall = hall.filter((id, i): id is string => typeof id === 'string' && Object.values(TROPHY_OF).includes(id) && hall.indexOf(id) === i);
   state.stats.steals = Math.floor(nonNegative(stats.steals));
   state.stats.townsReached = ids(stats.townsReached, (id) => !!TOWN_BY_ID[id]);
 

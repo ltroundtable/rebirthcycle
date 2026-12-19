@@ -246,7 +246,33 @@ export function fightView(ctx: AppContext): View {
       return h(
         'section',
         { class: 'area-enemies' },
-        h('h3', { class: 'area-enemies-title' }, sprite(area.art, 18), area.name, area.kind === 'boss' ? h('span', { class: 'tier-tab-level' }, 'Boss area') : null),
+        h(
+          'h3',
+          { class: 'area-enemies-title' },
+          sprite(area.art, 18),
+          area.name,
+          area.kind === 'boss' ? h('span', { class: 'tier-tab-level' }, 'Boss area') : null,
+          // v0.26.0: fight every unlocked enemy of the area, a random one each time.
+          h(
+            'button',
+            {
+              type: 'button',
+              class: `btn small area-fight-btn${game.state.combat?.areaId === area.id ? ' primary' : ''}`,
+              title: 'Each new foe is one of this area\'s unlocked enemies, at random (not its elite).',
+              onClick: () => {
+                if (game.state.combat?.areaId === area.id) {
+                  game.retreat();
+                  renderCards();
+                  return;
+                }
+                const error = game.startAreaFight(area.id);
+                if (error) ctx.toast(error, 'warn');
+                renderCards();
+              },
+            },
+            game.state.combat?.areaId === area.id ? 'Fighting the whole area' : 'Fight the whole area',
+          ),
+        ),
         h('div', { class: 'card-grid enemy-grid' }, ...made.map((c) => c.card)),
       );
     });

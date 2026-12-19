@@ -1170,9 +1170,11 @@ h3 {
   gap: 4px;
 }
 
+/* v0.26.0: bosses take the gold border elites had; elites get a mid-blue one. */
 .enemy-card.boss {
   border-style: double;
   border-width: 3px;
+  border-color: var(--accent-2);
 }
 
 .boss-coin {
@@ -2276,6 +2278,7 @@ textarea.code[hidden] {
 .find-row.boss {
   border-style: double;
   border-width: 3px;
+  border-color: var(--accent-2);
 }
 
 .find-main {
@@ -3861,7 +3864,43 @@ textarea.code[hidden] {
 
 .enemy-card.elite,
 .find-row.elite {
+  border-color: #5c9ef2;
+}
+
+/* The Trophy Hall's shelves (v0.26.0). */
+.trophy-hall {
+  margin-top: 18px;
+}
+.trophy-shelf {
+  margin: 10px 0;
+}
+.trophy-shelf.complete .area-enemies-title {
+  color: var(--accent-2);
+}
+.trophy-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trophy-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 132px;
+  padding: 8px;
+  border: 1px solid var(--border, #3a3448);
+  border-radius: 8px;
+  text-align: center;
+}
+.trophy-slot.up {
   border-color: var(--accent-2);
+}
+.trophy-name {
+  font-size: 12px;
+}
+.area-fight-btn {
+  margin-left: auto;
 }
 
 .unique-line {

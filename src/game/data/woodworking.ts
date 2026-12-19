@@ -49,6 +49,9 @@ export const WOODWORKING_WEAPON_TYPES = WOOD_TYPES.filter((w) => w.slot === 'wea
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
+// v0.26.0 hotfix: in level order everywhere they're listed.
+WOOD_TYPES.sort((a, b) => a.levelOffset - b.levelOffset);
+
 export const WOODWORKING_ITEMS: ItemDef[] = [];
 export const WOODWORKING_RECIPES: Recipe[] = [];
 

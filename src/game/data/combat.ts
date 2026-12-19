@@ -3,12 +3,16 @@
 import type { SpriteId } from '../../art/spriteData';
 import type { DamageType } from './damage';
 
-/** A possible drop. `gem` rolls one gem from the Mining gem table. */
+/**
+ * A possible drop. `gem` rolls one gem from the Mining gem table. With `options` (v0.26.0), one of them at random:
+ * the piece of gear an armed enemy carries, which rolls a quality like a crafted one.
+ */
 export interface DropDef {
   itemId: string | 'gem';
   chance: number;
   min: number;
   max: number;
+  options?: string[];
 }
 
 /**
@@ -109,12 +113,12 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   },
   // Goblin Warren (the boss area)
   {
-    id: 'goblin_scrapper', name: 'Goblin Scrapper', areaId: 'goblin_warren', level: 7, masteryPerKill: 175, maxHp: 110, damage: 10, attackMs: 2200, armor: 5, magicResist: 2, attackType: 'physical',
+    id: 'goblin_scrapper', name: 'Goblin Scrapper', areaId: 'goblin_warren', level: 6, masteryPerKill: 150, maxHp: 95, damage: 9, attackMs: 2200, armor: 5, magicResist: 2, attackType: 'physical',
     sprite: 'enemy_goblin_scrapper', boss: false, description: 'Small, mean and armed with whatever it found.',
     drops: [drop('gold', 1, 8, 20), drop('copper_ore', 0.6, 2, 5), drop('pine_log', 0.4, 2, 4), drop('gem', 0.05)],
   },
   {
-    id: 'goblin_hexer', name: 'Goblin Hexer', areaId: 'goblin_warren', level: 8, masteryPerKill: 225, maxHp: 120, damage: 12, attackMs: 2400, armor: 3, magicResist: 10, attackType: 'magic',
+    id: 'goblin_hexer', name: 'Goblin Hexer', areaId: 'goblin_warren', level: 6, masteryPerKill: 150, maxHp: 100, damage: 10, attackMs: 2400, armor: 3, magicResist: 10, attackType: 'magic',
     sprite: 'enemy_goblin_hexer', boss: false, description: 'Mutters curses. Some of them work.',
     drops: [drop('gold', 1, 10, 25), drop('lesser_essence', 0.5, 2, 4), drop('sunpetal', 0.4, 2, 4), drop('gem', 0.06)],
   },
@@ -176,12 +180,13 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   },
   // Bandit Stronghold (the boss area). The bandits moved here from Greenmeadow in v0.23.0.
   {
-    id: 'road_bandit', name: 'Road Bandit', areaId: 'bandit_stronghold', level: 19, masteryPerKill: 400, maxHp: 380, damage: 38, attackMs: 2400, armor: 14, magicResist: 8, attackType: 'physical',
-    sprite: 'enemy_road_bandit', boss: false, description: 'Robs travellers on the causeways through the marsh.',
+    // v0.26.0: the Road Bandit became the Cutpurse and the Bandit Archer the Sniper (the ids stay, and their records).
+    id: 'road_bandit', name: 'Cutpurse', areaId: 'bandit_stronghold', level: 19, masteryPerKill: 400, maxHp: 380, damage: 38, attackMs: 2400, armor: 14, magicResist: 8, attackType: 'physical',
+    sprite: 'enemy_road_bandit', boss: false, description: 'Quick hands and two quick knives.',
     drops: [drop('gold', 1, 25, 60), drop('iron_ore', 0.6, 3, 6), drop('birch_log', 0.4, 2, 5), drop('gem', 0.06)],
   },
   {
-    id: 'bandit_archer', name: 'Bandit Archer', areaId: 'bandit_stronghold', level: 21, masteryPerKill: 450, maxHp: 360, damage: 40, attackMs: 2600, armor: 10, magicResist: 10, attackType: 'physical', ranged: true,
+    id: 'bandit_archer', name: 'Sniper', areaId: 'bandit_stronghold', level: 21, masteryPerKill: 450, maxHp: 360, damage: 40, attackMs: 2600, armor: 10, magicResist: 10, attackType: 'physical', ranged: true,
     sprite: 'enemy_bandit_archer', boss: false, description: 'Shoots first. Asks for your purse second.',
     drops: [drop('gold', 1, 25, 60), drop('raw_trout', 0.5, 3, 6), drop('light_hide', 0.4, 2, 4), drop('gem', 0.07)],
   },
@@ -258,7 +263,113 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
     drops: [drop('drake_scale', 1), drop('cobalt_ore', 1, 10, 20), drop('gem', 0.25)],
     unique: { itemId: 'cinder_crown', chance: UNIQUE_CHANCE },
   },
+
+  // ======== v0.26.0 (rework point FI1): goblins across Greenmeadow, rogues across Mirewood ========
+  {
+    id: 'brookside_scrapper', name: 'Goblin Scrapper', areaId: 'brookside', level: 3, masteryPerKill: 75, maxHp: 45, damage: 5, attackMs: 2200, armor: 3, magicResist: 1, attackType: 'physical',
+    sprite: 'enemy_goblin_scrapper', boss: false, description: 'Out of the Warren to see what the brook has. Mostly trouble.', drops: [],
+  },
+  {
+    id: 'hills_scout', name: 'Goblin Scout', areaId: 'meadow_hills', level: 4, masteryPerKill: 100, maxHp: 50, damage: 6, attackMs: 2400, armor: 2, magicResist: 1, attackType: 'physical', ranged: true,
+    sprite: 'enemy_goblin_scout', boss: false, description: 'A goblin with a bow, watching the hills for the King.', drops: [],
+  },
+  {
+    id: 'cairns_hexer', name: 'Goblin Hexer', areaId: 'old_cairns', level: 5, masteryPerKill: 125, maxHp: 70, damage: 8, attackMs: 2400, armor: 2, magicResist: 8, attackType: 'magic',
+    sprite: 'enemy_goblin_hexer', boss: false, description: 'Digging among the old stones for curses worth keeping.', drops: [],
+  },
+  {
+    id: 'goblin_scout', name: 'Goblin Scout', areaId: 'goblin_warren', level: 6, masteryPerKill: 150, maxHp: 85, damage: 9, attackMs: 2400, armor: 3, magicResist: 2, attackType: 'physical', ranged: true,
+    sprite: 'enemy_goblin_scout', boss: false, description: 'Shoots from the dark of the tunnels.', drops: [],
+  },
+  {
+    id: 'goblin_brute', name: 'Goblin Brute', areaId: 'goblin_warren', level: 8, masteryPerKill: 225, maxHp: 160, damage: 14, attackMs: 3000, armor: 8, magicResist: 3, attackType: 'physical',
+    sprite: 'enemy_goblin_brute', boss: false, description: 'A goblin that kept eating. Not as big as the King, and very sore about it.', drops: [],
+  },
+  {
+    id: 'cutpurse', name: 'Cutpurse', areaId: 'birchwater', level: 11, masteryPerKill: 125, maxHp: 140, damage: 15, attackMs: 1800, armor: 6, magicResist: 6, attackType: 'physical',
+    sprite: 'enemy_road_bandit', boss: false, description: 'Works the causeways with two quick knives.', drops: [],
+  },
+  {
+    id: 'sniper', name: 'Sniper', areaId: 'deep_fen', level: 15, masteryPerKill: 250, maxHp: 200, damage: 24, attackMs: 2600, armor: 8, magicResist: 8, attackType: 'physical', ranged: true,
+    sprite: 'enemy_bandit_archer', boss: false, description: 'Waits in the reeds for a clear shot.', drops: [],
+  },
+  {
+    id: 'trickster', name: 'Trickster', areaId: 'sunken_court', level: 17, masteryPerKill: 325, maxHp: 280, damage: 30, attackMs: 2200, armor: 8, magicResist: 22, attackType: 'magic',
+    sprite: 'enemy_trickster', boss: false, description: 'A rogue who learned a few spells, and uses them on purses.', drops: [],
+  },
+  {
+    id: 'stronghold_trickster', name: 'Trickster', areaId: 'bandit_stronghold', level: 20, masteryPerKill: 425, maxHp: 380, damage: 38, attackMs: 2200, armor: 10, magicResist: 26, attackType: 'magic',
+    sprite: 'enemy_trickster', boss: false, description: 'Keeps the Captain\'s secrets, and a few of their own.', drops: [],
+  },
+  {
+    id: 'guard_dog', name: 'Guard Dog', areaId: 'bandit_stronghold', level: 20, masteryPerKill: 425, maxHp: 400, damage: 36, attackMs: 1800, armor: 10, magicResist: 8, attackType: 'physical',
+    sprite: 'enemy_guard_dog', boss: false, description: 'Big, loud and not at all friendly.', drops: [],
+  },
 ];
+
+// ---- Loot (v0.26.0, rework point FI2) ----
+// Beasts always drop their meat and their hide, fur or Scales; armed people always drop gold and now and then a piece
+// of what they carry; magical enemies always drop essence and now and then their own part. Gems only from people,
+// golems, elites and bosses. Elites' trophies drop with 25% of wins and bosses' with 50%.
+const TROPHY_ELITE = 0.25;
+const TROPHY_BOSS = 0.5;
+const GEAR = 0.03;
+const PART = 0.2;
+const gear = (chance: number, ...options: string[]): DropDef => ({ itemId: options[0], chance, min: 1, max: 1, options });
+const metal = (m: string, kinds: string[]) => kinds.map((k) => `${m}_${k}`);
+const ALL_METAL = ['dagger', 'helmet', 'boots', 'gauntlets', 'sword', 'rapier', 'mace', 'chestplate'];
+
+const LOOT: Record<string, DropDef[]> = {
+  // Greenmeadow
+  field_rat: [drop('meat_chunk', 1), drop('light_fur', 1), drop('bones', 0.2)],
+  brook_crab: [drop('meat_chunk', 1)],
+  wild_boar: [drop('thick_meat', 1), drop('light_hide', 1, 2), drop('bones', 0.3)],
+  hill_wolf: [drop('meat_chunk', 1, 2), drop('light_hide', 1), drop('light_fur', 1), drop('bones', 0.3)],
+  restless_bones: [drop('lesser_essence', 1, 1, 2), drop('bones', 1, 2, 4), drop('grave_dust', PART)],
+  cairn_spider: [drop('nettle_fibre', 1, 1, 3), drop('lesser_essence', 0.3)],
+  brookside_scrapper: [drop('gold', 1, 4, 10), gear(GEAR, 'copper_dagger', 'copper_sword'), drop('gem', 0.04)],
+  hills_scout: [drop('gold', 1, 5, 12), gear(GEAR, 'pine_shortbow'), drop('gem', 0.04)],
+  cairns_hexer: [drop('gold', 1, 6, 14), drop('lesser_essence', 1, 1, 3), drop('hex_charm', PART), drop('gem', 0.05)],
+  goblin_scrapper: [drop('gold', 1, 8, 20), gear(GEAR, 'copper_dagger', 'copper_sword'), drop('gem', 0.05)],
+  goblin_scout: [drop('gold', 1, 8, 18), gear(GEAR, 'pine_shortbow'), drop('gem', 0.05)],
+  goblin_hexer: [drop('gold', 1, 10, 25), drop('lesser_essence', 1, 2, 4), drop('hex_charm', PART), drop('gem', 0.06)],
+  goblin_brute: [drop('gold', 1, 15, 30), gear(GEAR, 'copper_mace'), drop('gem', 0.06)],
+  mother_gnaw: [drop('mother_gnaws_tail', TROPHY_ELITE), drop('meat_chunk', 1, 3), drop('light_fur', 1, 3), drop('bones', 1, 2), drop('gem', 0.06)],
+  old_tusk: [drop('old_tusks_tusk', TROPHY_ELITE), drop('thick_meat', 1, 3), drop('light_hide', 1, 5), drop('bones', 1, 2), drop('gem', 0.08)],
+  cairn_warden: [drop('wardens_seal', TROPHY_ELITE), drop('lesser_essence', 1, 3, 6), drop('grave_dust', 1), drop('gold', 1, 15, 35), drop('gem', 0.1)],
+  goblin_king: [drop('goblin_kings_tooth', TROPHY_BOSS), drop('gold', 1, 120, 180), gear(0.25, ...metal('copper', ALL_METAL)), drop('gem', 0.15)],
+  // Mirewood
+  bog_toad: [drop('meat_chunk', 1), drop('bones', 0.2)],
+  mire_leech: [drop('meat_chunk', 1)],
+  marsh_lurker: [drop('thick_meat', 1), drop('light_hide', 1, 2), drop('scales', 0.25), drop('bones', 0.3)],
+  will_o_wisp: [drop('greater_essence', 1, 1, 2), drop('marshmint', 0.4, 1, 3), drop('wisp_glow', PART)],
+  fen_witch: [drop('gold', 1, 15, 45), drop('greater_essence', 1, 1, 2), drop('witchs_knot', PART), drop('gem', 0.04)],
+  drowned_knight: [drop('gold', 1, 15, 35), gear(GEAR, ...metal('iron', ['helmet', 'chestplate', 'boots', 'gauntlets'])), drop('bones', 0.3), drop('gem', 0.04)],
+  cutpurse: [drop('gold', 1, 12, 30), gear(GEAR, 'iron_dagger'), drop('gem', 0.04)],
+  sniper: [drop('gold', 1, 15, 40), gear(GEAR, 'birch_shortbow', 'birch_longbow'), drop('gem', 0.05)],
+  trickster: [drop('gold', 1, 15, 45), drop('greater_essence', 1, 1, 2), drop('hex_charm', PART), drop('gem', 0.05)],
+  road_bandit: [drop('gold', 1, 25, 60), gear(GEAR, 'iron_dagger'), drop('gem', 0.06)],
+  bandit_archer: [drop('gold', 1, 25, 60), gear(GEAR, 'birch_shortbow', 'birch_longbow'), drop('gem', 0.07)],
+  stronghold_trickster: [drop('gold', 1, 25, 60), drop('greater_essence', 1, 1, 3), drop('hex_charm', PART), drop('gem', 0.06)],
+  guard_dog: [drop('meat_chunk', 1, 2), drop('light_hide', 1), drop('light_fur', 1), drop('bones', 0.3)],
+  gulper: [drop('gulpers_stone', TROPHY_ELITE), drop('meat_chunk', 1, 3), drop('bones', 1, 2), drop('gem', 0.1)],
+  lanternjaw: [drop('lanternjaws_lure', TROPHY_ELITE), drop('thick_meat', 1, 3), drop('light_hide', 1, 4), drop('scales', 1, 3), drop('gem', 0.12)],
+  mire_king: [drop('mire_crown', TROPHY_ELITE), drop('gold', 1, 50, 130), drop('greater_essence', 1, 3, 6), drop('grave_dust', 1), drop('gem', 0.12)],
+  bandit_captain: [drop('captains_badge', TROPHY_BOSS), drop('gold', 1, 300, 500), gear(0.25, ...metal('iron', ALL_METAL)), drop('gem', 0.2)],
+  // Cinder (its region pass comes later)
+  cave_bat: [drop('meat_chunk', 1), drop('thick_fur', 1)],
+  ash_lizard: [drop('meat_chunk', 1, 2), drop('scales', 1), drop('bones', 0.3)],
+  charred_husk: [drop('pure_essence', 1, 1, 2), drop('oak_log', 0.6, 2, 4), drop('cinder_ash', PART)],
+  rock_golem: [drop('cobalt_ore', 1, 2, 5), drop('stone', 1, 3, 6), drop('golem_core', PART), drop('gem', 0.06)],
+  magma_slug: [drop('meat_chunk', 1, 2), drop('pure_essence', 0.3)],
+  ember_imp: [drop('gold', 1, 40, 120), drop('pure_essence', 1, 1, 2), drop('imp_horn', PART), drop('gem', 0.05)],
+  cinder_wyrmling: [drop('thick_meat', 1), drop('scales', 1, 2), drop('bones', 0.3)],
+  ash_cultist: [drop('gold', 1, 60, 140), drop('pure_essence', 1, 2, 4), gear(GEAR, 'oak_staff', 'oak_wand'), drop('gem', 0.08)],
+  scorchback: [drop('scorchback_plate', TROPHY_ELITE), drop('thick_meat', 1, 3), drop('scales', 1, 4), drop('gem', 0.15)],
+  kiln_golem: [drop('kiln_heart', TROPHY_ELITE), drop('cobalt_ore', 1, 5, 10), drop('stone', 1, 6, 12), drop('golem_core', 1), drop('gem', 0.15)],
+  magmaw: [drop('magma_core', TROPHY_ELITE), drop('thick_meat', 1, 3), drop('pure_essence', 1, 3, 6), drop('gem', 0.18)],
+  cinder_drake: [drop('drake_scale', TROPHY_BOSS), drop('prime_meat', 1, 3), drop('scales', 1, 6), drop('bones', 1, 3), drop('gem', 0.25)],
+};
 
 /** Elites (v0.23.0): one in each normal area, stronger than its enemies, and fought on the Fight page once beaten enough. */
 const ELITE_IDS = ['mother_gnaw', 'old_tusk', 'cairn_warden', 'gulper', 'lanternjaw', 'mire_king', 'scorchback', 'kiln_golem', 'magmaw'];
@@ -283,6 +394,12 @@ const TYPES: Record<string, Pick<EnemyDef, 'hits' | 'weak' | 'resists'>> = {
   goblin_scrapper: { hits: 'slashing', weak: ['piercing'], resists: ['fire'] },
   goblin_hexer: { hits: 'dark', weak: ['slashing'], resists: ['fire'] },
   goblin_king: { hits: 'bludgeoning', weak: ['fire'], resists: ['bludgeoning'] },
+  // v0.26.0: the goblins spread out (each copy is weak and resistant where its area needs it).
+  brookside_scrapper: { hits: 'slashing', weak: ['piercing'], resists: ['slashing'] },
+  hills_scout: { hits: 'piercing', weak: ['slashing'], resists: ['piercing'] },
+  cairns_hexer: { hits: 'dark', weak: ['slashing'], resists: ['fire'] },
+  goblin_scout: { hits: 'piercing', weak: ['bludgeoning'], resists: ['piercing'] },
+  goblin_brute: { hits: 'bludgeoning', weak: ['fire'], resists: ['slashing'] },
   bog_toad: { hits: 'bludgeoning', weak: ['slashing'], resists: ['water'] },
   mire_leech: { hits: 'piercing', weak: ['fire'], resists: ['bludgeoning'] },
   gulper: { hits: 'bludgeoning', weak: ['piercing'], resists: ['dark', 'slashing'] },
@@ -295,6 +412,11 @@ const TYPES: Record<string, Pick<EnemyDef, 'hits' | 'weak' | 'resists'>> = {
   road_bandit: { hits: 'slashing', weak: ['bludgeoning'], resists: ['piercing'] },
   bandit_archer: { hits: 'piercing', weak: ['slashing'], resists: ['water'] },
   bandit_captain: { hits: 'slashing', weak: ['piercing', 'dark'], resists: ['bludgeoning'] },
+  cutpurse: { hits: 'slashing', weak: ['bludgeoning'], resists: ['piercing'] },
+  sniper: { hits: 'piercing', weak: ['slashing'], resists: ['water'] },
+  trickster: { hits: 'dark', weak: ['piercing', 'light'], resists: ['dark'] },
+  stronghold_trickster: { hits: 'dark', weak: ['piercing', 'light'], resists: ['dark'] },
+  guard_dog: { hits: 'piercing', weak: ['fire'], resists: ['piercing'] },
   cave_bat: { hits: 'piercing', weak: ['piercing', 'light'], resists: ['earth'] },
   ash_lizard: { hits: 'piercing', weak: ['bludgeoning'], resists: ['fire', 'slashing'] },
   scorchback: { hits: 'slashing', weak: ['water'], resists: ['fire', 'piercing'] },
@@ -310,7 +432,7 @@ const TYPES: Record<string, Pick<EnemyDef, 'hits' | 'weak' | 'resists'>> = {
 };
 
 export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
-  ENEMY_LIST.map((e) => [e.id, { ...e, ...TYPES[e.id], elite: ELITE_IDS.includes(e.id), named: NAMED_IDS.includes(e.id) }]),
+  ENEMY_LIST.map((e) => [e.id, { ...e, drops: LOOT[e.id] ?? e.drops, ...TYPES[e.id], elite: ELITE_IDS.includes(e.id), named: NAMED_IDS.includes(e.id) }]),
 );
 
 /**

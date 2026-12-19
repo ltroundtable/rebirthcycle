@@ -10,6 +10,7 @@ import { GROWING_ITEMS } from './growing';
 import { ESSENCE_ITEMS, JEWELRY_ITEMS } from './jewelry';
 import { THIEVING_ITEMS, THIEVING_SPECIALS } from './thieving';
 import { WOODWORKING_ITEMS } from './woodworking';
+import { LOOT_ITEMS } from './loot';
 
 export type ItemCategory =
   | 'weapons'
@@ -134,11 +135,11 @@ export const CATEGORY_NAMES: Record<ItemCategory, string> = {
   trophies: 'Trophies',
   flora: 'Flora',
   crops: 'Seeds and vegetables',
-  hides: 'Hides, fur and leather',
+  hides: 'Hides, leather, Scales and Bones',
   meat: 'Meat',
   goods: 'Farm goods',
   potions: 'Potions and poisons',
-  essence: 'Essence',
+  essence: 'Essence and magical parts',
   jewelry: 'Jewelry',
   building: 'Building materials',
   light: 'Light',
@@ -203,6 +204,7 @@ const ITEM_LIST: ItemDef[] = [
   ...FLORA_ITEMS,
   ...HUNTING_ITEMS,
   ...MATERIAL_ITEMS,
+  ...LOOT_ITEMS,
   ...ESSENCE_ITEMS,
   ...JEWELRY_ITEMS,
   ...CONSTRUCTION_ITEMS,

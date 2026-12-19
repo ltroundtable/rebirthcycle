@@ -88,7 +88,7 @@ export const EXTRA_CHANCE_PER_LEVEL = 0.002;
 
 // ---- Buildings ----
 
-export type BuildingId = 'shelter' | 'garden' | 'cookfire' | 'workbench' | 'pasture' | 'storehouse' | 'lookout';
+export type BuildingId = 'shelter' | 'garden' | 'cookfire' | 'workbench' | 'pasture' | 'storehouse' | 'lookout' | 'trophy_hall';
 
 /** Each building has a level per tier of areas in the game. Later areas bring more. */
 export const BUILDING_LEVELS = 3;
@@ -187,6 +187,18 @@ export const BUILDINGS: BuildingDef[] = [
     values: [0.02, 0.04, 0.06],
     effect: (v) => `${pct(RICH_CHANCE + v)} of the spots you find are rich (${pct(RICH_CHANCE)} without it)`,
     blurb: 'From up here you can see where the good spots are.',
+  },
+  // v0.26.0 (EX5): each level opens a region's shelf for its elites' and boss's trophies (see trophies.ts).
+  {
+    id: 'trophy_hall',
+    name: 'Trophy Hall',
+    levelOffset: 8,
+    planks: 30,
+    bricks: 20,
+    other: null,
+    values: [1, 2, 3],
+    effect: (v) => `Shelves for ${['Greenmeadow', 'Greenmeadow and Mirewood', 'Greenmeadow, Mirewood and Cinder'][v - 1]}'s trophies`,
+    blurb: 'Somewhere to put the things you took off the things you beat.',
   },
 ];
 
