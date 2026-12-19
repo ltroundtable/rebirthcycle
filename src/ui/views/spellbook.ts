@@ -83,7 +83,7 @@ export function spellbookSection(ctx: AppContext): { el: HTMLElement; update: ()
     pageIntro(
       'spellbook',
       'Tap a spell to put it in its slot, and tap it again to take it out.',
-      'Spells share your action bar with your weapon. Each time the bar is free, your hero casts the support spell if HP is below "Heal below" (set on the Fight page), otherwise the attack spell if it is ready, otherwise attacks with the weapon. A spell can\'t be cast again until its cooldown is over, and attack spells always keep enough mana for one support spell. Attack spells roll to hit like a weapon, and enemy magic resistance (not armor) reduces their damage. Each spell has its own mastery: +0.1% power per level.',
+      'Spells share your action bar with your weapon. Each time the bar is free, your hero casts the support spell if HP is below "Heal below" (set on the Fight page), otherwise the attack spell if it is ready, otherwise attacks with the weapon. A spell can\'t be cast again until its cooldown is over, and attack spells always keep enough mana for one support spell. Attack spells roll to hit like a weapon, and enemy magic resistance (not armor) reduces their damage. Each spell has its own mastery: +1% power per level.',
     ),
     h('h2', { class: 'spellbook-heading' }, 'Attack spells', h('span', { class: 'spellbook-attr' }, 'Intelligence')),
     h('div', { class: 'card-grid spell-grid' }, ...ATTACK_SPELLS.map(makeCard)),

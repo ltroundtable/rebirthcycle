@@ -2612,6 +2612,12 @@ textarea.code[hidden] {
   gap: 8px;
 }
 
+.heirloom-selects {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .heirloom-select {
   padding: 8px;
   background: var(--well);

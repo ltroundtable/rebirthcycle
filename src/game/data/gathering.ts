@@ -45,7 +45,7 @@ export interface GatheringDef {
   rareHint: string | null;
 }
 
-// Tiers every 20 levels (shared by every skill): see tiers.ts.
+// Tiers every 10 levels (shared by every skill): see tiers.ts.
 export { TIER_STATS } from './tiers';
 import { TIER_STATS } from './tiers';
 
@@ -189,5 +189,8 @@ export function findNode(skill: GatheringSkillId, nodeId: string): GatherNode | 
   return GATHERING[skill].nodes.find((n) => n.id === nodeId);
 }
 
-/** Every gathering action has this chance to drop a Lucky Coin. Pure chance; Luck doesn't change it. */
-export const LUCKY_COIN_CHANCE = 1 / 5000;
+/**
+ * Every action has this chance to drop a Lucky Coin, times its tier (v0.24.0: 1 in 2,500 at tier 1 up to 1 in 250 at
+ * tier 10; 1 in 5,000 everywhere before). Pure chance; Luck doesn't change it.
+ */
+export const LUCKY_COIN_CHANCE = 1 / 2500;

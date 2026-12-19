@@ -2,7 +2,7 @@ import { attributeLevel } from './attributes';
 import type { TrainedAttributeId } from './data/attributes';
 import { SHRINE_XP_BONUS } from './data/exploration';
 import type { SkillId } from './data/skills';
-import { ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL, masteryLevel } from './mastery';
+import { ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL, masteryLevel, masteryTotalChanged, masteryTotalXp } from './mastery';
 import { baseIdOf } from './quality';
 import { planetMastery, planetXp } from './stars';
 import { quickStudyMultiplier } from './upgrades';
@@ -40,7 +40,7 @@ export function tickBuffs(state: GameState, ms: number): void {
 }
 
 export function addXp(state: GameState, skill: SkillId, baseAmount: number, summary: Summary): void {
-  const amount = baseAmount * xpBoost(state) * quickStudyMultiplier(state) * planetXp(state, skill);
+  const amount = baseAmount * xpBoost(state) * quickStudyMultiplier(state) * masteryTotalXp(state) * planetXp(state, skill);
   const before = levelForXp(state.skills[skill].xp);
   state.skills[skill].xp += amount;
   summary.xp[skill] = (summary.xp[skill] ?? 0) + amount;
@@ -57,6 +57,7 @@ export function addMasteryXp(state: GameState, key: string, baseAmount: number, 
   state.mastery[key] = (state.mastery[key] ?? 0) + baseAmount * planetMastery(state, key);
   const after = masteryLevel(state.mastery[key]);
   if (after > before) {
+    masteryTotalChanged(state);
     const existing = summary.masteryUps.find((m) => m.key === key);
     if (existing) existing.to = after;
     else summary.masteryUps.push({ key, from: before, to: after });
@@ -70,8 +71,9 @@ function recordUp(list: AttributeUp[], attribute: TrainedAttributeId, from: numb
 }
 
 /**
- * Trains an attribute. `baseAmount` also counts as mastery XP for that attribute, and the
- * attribute's mastery level adds +0.1% per level on top of the XP gained (the shrine adds 25% more).
+ * Trains an attribute. `baseAmount` also counts as mastery XP for that attribute, and the attribute's mastery
+ * level adds +1% per level on top of the XP gained. The shrine adds 25% more, and since v0.24.0 Quick Study and the
+ * mastery total count too.
  */
 export function addAttributeXp(
   state: GameState,
@@ -80,7 +82,8 @@ export function addAttributeXp(
   summary: Summary,
 ): void {
   const masteryBefore = masteryLevel(state.attributeMastery[attribute]);
-  const gained = baseAmount * (1 + ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL * masteryBefore) * xpBoost(state);
+  const gained =
+    baseAmount * (1 + ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL * masteryBefore) * xpBoost(state) * quickStudyMultiplier(state) * masteryTotalXp(state);
 
   const before = attributeLevel(state.attributes[attribute].xp);
   state.attributes[attribute].xp += gained;
@@ -89,5 +92,8 @@ export function addAttributeXp(
 
   state.attributeMastery[attribute] += baseAmount;
   const masteryAfter = masteryLevel(state.attributeMastery[attribute]);
-  if (masteryAfter > masteryBefore) recordUp(summary.attributeMasteryUps, attribute, masteryBefore, masteryAfter);
+  if (masteryAfter > masteryBefore) {
+    masteryTotalChanged(state);
+    recordUp(summary.attributeMasteryUps, attribute, masteryBefore, masteryAfter);
+  }
 }

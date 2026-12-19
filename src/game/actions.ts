@@ -46,7 +46,16 @@ import {
   type CraftingSkillId,
   type GatheringSkillId,
 } from './data/skills';
-import { MASTERY_XP_PER_SECOND, LUCK_MASTERY_BONUS_PER_COIN, masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
+import {
+  DOUBLE_HAUL_PER_LEVEL,
+  KEEP_MATERIALS_PER_LEVEL,
+  MASTERY_XP_PER_SECOND,
+  LUCK_MASTERY_BONUS_PER_COIN,
+  masteryKey,
+  masteryLevel,
+  masterySpeedMultiplier,
+} from './mastery';
+import { tierForLevel } from './data/tiers';
 import { itemKey, rollQuality } from './quality';
 import { addAttributeXp, addItem, addMasteryXp, addXp, removeItem } from './rewards';
 import { hasPlanet, lieLowShare, moonChance, planetSpeed, qualityMastery } from './stars';
@@ -91,9 +100,12 @@ export function rollRareFind(table: RareFindTable): string | null {
   return table.entries[table.entries.length - 1].itemId;
 }
 
-/** Chance per action of a Lucky Coin: the base 1 in 5,000, improved by Luck mastery (coins ever found). */
-export function luckyCoinChance(state: GameState): number {
-  return LUCKY_COIN_CHANCE * (1 + LUCK_MASTERY_BONUS_PER_COIN * state.stats.luckyCoinsFound);
+/**
+ * Chance per action of a Lucky Coin: the base 1 in 2,500 times the action's tier (v0.24.0: 1 in 250 at tier 10),
+ * improved by Luck mastery (coins ever found).
+ */
+export function luckyCoinChance(state: GameState, tier = 1): number {
+  return LUCKY_COIN_CHANCE * tier * (1 + LUCK_MASTERY_BONUS_PER_COIN * state.stats.luckyCoinsFound);
 }
 
 /**
@@ -108,18 +120,18 @@ export function finishAction(
   baseSeconds: number,
   skillXp: number,
   trains: { main: TrainedAttributeId; minor: TrainedAttributeId },
-  options: { attributeMultiplier?: number; rollCoin?: boolean } = {},
+  options: { attributeMultiplier?: number; rollCoin?: boolean; tier?: number } = {},
 ): void {
   const m = options.attributeMultiplier ?? 1;
   if (key) addMasteryXp(st, key, baseSeconds * MASTERY_XP_PER_SECOND, summary);
   addAttributeXp(st, trains.main, skillXp * MAIN_ATTRIBUTE_SHARE * m, summary);
   addAttributeXp(st, trains.minor, skillXp * MINOR_ATTRIBUTE_SHARE * m, summary);
-  if (options.rollCoin !== false) rollLuckyCoin(st, summary);
+  if (options.rollCoin !== false) rollLuckyCoin(st, summary, 1, options.tier ?? 1);
 }
 
-/** Rolls for a Lucky Coin (`multiplier` × the usual chance). Returns true if one was found. */
-export function rollLuckyCoin(st: GameState, summary: Summary, multiplier = 1): boolean {
-  if (Math.random() >= luckyCoinChance(st) * multiplier) return false;
+/** Rolls for a Lucky Coin (`multiplier` × the usual chance at `tier`). Returns true if one was found. */
+export function rollLuckyCoin(st: GameState, summary: Summary, multiplier = 1, tier = 1): boolean {
+  if (Math.random() >= luckyCoinChance(st, tier) * multiplier) return false;
   addItem(st, LUCKY_COIN_ID, 1, summary);
   st.stats.luckyCoinsFound++;
   summary.luckyCoins++;
@@ -151,14 +163,26 @@ export function rareFindChance(state: GameState, skillId: GatheringSkillId): num
 export interface GatherResult {
   /** The camp's Storehouse doubled it. */
   doubled: boolean;
+  /** The spot's mastery doubled it (v0.24.0). */
+  masteryDoubled: boolean;
   got: { itemId: string; qty: number }[];
+}
+
+/** A gathering spot's tier: its place in the skill's list, or a mark's own tier. */
+export function nodeTier(skillId: GatheringSkillId, node: GatherNode): number {
+  return node.mark?.tier ?? GATHERING[skillId].nodes.indexOf(node) + 1;
+}
+
+/** Chance that a spot's mastery doubles the haul: 1% per level (v0.24.0). */
+export function doubleHaulChance(state: GameState, skillId: GatheringSkillId, node: GatherNode): number {
+  return masteryLevel(state.mastery[masteryKey(skillId, node.id)] ?? 0) * DOUBLE_HAUL_PER_LEVEL;
 }
 
 /**
  * One gathering action's rewards. While exploring, a rich spot multiplies the materials, skill XP
  * and attribute XP (mastery stays normal), and the encounter rolls the Lucky Coin instead.
- * The camp's Storehouse sometimes doubles the materials (not gems, treasure or XP), and the skill's planet
- * sometimes adds a second one.
+ * The camp's Storehouse and the spot's mastery each sometimes double the materials (not gems, treasure or XP), and
+ * the skill's planet sometimes adds a second one.
  */
 export function gatherRewards(
   st: GameState,
@@ -170,8 +194,10 @@ export function gatherRewards(
   const def = GATHERING[skillId];
   const m = options.multiplier ?? 1;
   const doubled = Math.random() < campBonus(st, 'storehouse');
-  const qty = doubled ? m * 2 : m;
+  const masteryDoubled = Math.random() < doubleHaulChance(st, skillId, node);
+  const qty = m * (doubled ? 2 : 1) * (masteryDoubled ? 2 : 1);
   if (doubled) summary.camp.doubled++;
+  if (masteryDoubled) summary.masteryDoubled++;
   const second = hasPlanet(st, skillId, 'major1') && Math.random() < SECOND_CHANCE ? m : 0;
   if (second) summary.sky.extra++;
   const got: GatherResult['got'] = [];
@@ -196,8 +222,9 @@ export function gatherRewards(
   finishAction(st, summary, masteryKey(skillId, node.id), node.durationMs / 1000, node.xp, def.trains, {
     attributeMultiplier: m,
     rollCoin: options.rollCoin,
+    tier: nodeTier(skillId, node),
   });
-  return { doubled, got };
+  return { doubled, masteryDoubled, got };
 }
 
 /** What the hero came away with from a mark: the gold and finds, or nothing if they were caught. */
@@ -227,10 +254,13 @@ export function stealRewards(
   const m = options.multiplier ?? 1;
   if (Math.random() < caughtChance(st, node)) {
     summary.caught++;
-    if (options.rollCoin !== false) rollLuckyCoin(st, summary);
+    if (options.rollCoin !== false) rollLuckyCoin(st, summary, 1, mark.tier);
     return { caught: true, gold: 0, finds: [] };
   }
-  const gold = rollGold(mark) * m;
+  // The mark's mastery sometimes doubles the gold (v0.24.0).
+  const masteryDoubled = Math.random() < doubleHaulChance(st, 'thieving', node);
+  if (masteryDoubled) summary.masteryDoubled++;
+  const gold = rollGold(mark) * m * (masteryDoubled ? 2 : 1);
   addItem(st, GOLD_ID, gold, summary);
   const finds: StealResult['finds'] = [];
   for (const find of mark.finds) {
@@ -246,6 +276,7 @@ export function stealRewards(
   finishAction(st, summary, masteryKey('thieving', node.id), node.durationMs / 1000, node.xp, GATHERING.thieving.trains, {
     attributeMultiplier: m,
     rollCoin: options.rollCoin,
+    tier: mark.tier,
   });
   return { caught: false, gold, finds };
 }
@@ -297,9 +328,15 @@ export function lieLowMs(state: GameState, node: GatherNode): number {
   return gatherDurationMs(state, 'thieving', node) * lieLowShare(state);
 }
 
-/** One craft's time, after the skill's planet and Quick Hands. (Mastery improves what comes out instead.) */
+/** One craft's time, after the recipe's mastery (v0.24.0), the skill's planet and Quick Hands. */
 export function craftDurationMs(state: GameState, skillId: CraftingSkillId, recipe: Recipe): number {
-  return recipe.durationMs * planetSpeed(state, skillId) * quickHandsMultiplier(state);
+  const mastery = masterySpeedMultiplier(masteryLevel(state.mastery[masteryKey(skillId, recipe.id)] ?? 0));
+  return recipe.durationMs * mastery * planetSpeed(state, skillId) * quickHandsMultiplier(state);
+}
+
+/** Chance that a recipe's mastery keeps the materials: 0.5% per level (v0.24.0). */
+export function keepMaterialsChance(state: GameState, skillId: CraftingSkillId, recipe: Recipe): number {
+  return masteryLevel(state.mastery[masteryKey(skillId, recipe.id)] ?? 0) * KEEP_MATERIALS_PER_LEVEL;
 }
 
 /** One look at a planet's time, after that planet's mastery, Zenith and Quick Hands. */
@@ -362,7 +399,7 @@ function describeStudy(state: GameState, target: string): ActionInfo | null {
         summary.rareFinds.push(MOONLIGHT_ID);
       }
       addXp(st, 'astrology', planet.xp, summary);
-      finishAction(st, summary, key, planet.durationMs / 1000, planet.xp, STUDY_TRAINS);
+      finishAction(st, summary, key, planet.durationMs / 1000, planet.xp, STUDY_TRAINS, { tier: tierForLevel(planet.level) });
     },
   };
 }
@@ -384,7 +421,7 @@ function describeBuilding(state: GameState, id: BuildingId): ActionInfo {
       st.stats.campBuilt[id] = Math.max(st.stats.campBuilt[id], level);
       summary.built.push({ id, level });
       addXp(st, 'construction', xp, summary);
-      finishAction(st, summary, null, buildingDurationMs(def, level) / 1000, xp, CRAFTING.construction.trains);
+      finishAction(st, summary, null, buildingDurationMs(def, level) / 1000, xp, CRAFTING.construction.trains, { tier: level });
       st.action = null;
     },
   };
@@ -415,7 +452,7 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
   }
 
   return {
-    // Crafting mastery improves quality, healing and the like instead of speed (Quick Hands still speeds it up).
+    // Crafting mastery improves quality, healing and the like, and since v0.24.0 speed too.
     durationMs: craftDurationMs(state, skillId, recipe),
     label: `${skill.verb} ${recipe.name}`,
     sprite: recipe.sprite,
@@ -423,8 +460,10 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
     blockedReason,
     complete(st, summary) {
       const masteryNow = masteryLevel(st.mastery[key] ?? 0);
-      // The Workbench sometimes saves the materials, all of them, whatever comes of the craft.
-      if (Math.random() < campBonus(st, 'workbench')) summary.camp.saved++;
+      // The recipe's mastery (v0.24.0) and the Workbench sometimes save the materials, all of them, whatever comes of
+      // the craft.
+      if (Math.random() < keepMaterialsChance(st, skillId, recipe)) summary.masteryKept++;
+      else if (Math.random() < campBonus(st, 'workbench')) summary.camp.saved++;
       else if (THRIFTY.includes(skillId) && hasPlanet(st, skillId, 'major2') && Math.random() < SAVE_CHANCE) summary.sky.saved++;
       else {
         for (const input of recipe.inputs) removeItem(st, input.itemId, input.qty, summary);
@@ -454,7 +493,7 @@ function describeCrafting(state: GameState, skillId: CraftingSkillId, target: st
         if (quality === 'superior' || quality === 'masterwork') summary.notableCrafts.push(made);
         if (quality === 'masterwork') st.stats.masterworks++;
       }
-      finishAction(st, summary, key, recipe.durationMs / 1000, recipe.xp, def.trains);
+      finishAction(st, summary, key, recipe.durationMs / 1000, recipe.xp, def.trains, { tier: tierForLevel(recipe.level) });
     },
   };
 }

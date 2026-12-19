@@ -18,6 +18,7 @@ import {
   DAMAGE_VARIANCE,
   ENEMIES,
   ENEMY_MASTERY_DAMAGE_PER_LEVEL,
+  ENEMY_MASTERY_GUARD_PER_LEVEL,
   enemyHitChance,
   heroHitChance,
   HEAL_PER_WIS,
@@ -45,6 +46,7 @@ import {
   XP_PER_DAMAGE_DODGED,
   XP_PER_DAMAGE_TAKEN,
   XP_PER_HEALING,
+  REGIONS,
   type EnemyDef,
 } from './data/combat';
 import { ELITE_WINS_FOR_BOSS_AREA, enemyFindKey, regionElites, REGION_OF_ENEMY } from './data/exploration';
@@ -292,7 +294,7 @@ export function slottedSpell(state: GameState, kind: SpellKind): SpellDef | null
   return spell && spell.kind === kind && spellUnlocked(state, spell) ? spell : null;
 }
 
-/** Spell mastery: +0.1% damage or healing per level. */
+/** Spell mastery: +1% damage or healing per level (v0.24.0). */
 export function spellMasteryBonus(state: GameState, spellId: string): number {
   return masteryLevel(state.mastery[spellMasteryKey(spellId)] ?? 0) * SPELL_MASTERY_POWER_PER_LEVEL;
 }
@@ -311,9 +313,14 @@ export function enemyMasteryKey(enemyId: string): string {
   return masteryKey('combat', enemyId);
 }
 
-/** +0.1% damage against an enemy per mastery level with it. */
+/** +1% damage against an enemy per mastery level with it (v0.24.0; 0.1% before). */
 export function enemyMasteryBonus(state: GameState, enemyId: string): number {
   return masteryLevel(state.mastery[enemyMasteryKey(enemyId)] ?? 0) * ENEMY_MASTERY_DAMAGE_PER_LEVEL;
+}
+
+/** Share taken off an enemy's hits by mastery with it: 0.5% per level, half at 100 (v0.24.0). */
+export function enemyMasteryGuard(state: GameState, enemyId: string): number {
+  return masteryLevel(state.mastery[enemyMasteryKey(enemyId)] ?? 0) * ENEMY_MASTERY_GUARD_PER_LEVEL;
 }
 
 
@@ -462,21 +469,24 @@ function onKill(b: Battle, enemy: EnemyDef): void {
     log(b, `${TheName(enemy)} drops ${itemView(key)?.name ?? 'something special'}!`);
   }
 
-  // On the Fight page every kill is an action, so it can drop a Lucky Coin like any other.
-  if (b.hooks.killRollsCoin) rollLuckyCoin(state, summary);
-  // Beating a boss opens its hideout to thieves for the rest of this life.
+  // On the Fight page every kill is an action, so it can drop a Lucky Coin like any other (more in later regions).
+  if (b.hooks.killRollsCoin) rollLuckyCoin(state, summary, 1, enemyTier(enemy));
+  // Bosses pay one guaranteed Lucky Coin the first time they're beaten in each life (v0.24.0; once ever before).
+  // Beating one also opens its hideout to thieves for the rest of this life.
   if (enemy.boss && !state.bossesBeaten.includes(enemy.id)) {
     state.bossesBeaten.push(enemy.id);
     summary.hideouts.push(enemy.id);
-  }
-  // Bosses pay one guaranteed Lucky Coin the first time ever.
-  if (enemy.boss && !state.stats.bossCoinsClaimed.includes(enemy.id)) {
-    state.stats.bossCoinsClaimed.push(enemy.id);
+    if (!state.stats.bossCoinsClaimed.includes(enemy.id)) state.stats.bossCoinsClaimed.push(enemy.id);
     addItem(state, LUCKY_COIN_ID, 1, summary);
     state.stats.luckyCoinsFound++;
     summary.luckyCoins++;
     summary.bossCoins.push(enemy.id);
   }
+}
+
+/** The tier of the region an enemy lives in (1 if it isn't in one). */
+export function enemyTier(enemy: EnemyDef): number {
+  return REGIONS.find((r) => r.id === REGION_OF_ENEMY[enemy.id])?.tier ?? 1;
 }
 
 /**
@@ -858,7 +868,7 @@ function enemyAttack(b: Battle, hero: HeroStats, enemy: EnemyDef): void {
   // A Potion of Warding cuts the damage that gets through (Milestone 9).
   const dmg = blocked ? 0 : Math.max(
     0.5,
-    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (1 - hero.protection) * (blocked ? BLOCKED_DAMAGE_SHARE : 1) * (shrugged ? 0.5 : 1)),
+    round1(raw * (1 - (magic ? hero.magicReduction : hero.damageReduction)) * (1 - wardBonus(state)) * (1 - hero.protection) * (1 - enemyMasteryGuard(state, enemy.id)) * (blocked ? BLOCKED_DAMAGE_SHARE : 1) * (shrugged ? 0.5 : 1)),
   );
   state.hero.hp -= dmg;
   addAttributeXp(state, 'con', raw * XP_PER_DAMAGE_TAKEN, summary);

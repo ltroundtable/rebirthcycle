@@ -41,7 +41,7 @@ const TIERS = [
     animal: 'meadow_hen', animalName: 'Meadow Hen', animals: 'hens',
     cut: 'raw_hen_leg', cutName: 'Raw Hen Leg', cutBlurb: 'A plump leg from a well-fed hen. Needs cooking.',
     goods: 'hen_egg', goodsName: 'Hen Egg', goodsBlurb: 'Still warm. Every household in town wants a few.',
-    meal: 'turnip_stew', mealName: 'Turnip Stew', mealBlurb: 'Hen and turnip, simmered until it falls apart.', mealLevel: 5, heals: 40,
+    meal: 'turnip_stew', mealName: 'Turnip Stew', mealBlurb: 'Hen and turnip, simmered until it falls apart.', mealLevel: 3, heals: 40,
     growMs: 20 * MINUTE, xp: 300,
   },
   {
@@ -50,8 +50,8 @@ const TIERS = [
     animal: 'marsh_goat', animalName: 'Marsh Goat', animals: 'goats',
     cut: 'raw_goat_chop', cutName: 'Raw Goat Chop', cutBlurb: 'Lean meat on the bone. Needs cooking.',
     goods: 'goat_milk', goodsName: 'Goat Milk', goodsBlurb: 'Rich, creamy and only a little grassy.',
-    meal: 'leek_hotpot', mealName: 'Leek Hotpot', mealBlurb: 'Goat chops and leeks, baked in one pot.', mealLevel: 25, heals: 90,
-    growMs: 30 * MINUTE, xp: 850,
+    meal: 'leek_hotpot', mealName: 'Leek Hotpot', mealBlurb: 'Goat chops and leeks, baked in one pot.', mealLevel: 13, heals: 90,
+    growMs: 30 * MINUTE, xp: 680,
   },
   {
     seed: 'ember_seeds', seedName: 'Ember Seeds', seedBlurb: 'Mixed seeds, warm to the touch.',
@@ -59,8 +59,8 @@ const TIERS = [
     animal: 'ember_ox', animalName: 'Ember Ox', animals: 'oxen',
     cut: 'raw_ox_steak', cutName: 'Raw Ox Steak', cutBlurb: 'A thick, heavy steak. Needs cooking.',
     goods: 'ox_wool', goodsName: 'Ox Wool', goodsBlurb: 'Combed from a shaggy winter coat. It holds its warmth for days.',
-    meal: 'pepper_steak', mealName: 'Pepper Steak', mealBlurb: 'Seared ox under a heap of fire peppers.', mealLevel: 45, heals: 160,
-    growMs: 40 * MINUTE, xp: 2150,
+    meal: 'pepper_steak', mealName: 'Pepper Steak', mealBlurb: 'Seared ox under a heap of fire peppers.', mealLevel: 23, heals: 160,
+    growMs: 40 * MINUTE, xp: 1360,
   },
 ] as const;
 

@@ -20,7 +20,7 @@ export const MAX_BLESSING_MS = 24 * 60 * 60 * 1000;
 
 /** Chance of being caught at the mark's own level; 2 points less per level above it, like burning food. */
 export const CAUGHT_BASE = 0.4;
-export const CAUGHT_PER_LEVEL = 0.02;
+export const CAUGHT_PER_LEVEL = 0.04;
 /** Each piece of the thief's outfit takes this much off the chance of being caught. */
 export const OUTFIT_STEALTH = 0.05;
 
@@ -153,15 +153,15 @@ const MARKS: MarkDef[] = [
  */
 const KINDS: Record<MarkKind, { levelOffset: number; gold: number }> = {
   person: { levelOffset: 0, gold: 1 },
-  shop: { levelOffset: 5, gold: 1.1 },
-  notable: { levelOffset: 10, gold: 1.25 },
-  hideout: { levelOffset: 15, gold: 1.5 },
+  shop: { levelOffset: 3, gold: 1.1 },
+  notable: { levelOffset: 6, gold: 1.25 },
+  hideout: { levelOffset: 9, gold: 1.5 },
 };
 /** A person's gold in the first area, and how much richer each tier is. */
 const PERSON_GOLD = [4, 12] as const;
 const TIER_GOLD = [1, 2.5, 4];
-/** A mark that catches you hits for this much per level of the mark (at least MIN_HIT), before armor (v0.22.0). */
-const HIT_PER_LEVEL = 0.8;
+/** A mark that catches you hits for this much per level of the mark (at least MIN_HIT), before armor (v0.22.0; doubled in v0.24.0). */
+const HIT_PER_LEVEL = 1.6;
 const MIN_HIT = 3;
 /** A steal gives this much of the tier's usual XP, since a caught hero gets none. */
 const XP_SHARE = 1.25;
@@ -170,8 +170,8 @@ const XP_SHARE = 1.25;
 export const THIEVING_NODES: GatherNode[] = MARKS.map(({ id, name, sprite, ...mark }) => {
   const stats = TIER_STATS[mark.tier - 1];
   const kind = KINDS[mark.kind];
-  // 1, 5, 10 and 15, then 20, 25, 30 and 35, and so on.
-  const level = Math.max(1, 20 * (mark.tier - 1) + kind.levelOffset);
+  // 1, 3, 6 and 9, then 10, 13, 16 and 19, and so on (v0.24.0).
+  const level = Math.max(1, TIER_STATS[mark.tier - 1].level + kind.levelOffset);
   const rich = TIER_GOLD[mark.tier - 1] * kind.gold;
   return {
     id,

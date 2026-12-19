@@ -16,7 +16,7 @@ import {
 } from './data/growing';
 import { SEED_BACK_CHANCE } from './data/astrology';
 import { SKILLS, type GrowingSkillId } from './data/skills';
-import { masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
+import { DOUBLE_HARVEST_PER_LEVEL, masteryKey, masteryLevel, masterySpeedMultiplier } from './mastery';
 import { addItem, addXp, removeItem } from './rewards';
 import { harvestQty, hasPlanet, herdGrowth, planetSpeed } from './stars';
 import type { GameState, PenState, PlotState } from './state';
@@ -105,27 +105,37 @@ const noteOut = (summary: Summary, itemId: string) => {
   if (!summary.growing.ranOut.includes(itemId)) summary.growing.ranOut.push(itemId);
 };
 
-function harvest(state: GameState, crop: CropDef, summary: Summary): void {
+/** Chance that a crop's or animal's mastery doubles what comes in: 1% per level (v0.24.0). */
+export function doubleHarvestChance(state: GameState, skill: 'farming' | 'husbandry', id: string): number {
+  return masteryLevel(state.mastery[masteryKey(skill, id)] ?? 0) * DOUBLE_HARVEST_PER_LEVEL;
+}
+
+/** The Storehouse and the mastery each roll to double a harvest or a herd's goods: 1, 2 or 4 times. */
+function harvestMultiplier(state: GameState, skill: 'farming' | 'husbandry', id: string, summary: Summary): number {
   const doubled = Math.random() < campBonus(state, 'storehouse');
   if (doubled) summary.camp.doubled++;
-  addItem(state, crop.itemId, harvestQty(state) * (doubled ? 2 : 1), summary);
+  const masteryDoubled = Math.random() < doubleHarvestChance(state, skill, id);
+  if (masteryDoubled) summary.masteryDoubled++;
+  return (doubled ? 2 : 1) * (masteryDoubled ? 2 : 1);
+}
+
+function harvest(state: GameState, crop: CropDef, summary: Summary): void {
+  addItem(state, crop.itemId, harvestQty(state) * harvestMultiplier(state, 'farming', crop.id, summary), summary);
   if (hasPlanet(state, 'farming', 'major2') && Math.random() < SEED_BACK_CHANCE) addItem(state, crop.seedId, 1, summary);
   addXp(state, 'farming', crop.xp, summary);
-  finishAction(state, summary, masteryKey('farming', crop.id), (crop.growMs / 1000) * PLOT_SHARE, crop.xp, GROWING_TRAINS.farming);
+  finishAction(state, summary, masteryKey('farming', crop.id), (crop.growMs / 1000) * PLOT_SHARE, crop.xp, GROWING_TRAINS.farming, { tier: crop.tier });
   state.stats.harvests++;
   summary.growing.harvests[crop.id] = (summary.growing.harvests[crop.id] ?? 0) + 1;
 }
 
 function tend(state: GameState, pen: PenState, animal: AnimalDef, summary: Summary): void {
-  const doubled = Math.random() < campBonus(state, 'storehouse');
-  if (doubled) summary.camp.doubled++;
-  const each = doubled ? pen.herd * 2 : pen.herd;
+  const each = pen.herd * harvestMultiplier(state, 'husbandry', animal.id, summary);
   addItem(state, animal.cutId, each, summary);
   addItem(state, animal.goodsId, hasPlanet(state, 'husbandry', 'major2') ? each * 2 : each, summary);
   const xp = animal.xpEach * pen.herd;
   addXp(state, 'husbandry', xp, summary);
   const seconds = (animal.growMs / 1000) * PEN_SHARE * (pen.herd / HERD_FULL);
-  finishAction(state, summary, masteryKey('husbandry', animal.id), seconds, xp, GROWING_TRAINS.husbandry);
+  finishAction(state, summary, masteryKey('husbandry', animal.id), seconds, xp, GROWING_TRAINS.husbandry, { tier: animal.tier });
   pen.herd = Math.min(HERD_FULL, pen.herd + herdGrowth(state));
   summary.growing.meals[animal.id] = (summary.growing.meals[animal.id] ?? 0) + 1;
 }

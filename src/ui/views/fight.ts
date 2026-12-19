@@ -2,6 +2,7 @@ import { sprite } from '../../art/sprites';
 import {
   cooldownLeft,
   enemyMasteryBonus,
+  enemyMasteryGuard,
   enemyMasteryKey,
   heroStats,
   slottedSpell,
@@ -229,7 +230,7 @@ export function fightView(ctx: AppContext): View {
       setText(killsText, `Defeated ${fmt(s.stats.kills[enemy.id] ?? 0)}`);
       const m = masteryProgress(s.mastery[enemyMasteryKey(enemy.id)] ?? 0);
       masteryBar.set(m.fraction);
-      setText(masteryText, `Mastery ${m.level} / ${MAX_MASTERY} · +${pct(enemyMasteryBonus(s, enemy.id))} damage`);
+      setText(masteryText, `Mastery ${m.level} / ${MAX_MASTERY} · +${pct(enemyMasteryBonus(s, enemy.id))} damage, −${pct(enemyMasteryGuard(s, enemy.id))} damage taken`);
       card.classList.toggle('active', s.combat?.enemyId === enemy.id);
     }
     return { enemy, card, update };
@@ -328,7 +329,7 @@ export function fightView(ctx: AppContext): View {
       pageIntro(
         'fight',
         'Pick an enemy you have found while exploring, and your hero fights it again and again.',
-        'Enemies unlock here once you have found them enough times while exploring; bosses are only found while exploring. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery (+0.1% damage against it per level). Every hit has a damage type: slashing, piercing or bludgeoning for weapons, and an element for magic. An enemy takes 25% more from types it\'s weak to and 25% less from types it resists. Wands and staves hit with the element of your attack spell.',
+        'Enemies unlock here once you have found them enough times while exploring; bosses are only found while exploring. Your hero has one action bar: each turn it casts a spell you picked in the Hero tab\'s Spellbook (when one is ready) or attacks with the weapon. Food is eaten instantly when HP falls below "Eat below". If your hero falls, they retreat to camp and lose nothing. Damage you deal trains your weapon\'s attributes (spells train Intelligence), damage you take trains Constitution, dodges and critical hits train Dexterity, and healing spells train Wisdom. Each enemy has its own mastery: per level, +1% damage against it and 0.5% less damage from it. Every hit has a damage type: slashing, piercing or bludgeoning for weapons, and an element for magic. An enemy takes 25% more from types it\'s weak to and 25% less from types it resists. Wands and staves hit with the element of your attack spell.',
       ),
       battle,
       tabs,

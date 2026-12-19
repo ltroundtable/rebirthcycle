@@ -9,7 +9,7 @@ import { alchemyDurationBonus, poisonHits, potionFights } from '../../game/potio
 import { brewEffectText } from './supplies';
 import { ITEMS } from '../../game/data/items';
 import type { CraftingSkillId } from '../../game/data/skills';
-import { MAX_MASTERY, masteryKey, masteryProgress } from '../../game/mastery';
+import { KEEP_MATERIALS_PER_LEVEL, MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
 import { baseIdOf, QUALITIES, QUALITY_INFO, qualityOdds } from '../../game/quality';
 import { bar, h, setText } from '../dom';
 import { fmt, fmtSeconds } from '../format';
@@ -173,6 +173,7 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
       if (mastery.level !== shownMastery) {
         shownMastery = mastery.level;
         setText(masteryText, `Mastery ${mastery.level} / ${MAX_MASTERY}`);
+        card.title = `Mastery ${mastery.level}: ${Math.round((1 - masterySpeedMultiplier(mastery.level)) * 1000) / 10}% faster, ${Math.round(mastery.level * KEEP_MATERIALS_PER_LEVEL * 1000) / 10}% chance to keep the materials`;
         if (def.masteryEffect === 'quality') {
           const odds = qualityOdds(qualityMastery(game.state, skill, mastery.level));
           // Rings and amulets say what they do (at Common quality) before you spend a gem on one.
@@ -224,12 +225,12 @@ export function craftingView(ctx: AppContext, skill: CraftingSkillId): View {
 
   const hint =
     def.masteryEffect === 'extra'
-      ? `Tap a recipe to start, and tap it again to stop. Logs become planks and stone becomes bricks, for the camp's buildings. A recipe's mastery adds a chance of a free extra one (up to 20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
+      ? `Tap a recipe to start, and tap it again to stop. Logs become planks and stone becomes bricks, for the camp's buildings. A recipe's mastery adds a chance of a free extra one (up to 20%), makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : def.masteryEffect === 'duration'
-      ? `Tap a recipe to start, and tap it again to stop. It uses flora and other materials from your Bank and stops when you run out. Potions are drunk before fights and poisons coat your weapon: pick them next to Food on the Fight or Explore page. A recipe's mastery makes what it brews last longer (up to +50%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
+      ? `Tap a recipe to start, and tap it again to stop. It uses flora and other materials from your Bank and stops when you run out. Potions are drunk before fights and poisons coat your weapon: pick them next to Food on the Fight or Explore page. A recipe's mastery makes what it brews last longer (up to +50%), makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
       : def.masteryEffect === 'quality'
-      ? `Tap a recipe to start, and tap it again to stop. It uses materials from your Bank and stops when you run out. Each item rolls a quality: ${QUALITIES.map((q) => QUALITY_INFO[q].name).join(', ')}. A recipe's mastery raises the odds of better quality. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
-      : `Tap a recipe to start, and tap it again to stop. It uses fish, meat and vegetables from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%). Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
+      ? `Tap a recipe to start, and tap it again to stop. It uses materials from your Bank and stops when you run out. Each item rolls a quality: ${QUALITIES.map((q) => QUALITY_INFO[q].name).join(', ')}. A recipe's mastery raises the odds of better quality, makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`
+      : `Tap a recipe to start, and tap it again to stop. It uses fish, meat and vegetables from your Bank and stops when you run out. A fresh recipe sometimes burns, less as you out-level it. A recipe's mastery makes that food heal more (up to +20%), makes it faster and sometimes keeps the materials. Trains ${attributeName(def.trains.main)} and some ${attributeName(def.trains.minor)}.`;
 
   // What the camp adds to this skill, once it's built.
   const workbench = campBonus(game.state, 'workbench');

@@ -329,7 +329,7 @@ export function heroView(ctx: AppContext): View {
       pageIntro(
         'attributes',
         'Attributes grow from everything your hero does, and power your hero in combat.',
-        'They do not boost your skills. Attribute levels reset when you are reborn (except Luck), but attribute mastery never does: each mastery level gives +0.1% XP for that attribute.',
+        'They do not boost your skills. Attribute levels reset when you are reborn (except Luck), but attribute mastery never does: each mastery level gives +1% XP for that attribute.',
       ),
       h('div', { class: 'attr-grid' }, ...cards),
     ),

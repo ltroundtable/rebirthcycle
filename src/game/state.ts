@@ -44,8 +44,10 @@ import { noTools } from './data/towns';
  *      rebirth), class levels in `mastery` ("class:warrior"), and what constellations track in a fight.
  * v23: regions: twelve areas in place of three (old area ids and mastery move to the new areas), elite wins in
  *      `found`, `bossAreas` (each boss area's count, this life), `stats.areasCharted`, and the hands slot.
+ * v24: ten tiers, one every 10 levels: skill and attribute XP move to the new curves, keeping each hero's place in
+ *      their tier (an old level 40 is now 20). New rebirth shop upgrades.
  */
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 
 /** The weapon every new life starts with (v0.12.1). */
 export const STARTING_WEAPON = 'copper_dagger';

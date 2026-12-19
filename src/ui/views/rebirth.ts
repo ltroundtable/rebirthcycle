@@ -2,7 +2,7 @@ import { sprite } from '../../art/sprites';
 import { luck } from '../../game/attributes';
 import { GRAVE_SHARE, UPGRADES, type UpgradeId } from '../../game/data/rebirth';
 import { itemView } from '../../game/itemInfo';
-import { coinsHeld, heirloomChoices, planCost, ranksCost, type RebirthPlan } from '../../game/rebirth';
+import { coinsHeld, heirloomChoices, planCost, ranksCost, rememberedAreas, type RebirthPlan } from '../../game/rebirth';
 import { upgradeRank } from '../../game/upgrades';
 import { h, setText } from '../dom';
 import { fmt } from '../format';
@@ -15,7 +15,7 @@ import { clearExploreJournal } from './explore';
 const LOSE = [
   'Skill levels, Exploration too',
   'STR, DEX, CON, INT and WIS levels',
-  'The Bank, gold, tools and worn gear (but not your Lucky Coins or heirloom)',
+  'The Bank, gold, tools and worn gear (but not your Lucky Coins or heirlooms)',
   'Finds: spots and enemies lock again',
   'The camp’s buildings, crops and herds',
   'Planet upgrades, unspent Starlight and Moonlight, and your class for this life',
@@ -24,7 +24,7 @@ const KEEP = [
   'Lucky Coins you don’t spend, and the Luck they give',
   'Everything bought in the rebirth shop',
   'Achievements',
-  'All mastery: actions, enemies, spells, areas, attributes and Luck',
+  'All mastery: actions, enemies, spells, areas, attributes and Luck. Areas at mastery 25 or more start the next life charted',
   'Class levels and constellation upgrades',
 ];
 
@@ -104,38 +104,47 @@ export function rebirthSection(ctx: AppContext): { el: HTMLElement; update: () =
   return { el, update };
 }
 
-/** The rebirth screen: the shop, the heirloom, then "Be reborn". Nothing is final until confirmed. */
+/** The rebirth screen: the shop, the heirlooms, then "Be reborn". Nothing is final until confirmed. */
 function openRebirthScreen(ctx: AppContext): void {
   const { game } = ctx;
   const s = game.state;
   const buys: Partial<Record<UpgradeId, number>> = {};
-  let heirloom: string | null = null;
+  /** One pick per Heirloom rank ('' for nothing). */
+  const heirlooms: string[] = [];
   let heroClass: ClassId | null = null;
   const nextLife = s.rebirth.life + 1;
   const held = coinsHeld(s);
 
   const totals = h('p', { class: 'shop-totals' });
   const rowsEl = h('div', { class: 'shop-list' });
-  const heirloomSelect = h('select', { class: 'heirloom-select', 'aria-label': 'Item to keep' }) as HTMLSelectElement;
-  heirloomSelect.addEventListener('change', () => {
-    heirloom = heirloomSelect.value || null;
-  });
-  const heirloomBox = h(
-    'label',
-    { class: 'heirloom-box' },
-    h('span', null, sprite('icon_chest', 24), 'Heirloom: the item to keep'),
-    heirloomSelect,
-  );
   const choices = heirloomChoices(s);
-  heirloomSelect.append(
-    h('option', { value: '' }, 'Nothing'),
-    ...choices.map((c) => {
-      const view = itemView(c.key);
-      const qty = s.inventory[c.key] ?? 0;
-      const label = `${view?.name ?? c.key}${c.worn ? ' (worn)' : qty > 1 ? ` (${fmt(qty)} in Bank)` : ''}`;
-      return h('option', { value: c.key }, label);
-    }),
+  const heirloomSelects = h('div', { class: 'heirloom-selects' });
+  const heirloomBox = h(
+    'div',
+    { class: 'heirloom-box' },
+    h('span', null, sprite('icon_chest', 24), 'Heirloom: the items to keep'),
+    heirloomSelects,
   );
+  /** A picker for one heirloom: every Bank stack and worn item. */
+  const heirloomSelect = (i: number) => {
+    const select = h('select', { class: 'heirloom-select', 'aria-label': `Item to keep (${i + 1})` }) as HTMLSelectElement;
+    select.append(
+      h('option', { value: '' }, 'Nothing'),
+      ...choices.map((c) => {
+        const view = itemView(c.key);
+        const qty = s.inventory[c.key] ?? 0;
+        const label = `${view?.name ?? c.key}${c.worn ? ' (worn)' : qty > 1 ? ` (${fmt(qty)} in Bank)` : ''}`;
+        return h('option', { value: c.key }, label);
+      }),
+    );
+    select.value = heirlooms[i] ?? '';
+    select.addEventListener('change', () => {
+      heirlooms[i] = select.value;
+    });
+    return select;
+  };
+  const kept = () => heirlooms.filter((k) => k);
+  const remembered = rememberedAreas(s);
 
   const spent = () => planCost(s, buys);
 
@@ -190,7 +199,6 @@ function openRebirthScreen(ctx: AppContext): void {
                     class: 'btn small',
                     onClick: () => {
                       buys[u.id] = cart - 1;
-                      if (u.id === 'heirloom' && owned + cart - 1 < 1) heirloom = null;
                       render();
                     },
                   },
@@ -201,10 +209,10 @@ function openRebirthScreen(ctx: AppContext): void {
         );
       }),
     );
-    const hasHeirloom = upgradeRank(s, 'heirloom') + (buys.heirloom ?? 0) > 0;
-    heirloomBox.hidden = !hasHeirloom;
-    if (!hasHeirloom) heirloom = null;
-    heirloomSelect.value = heirloom ?? '';
+    const ranks = upgradeRank(s, 'heirloom') + (buys.heirloom ?? 0);
+    heirloomBox.hidden = ranks < 1;
+    heirlooms.length = Math.min(heirlooms.length, ranks);
+    heirloomSelects.replaceChildren(...Array.from({ length: ranks }, (_, i) => heirloomSelect(i)));
   }
   render();
 
@@ -219,6 +227,9 @@ function openRebirthScreen(ctx: AppContext): void {
       ),
       rowsEl,
       heirloomBox,
+      remembered.length
+        ? h('p', { class: 'hint' }, `Remembered: ${remembered.join(', ')} will start Life ${nextLife} charted (area mastery 25 or more).`)
+        : null,
       h('h3', { class: 'rebirth-sub' }, `Your class in Life ${nextLife}`),
       h('p', { class: 'hint' }, 'It lasts the whole life. You can also leave it and pick one on the Hero page later. Whatever you pick, you can attune to a constellation you upgraded in an earlier life.'),
       classChooser(s, null, (id) => {
@@ -247,7 +258,7 @@ function openRebirthScreen(ctx: AppContext): void {
   document.querySelector('.rebirth-modal')?.scrollTo(0, 0);
 
   function confirmRebirth() {
-    const plan: RebirthPlan = { buys: { ...buys }, heirloom, heroClass };
+    const plan: RebirthPlan = { buys: { ...buys }, heirlooms: kept(), heroClass };
     const cost = spent();
     const bought = UPGRADES.filter((u) => (buys[u.id] ?? 0) > 0).map((u) => `${u.name} ${upgradeRank(s, u.id) + (buys[u.id] ?? 0)}`);
     openModal(
@@ -259,7 +270,7 @@ function openRebirthScreen(ctx: AppContext): void {
           { class: 'confirm-list' },
           h('li', null, bought.length ? `Buying: ${bought.join(', ')} (${coinWord(cost)})` : 'Buying nothing'),
           h('li', null, `Luck after rebirth: ${1 + held - cost}`),
-          heirloom ? h('li', null, `Keeping: ${itemView(heirloom)?.name ?? heirloom}`) : null,
+          kept().length ? h('li', null, `Keeping: ${kept().map((k) => itemView(k)?.name ?? k).join(', ')}`) : null,
           h('li', null, heroClass ? `Class: ${CLASS_BY_ID[heroClass].name}` : 'Class: picked later'),
         ),
       ],

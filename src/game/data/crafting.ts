@@ -142,10 +142,10 @@ export function findRecipe(skill: CraftingSkillId, recipeId: string): Recipe | u
 
 export const BURNT_FISH_ID = 'burnt_fish';
 
-/** 40% at (or below) the recipe's level, 2% less per level above it, gone 20 levels later. */
+/** 40% at (or below) the recipe's level, 4% less per level above it, gone 10 levels later (a tier). */
 export function burnChance(cookingLevel: number, recipeLevel: number): number {
   const above = Math.max(0, cookingLevel - recipeLevel);
-  return Math.max(0, 0.4 - 0.02 * above);
+  return Math.max(0, 0.4 - 0.04 * above);
 }
 
 /** Cooking mastery: each level makes that food heal 0.2% more (+20% at mastery 100). */

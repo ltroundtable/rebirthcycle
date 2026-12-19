@@ -119,7 +119,7 @@ FLORA.forEach((f, i) => {
   ALCHEMY_RECIPES.push({
     id: ward,
     name: `${word}Potion of Warding`,
-    level: stats.level + 5,
+    level: stats.level + 3,
     ...timing(3),
     inputs: [{ itemId: f.herb, qty: 2 }, { itemId: f.oreId, qty: 1 }],
     outputId: ward,
@@ -139,7 +139,7 @@ FLORA.forEach((f, i) => {
   ALCHEMY_RECIPES.push({
     id: poison,
     name: `${f.toxicName} Poison`,
-    level: stats.level + 10,
+    level: stats.level + 6,
     ...timing(3),
     inputs: [{ itemId: f.toxic, qty: 2 }, { itemId: f.herb, qty: 1 }],
     outputId: poison,

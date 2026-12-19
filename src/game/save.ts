@@ -33,7 +33,7 @@ import {
   type GameState,
   type HeroAction,
 } from './state';
-import { levelForXp, xpForLevel } from './xp';
+import { levelForXp, MAX_LEVEL, xpForLevel } from './xp';
 
 const STORAGE_KEY = 'rebirthcycle.save';
 const BROKEN_SAVE_KEY = 'rebirthcycle.save.unreadable';
@@ -297,7 +297,14 @@ function sanitize(input: unknown, now: number): GameState {
   for (const id of SKILL_IDS) {
     const skill = skills[id];
     const xp = isObject(skill) ? nonNegative(skill.xp) : 0;
-    state.skills[id].xp = version < 3 ? convertV2SkillXp(xp) : xp;
+    // Before v24 the XP is on the five-tier curve (and before v3 on an older one still).
+    const v23 = version < 3 ? convertV2SkillXp(xp) : xp;
+    state.skills[id].xp = version < 24 ? convertToTenTiers(v23, V23_SKILL_TOTALS, xpForLevel) : v23;
+    // Exploration keeps every area, elite and town it had reached (their gates didn't all halve).
+    if (version < 24 && id === 'exploration') {
+      const reached = Math.max(1, ...V23_EXPLORATION_GATES.filter(([old]) => old <= v23Level(v23)).map(([, now]) => now));
+      state.skills[id].xp = Math.max(state.skills[id].xp, xpForLevel(reached));
+    }
   }
   if (version < 23) raw = upgradeToRegions(raw, levelForXp(state.skills.exploration.xp));
 
@@ -306,7 +313,8 @@ function sanitize(input: unknown, now: number): GameState {
   for (const id of TRAINED_ATTRIBUTE_IDS) {
     const attribute = attributes[id];
     const xp = isObject(attribute) ? nonNegative(attribute.xp) : 0;
-    state.attributes[id].xp = version < 18 ? convertV17AttributeXp(xp) : xp;
+    const v23 = version < 18 ? convertV17AttributeXp(xp) : xp;
+    state.attributes[id].xp = version < 24 ? convertToTenTiers(v23, V23_ATTRIBUTE_TOTALS, attributeXpForLevel) : v23;
   }
 
   // Added in save v5; older saves start attribute mastery at 0.
@@ -572,12 +580,54 @@ function convertCurve(oldXp: number, oldTotals: number[], first: number, xpFor: 
   return xpFor(level) + fraction * (xpFor(level + 1) - xpFor(level));
 }
 
+/** Total XP for each level of a curve: `base` for level 2, then `growth` times more per level. */
+function curveTotals(base: number, growth: number, maxLevel: number): number[] {
+  const totals = [0, 0];
+  for (let level = 1; level < maxLevel; level++) totals[level + 1] = totals[level] + Math.round(base * growth ** (level - 1));
+  return totals;
+}
+
+/** Skill and attribute XP before save v24 (five tiers, one every 20 levels). */
+const V23_SKILL_TOTALS = curveTotals(150, 1.065, MAX_LEVEL);
+const V23_ATTRIBUTE_TOTALS = curveTotals(30, 1.096, MAX_ATTRIBUTE_LEVEL);
+const v23XpFor = (totals: number[]) => (level: number) => totals[Math.max(1, Math.min(totals.length - 1, level))];
+
+/** Exploration levels that opened areas, elites and towns before v24, and the levels that open them now. */
+const V23_EXPLORATION_GATES: [number, number][] = [
+  [4, 4], [5, 5], [7, 7], [10, 10],
+  [20, 10], [23, 13], [25, 15], [26, 16], [30, 19],
+  [40, 20], [43, 23], [45, 25], [46, 26], [50, 29],
+];
+
+/** A level on the five-tier curve. */
+function v23Level(xp: number): number {
+  let level = 1;
+  while (level < MAX_LEVEL && xp >= V23_SKILL_TOTALS[level + 1]) level++;
+  return level;
+}
+
+/**
+ * Moves XP from the five-tier curve to the ten-tier one (v24), keeping the hero's place in their tier: levels 1–20
+ * become 1–10, and from there each old level is half a new one (40 becomes 20, 25 about 12, 100 becomes 50).
+ */
+function convertToTenTiers(oldXp: number, oldTotals: number[], xpFor: (level: number) => number): number {
+  const max = oldTotals.length - 1;
+  let level = 1;
+  while (level < max && oldXp >= oldTotals[level + 1]) level++;
+  const fraction = level >= max ? 0 : (oldXp - oldTotals[level]) / (oldTotals[level + 1] - oldTotals[level]);
+  const old = level + fraction;
+  const now = old < 20 ? 1 + ((old - 1) * 9) / 19 : old / 2;
+  const whole = Math.floor(now);
+  return xpFor(whole) + (now - whole) * (xpFor(whole + 1) - xpFor(whole));
+}
+
 /** Attribute XP before save v18: 60 XP for level 2, ×1.06 per level. */
 const V17_ATTRIBUTE_TOTALS = [0, 0];
 for (let level = 1; level < MAX_ATTRIBUTE_LEVEL; level++) {
   V17_ATTRIBUTE_TOTALS[level + 1] = V17_ATTRIBUTE_TOTALS[level] + Math.round(60 * 1.06 ** (level - 1));
 }
-const convertV17AttributeXp = (xp: number) => convertCurve(xp, V17_ATTRIBUTE_TOTALS, 1, attributeXpForLevel);
+/** Onto the v18–v23 attribute curve (the v24 conversion follows). */
+const convertV17AttributeXp = (xp: number) => convertCurve(xp, V17_ATTRIBUTE_TOTALS, 1, v23XpFor(V23_ATTRIBUTE_TOTALS));
 
 /** Mastery XP before save v18: 30 + 3 × level^1.5 per level (and a fifth of today's XP per action). */
 const V17_MASTERY_TOTALS = [0];
@@ -598,9 +648,11 @@ function convertV2SkillXp(oldXp: number): number {
   }
   let level = 1;
   while (level < OLD_MAX && oldXp >= oldTotals[level + 1]) level++;
-  if (level >= OLD_MAX) return xpForLevel(OLD_MAX);
+  // Onto the v3–v23 skill curve (the v24 conversion follows).
+  const xpFor = v23XpFor(V23_SKILL_TOTALS);
+  if (level >= OLD_MAX) return xpFor(OLD_MAX);
   const fraction = (oldXp - oldTotals[level]) / (oldTotals[level + 1] - oldTotals[level]);
-  return Math.round(xpForLevel(level) + fraction * (xpForLevel(level + 1) - xpForLevel(level)));
+  return Math.round(xpFor(level) + fraction * (xpFor(level + 1) - xpFor(level)));
 }
 
 function toBase64(text: string): string {

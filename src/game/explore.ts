@@ -163,7 +163,7 @@ export function areaMasteryLevel(state: GameState, areaId: string): number {
   return masteryLevel(state.mastery[areaMasteryKey(areaId)] ?? 0);
 }
 
-/** Time between encounters: 5 seconds, 0.25% faster per area mastery level, and 5% with Rove's help. */
+/** Time between encounters: 5 seconds, 0.5% faster per area mastery level (v0.24.0), and 5% with Rove's help. */
 export function walkMs(state: GameState, area: ExploreAreaDef): number {
   return WALK_MS * masterySpeedMultiplier(areaMasteryLevel(state, area.id)) * planetSpeed(state, 'exploration');
 }
@@ -422,8 +422,8 @@ function encounter(state: GameState, ex: ExploreState, area: ExploreAreaDef, sum
   // up. What turns up then adds its own share (see gainFindXp and the kill below).
   addXp(state, 'exploration', area.xpPerEncounter, summary);
   addMasteryXp(state, areaMasteryKey(area.id), area.masteryPerEncounter, summary);
-  // Every encounter can turn up a Lucky Coin, at twice the usual chance.
-  if (rollLuckyCoin(state, summary, EXPLORE_COIN_MULTIPLIER)) journal(summary, 'Something glints on the path: a Lucky Coin!');
+  // Every encounter can turn up a Lucky Coin, at twice the usual chance for the area's tier.
+  if (rollLuckyCoin(state, summary, EXPLORE_COIN_MULTIPLIER, area.tier)) journal(summary, 'Something glints on the path: a Lucky Coin!');
 
   // After a rebirth, your past life's grave can turn up (about 1 in 1,000 encounters, once per life).
   if (state.rebirth.grave && Math.random() < GRAVE_CHANCE) {

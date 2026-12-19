@@ -366,7 +366,8 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
   }
 
   const restStep = (): Step => ({ kind: 'rest', label: 'rest', start: () => null, done: () => s.hero.hp >= maxHp(s) - 0.01 });
-  const exploreStep = (areaId: string): Step => {
+  /** Explores for up to 30 minutes, or (v0.24.0) until `working` says there's nothing left to do there. */
+  const exploreStep = (areaId: string, working?: () => boolean): Step => {
     let until = 0;
     return {
       kind: 'explore', label: `explore ${areaId}`,
@@ -379,7 +380,7 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
           ev(`fall:${falls.length}`, `Falls in ${areaId} to ${by} (HP ${maxHp(s)}, ${s.equipment.weapon}, armor ${['helmet', 'body', 'boots'].filter((k) => s.equipment[k as GearSlot]).length}/3, food ${s.combatSettings.foodKey ? inv(s.combatSettings.foodKey) : 0})`);
           return true;
         }
-        return t >= until;
+        return t >= until || (working !== undefined && !working());
       },
       end: () => { if (s.explore) game.stopExplore(); },
     };
@@ -490,13 +491,25 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
         ? !s.bossesBeaten.includes(a.bossId!)
         : !areaCharted(s, a) || (a.eliteId !== null && eliteAppears(s, a) && eliteWins(s, a.eliteId) < ELITE_WINS_FOR_BOSS_AREA);
     const open = EXPLORE_AREAS.filter((a) => areaUnlocked(s, a));
+    // v0.24.0: every region boss pays a Lucky Coin once per life. PACE_BOSSES=1 clears each region, boss and all,
+    // before moving on; by default it pushes on to the newest region as before.
     let pick: ExploreAreaDef | undefined;
+    if (process.env.PACE_BOSSES === '1') {
+      for (const region of REGIONS) {
+        if (s.bossesBeaten.includes(region.bossId)) continue;
+        pick = regionAreas(region.id).find((a) => areaUnlocked(s, a) && safe(a) && work(a));
+        break;
+      }
+    }
     for (const region of [...REGIONS].reverse()) {
+      if (pick) break;
       pick = regionAreas(region.id).find((a) => areaUnlocked(s, a) && safe(a) && work(a));
       if (pick) break;
     }
+    const busy = pick !== undefined;
     pick ??= [...open].reverse().find((a) => a.kind === 'normal' && safe(a)) ?? open[0];
-    steps.push(exploreStep(pick.id));
+    const area = pick;
+    steps.push(exploreStep(area.id, busy ? () => work(area) : undefined));
     return steps;
   }
 
@@ -546,7 +559,7 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
 
   function record(): void {
     const ex = explorationLevel(s);
-    for (const L of [10, 20, 30, 40, 50, 60]) if (ex >= L) ev(`exp${L}`, `Exploration ${L}`);
+    for (const L of [5, 10, 15, 20, 25, 30, 35, 40]) if (ex >= L) ev(`exp${L}`, `Exploration ${L}`);
     for (const town of TOWNS) if (townOpen(s, town)) ev(`town:${town.id}`, `Reaches ${town.name}`);
     for (const a of EXPLORE_AREAS) {
       if (areaCharted(s, a)) ev(`chart:${a.id}`, `${a.name} charted`);
@@ -556,8 +569,8 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
     for (const area of REGIONS) if (beat(area.bossId)) ev(`boss:${area.bossId}`, `Beats the ${area.bossId.replace(/_/g, ' ')} (coins found so far ${s.stats.luckyCoinsFound}, from drops/actions ${s.stats.luckyCoinsFound - s.achievements.length - s.stats.bossCoinsClaimed.length}; attrs ${TRAINED_ATTRIBUTE_IDS.map((id) => attr(id)).join('/')}; ${s.equipment.weapon} ${s.equipment.body}; ${s.combatSettings.foodKey})`);
     const food = s.combatSettings.foodKey;
     if (food) ev(`food:${food}`, `Eats ${ITEMS[food]?.name}`);
-    for (const id of SKILL_IDS) for (const L of [20, 40, 60, 80, 100]) if (lvl(id) >= L) ev(`${id}${L}`, `${id} ${L}`);
-    for (const id of TRAINED_ATTRIBUTE_IDS) for (const L of [20, 40, 60, 80, 100]) if (attr(id) >= L) ev(`${id}${L}`, `${id.toUpperCase()} ${L}`);
+    for (const id of SKILL_IDS) for (const L of [10, 20, 30, 40, 50]) if (lvl(id) >= L) ev(`${id}${L}`, `${id} ${L}`);
+    for (const id of TRAINED_ATTRIBUTE_IDS) for (const L of [10, 20, 30, 40, 50]) if (attr(id) >= L) ev(`${id}${L}`, `${id.toUpperCase()} ${L}`);
   }
 
   // ---- Main loop ----
@@ -617,7 +630,13 @@ export function runLife(initial?: GameState, lifeIndex = 0): RunResult & { state
 
 const runs = Number(process.argv[3] ?? 1);
 const LIVES = Number(/^life(\d)$/.exec(process.argv[7] ?? '')?.[1] ?? 1);
-const BUY_ORDER: UpgradeId[] = ['quick_study', 'born_strong', 'old_trails', 'quick_hands', 'quick_study', 'wanderlust', 'born_strong', 'old_trails', 'quick_hands', 'long_rest'];
+// v0.24.0: it keeps going down the list, buying what it can afford, until nothing more fits.
+const BUY_ORDER: UpgradeId[] = [
+  'quick_study', 'quick_hands', 'born_strong', 'head_start', 'quick_study', 'quick_hands', 'old_trails', 'wanderlust',
+  'old_camp', 'toolbelt', 'quick_study', 'quick_hands', 'born_strong', 'head_start', 'old_trails', 'quick_study', 'quick_hands',
+  'long_rest', 'born_strong', 'head_start', 'quick_study', 'quick_hands', 'quick_study', 'quick_hands', 'quick_study', 'quick_hands',
+  'quick_study', 'quick_hands', 'quick_study', 'quick_hands', 'quick_study', 'quick_hands',
+];
 const results: RunResult[] = [];
 for (let i = 0; i < runs; i++) {
   let r = runLife();

@@ -59,13 +59,13 @@ const AMULET_ESSENCE = 3;
 
 const JEWELS: Jewel[] = [
   { kind: 'amulet', id: 'vigor', name: 'Amulet of Vigor', levelOffset: 0, stat: 'hpBonus', values: [0.05, 0.1, 0.15, 0.2, 0.25], blurb: 'A steady warmth against the chest.' },
-  { kind: 'ring', id: 'quartz', name: 'Quartz Ring', levelOffset: 2, gemId: 'quartz', stat: 'hpRegen', values: [0.001, 0.0015, 0.002, 0.0025, 0.003], blurb: 'Small cuts close by themselves.' },
-  { kind: 'ring', id: 'garnet', name: 'Garnet Ring', levelOffset: 4, gemId: 'garnet', stat: 'extraAttack', values: [0.05, 0.1, 0.15, 0.2, 0.25], blurb: 'Sometimes your hand moves before you do.' },
-  { kind: 'ring', id: 'topaz', name: 'Topaz Ring', levelOffset: 6, gemId: 'topaz', stat: 'accuracy', values: [0.05, 0.08, 0.12, 0.16, 0.2], blurb: 'Everything looks a little closer and a little slower.' },
-  { kind: 'amulet', id: 'clarity', name: 'Amulet of Clarity', levelOffset: 8, stat: 'manaBonus', values: [0.1, 0.2, 0.3, 0.4, 0.5], blurb: 'Quiet, like a room with the door shut.' },
-  { kind: 'ring', id: 'pearl', name: 'Pearl Ring', levelOffset: 10, gemId: 'pearl', stat: 'manaRegen', values: [0.15, 0.3, 0.45, 0.6, 0.75], blurb: 'Magic comes back to it like the tide.' },
-  { kind: 'ring', id: 'sapphire', name: 'Sapphire Ring', levelOffset: 12, gemId: 'sapphire', stat: 'freeSpell', values: [0.05, 0.1, 0.15, 0.2, 0.25], blurb: 'Now and then, it pays for the spell itself.' },
-  { kind: 'ring', id: 'starstone', name: 'Starstone Ring', levelOffset: 15, gemId: 'starstone', stat: 'crit', values: [0.08, 0.14, 0.2, 0.26, 0.32], blurb: 'It glints just before something goes very right.' },
+  { kind: 'ring', id: 'quartz', name: 'Quartz Ring', levelOffset: 1, gemId: 'quartz', stat: 'hpRegen', values: [0.001, 0.0015, 0.002, 0.0025, 0.003], blurb: 'Small cuts close by themselves.' },
+  { kind: 'ring', id: 'garnet', name: 'Garnet Ring', levelOffset: 3, gemId: 'garnet', stat: 'extraAttack', values: [0.05, 0.1, 0.15, 0.2, 0.25], blurb: 'Sometimes your hand moves before you do.' },
+  { kind: 'ring', id: 'topaz', name: 'Topaz Ring', levelOffset: 4, gemId: 'topaz', stat: 'accuracy', values: [0.05, 0.08, 0.12, 0.16, 0.2], blurb: 'Everything looks a little closer and a little slower.' },
+  { kind: 'amulet', id: 'clarity', name: 'Amulet of Clarity', levelOffset: 5, stat: 'manaBonus', values: [0.1, 0.2, 0.3, 0.4, 0.5], blurb: 'Quiet, like a room with the door shut.' },
+  { kind: 'ring', id: 'pearl', name: 'Pearl Ring', levelOffset: 6, gemId: 'pearl', stat: 'manaRegen', values: [0.15, 0.3, 0.45, 0.6, 0.75], blurb: 'Magic comes back to it like the tide.' },
+  { kind: 'ring', id: 'sapphire', name: 'Sapphire Ring', levelOffset: 8, gemId: 'sapphire', stat: 'freeSpell', values: [0.05, 0.1, 0.15, 0.2, 0.25], blurb: 'Now and then, it pays for the spell itself.' },
+  { kind: 'ring', id: 'starstone', name: 'Starstone Ring', levelOffset: 9, gemId: 'starstone', stat: 'crit', values: [0.08, 0.14, 0.2, 0.26, 0.32], blurb: 'It glints just before something goes very right.' },
 ];
 
 export const JEWELRY_ITEMS: ItemDef[] = [];

@@ -20,7 +20,7 @@ import {
 import { ITEMS } from '../../game/data/items';
 import { SKILLS, type GrowingSkillId } from '../../game/data/skills';
 import { animalMs, cropMs, penCount, plotCount } from '../../game/growing';
-import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
+import { DOUBLE_HARVEST_PER_LEVEL, MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
 import { harvestQty, hasPlanet, herdGrowth } from '../../game/stars';
 import { offlineCapHours } from '../../game/upgrades';
 import { bar, h, setText } from '../dom';
@@ -142,7 +142,7 @@ function infoCard(
       if (mastery.level === shown) return;
       shown = mastery.level;
       setText(masteryText, `Mastery ${mastery.level} / ${MAX_MASTERY}`);
-      el.title = `Mastery ${mastery.level}: ${Math.round((1 - masterySpeedMultiplier(mastery.level)) * 1000) / 10}% faster`;
+      el.title = `Mastery ${mastery.level}: ${Math.round((1 - masterySpeedMultiplier(mastery.level)) * 1000) / 10}% faster, ${Math.round(mastery.level * DOUBLE_HARVEST_PER_LEVEL * 100)}% chance of a double harvest`;
       if (unlocked) setText(meta, `${minutes('seedId' in def ? cropMs(game.state, def) : animalMs(game.state, def))} · ${xp}`);
     },
   };

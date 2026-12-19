@@ -609,7 +609,7 @@ export class App implements AppContext {
     if (!popupSettings().coinWindow && !rebirthNews) {
       const coins = count === 1 ? 'a Lucky Coin' : `${count} Lucky Coins`;
       const text = bossNames.length
-        ? `${bossNames.join(' and ')} defeated for the first time: +${count} Lucky Coin${count === 1 ? '' : 's'} (Luck ${luck(this.game.state)})`
+        ? `${bossNames.join(' and ')} defeated for the first time in this life: +${count} Lucky Coin${count === 1 ? '' : 's'} (Luck ${luck(this.game.state)})`
         : `You found ${coins}! Luck is now ${luck(this.game.state)}.`;
       this.toaster.toast(text, 'level', { key: 'lucky-coin', icon: sprite('lucky_coin', 24) });
       return;
@@ -619,13 +619,13 @@ export class App implements AppContext {
     windowToggle.addEventListener('change', () => setPopupSetting('coinWindow', windowToggle.checked));
     openModal(
       bossNames.length
-        ? `${bossNames.join(' and ')} defeated for the first time!`
+        ? `${bossNames.join(' and ')} defeated for the first time in this life!`
         : count === 1
           ? 'You found a Lucky Coin!'
           : `You found ${count} Lucky Coins!`,
       [
         h('div', { class: 'coin-hero' }, sprite('lucky_coin', 96)),
-        bossNames.length ? h('p', { class: 'coin-luck' }, 'First win reward: a guaranteed Lucky Coin.') : null,
+        bossNames.length ? h('p', { class: 'coin-luck' }, 'A boss pays a guaranteed Lucky Coin the first time you beat it in each life.') : null,
         bossIds.includes(REBIRTH_BOSS_ID) && this.game.state.rebirth.life === 1
           ? h('p', { class: 'rebirth-unlocked' }, 'Rebirth is unlocked! Open the Rebirth tab on the Hero page whenever you\u2019re ready. It\u2019s always your choice.')
           : null,

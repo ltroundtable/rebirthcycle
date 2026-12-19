@@ -67,15 +67,15 @@ const STUDY_MOON_CHANCE = [0.01, 0.02, 0.03];
 
 const PLANET_LIST: [PlanetId, string, number, SkillId[], string][] = [
   ['rove', 'Rove', 1, ['exploration'], 'Never in the same place twice. Travelers swear by it.'],
-  ['bramble', 'Bramble', 10, ['foraging', 'fishing', 'hunting'], 'Green and tangled, with a ring of thorns.'],
-  ['kettle', 'Kettle', 15, ['alchemy', 'cooking'], 'Its clouds boil over every few nights.'],
-  ['lode', 'Lode', 20, ['woodcutting', 'mining'], 'Heavy, brown and slow. It looks solid all the way through.'],
-  ['thimble', 'Thimble', 25, ['tailoring', 'leatherworking', 'smithing'], 'Small, silver and dented all over.'],
-  ['rafter', 'Rafter', 30, ['woodworking', 'construction'], 'Straight bands, as if someone planed it.'],
-  ['furrow', 'Furrow', 35, ['farming', 'husbandry'], 'Ploughed from pole to pole, or so farmers say.'],
-  ['magpie', 'Magpie', 40, ['thieving', 'jewelcrafting'], 'Black and white, and it glitters when no one is looking.'],
-  ['wisp', 'Wisp', 45, ['extracting', 'enchanting'], 'More of a glow than a planet.'],
-  ['zenith', 'Zenith', 50, ['astrology'], 'The highest of them all. It seems to be looking back.'],
+  ['bramble', 'Bramble', 5, ['foraging', 'fishing', 'hunting'], 'Green and tangled, with a ring of thorns.'],
+  ['kettle', 'Kettle', 8, ['alchemy', 'cooking'], 'Its clouds boil over every few nights.'],
+  ['lode', 'Lode', 10, ['woodcutting', 'mining'], 'Heavy, brown and slow. It looks solid all the way through.'],
+  ['thimble', 'Thimble', 13, ['tailoring', 'leatherworking', 'smithing'], 'Small, silver and dented all over.'],
+  ['rafter', 'Rafter', 15, ['woodworking', 'construction'], 'Straight bands, as if someone planed it.'],
+  ['furrow', 'Furrow', 18, ['farming', 'husbandry'], 'Ploughed from pole to pole, or so farmers say.'],
+  ['magpie', 'Magpie', 20, ['thieving', 'jewelcrafting'], 'Black and white, and it glitters when no one is looking.'],
+  ['wisp', 'Wisp', 23, ['extracting', 'enchanting'], 'More of a glow than a planet.'],
+  ['zenith', 'Zenith', 25, ['astrology'], 'The highest of them all. It seems to be looking back.'],
 ];
 
 export const PLANETS: PlanetDef[] = PLANET_LIST.map(([id, name, level, skills, blurb]) => {

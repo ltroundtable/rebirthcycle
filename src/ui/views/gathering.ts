@@ -11,7 +11,7 @@ import { TOOL_SPEED_PER_TIER, toolName, TOWNS } from '../../game/data/towns';
 import { caughtChance, stealHitDamage } from '../../game/steal';
 import { canSell } from '../../game/town';
 import { offlineCapHours } from '../../game/upgrades';
-import { MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
+import { DOUBLE_HAUL_PER_LEVEL, MAX_MASTERY, masteryKey, masteryProgress, masterySpeedMultiplier } from '../../game/mastery';
 import { bar, h, setText } from '../dom';
 import { fmtSeconds, lowerFirst } from '../format';
 import type { AppContext, View } from '../types';
@@ -105,7 +105,7 @@ export function gatherCards(ctx: AppContext, skill: GatheringSkillId, nodes: Gat
       if (mastery.level !== shownLevel) {
         shownLevel = mastery.level;
         setText(masteryText, `Mastery ${mastery.level} / ${MAX_MASTERY}`);
-        card.title = `Mastery ${mastery.level}: ${Math.round((1 - masterySpeedMultiplier(mastery.level)) * 1000) / 10}% faster`;
+        card.title = `Mastery ${mastery.level}: ${Math.round((1 - masterySpeedMultiplier(mastery.level)) * 1000) / 10}% faster, ${Math.round(mastery.level * DOUBLE_HAUL_PER_LEVEL * 100)}% chance of a double haul`;
       }
       setText(meta, unlocked ? `${fmtSeconds(gatherDurationMs(game.state, skill, node))} · ${node.xp} XP` : lockText());
       if (risk) {

@@ -3,6 +3,7 @@
 import {
   BASE_OFFLINE_HOURS,
   BORN_STRONG_LEVELS_PER_RANK,
+  HEAD_START_LEVELS_PER_RANK,
   LONG_REST_HOURS_PER_RANK,
   OLD_TRAILS_PER_RANK,
   QUICK_HANDS_PER_RANK,
@@ -22,7 +23,7 @@ export function quickHandsMultiplier(state: GameState): number {
   return 1 - QUICK_HANDS_PER_RANK * upgradeRank(state, 'quick_hands');
 }
 
-/** Multiply skill XP by this (Quick Study). */
+/** Multiply skill and attribute XP by this (Quick Study). */
 export function quickStudyMultiplier(state: GameState): number {
   return 1 + QUICK_STUDY_PER_RANK * upgradeRank(state, 'quick_study');
 }
@@ -30,6 +31,11 @@ export function quickStudyMultiplier(state: GameState): number {
 /** The level STR, DEX, CON, INT and WIS start at in a new life (Born Strong). */
 export function bornStrongLevel(state: GameState): number {
   return Math.max(1, BORN_STRONG_LEVELS_PER_RANK * upgradeRank(state, 'born_strong'));
+}
+
+/** The level every skill, Exploration too, starts at in a new life (Head Start, v0.24.0). */
+export function headStartLevel(state: GameState): number {
+  return Math.max(1, HEAD_START_LEVELS_PER_RANK * upgradeRank(state, 'head_start'));
 }
 
 /** Hours of offline progress (Long Rest). */

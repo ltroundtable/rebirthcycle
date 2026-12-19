@@ -9,7 +9,7 @@ export type EnchantId = 'sharp' | 'leech' | 'protect' | 'insight';
 export interface EnchantDef {
   id: EnchantId;
   name: string;
-  /** Levels after each tier's level (1, 20, 40…) that it unlocks, by Enchanting level. */
+  /** Levels after each tier's level (1, 10, 20…) that it unlocks, by Enchanting level. */
   levelOffset: number;
   /** The effect at each tier. */
   values: readonly [number, number, number, number, number];
@@ -26,10 +26,10 @@ const isArmor = (g: GearInfo) => g.slot === 'helmet' || g.slot === 'body' || g.s
 const isShield = (g: GearInfo) => g.slot === 'offhand';
 
 export const ENCHANTMENTS: EnchantDef[] = [
-  { id: 'sharp', name: 'Sharpness', levelOffset: 2, values: [0.1, 0.15, 0.2, 0.25, 0.3], goesOn: 'weapons', fits: isWeapon, text: (v) => `+${pct(v)} weapon damage` },
-  { id: 'protect', name: 'Protection', levelOffset: 5, values: [0.02, 0.03, 0.04, 0.05, 0.06], goesOn: 'armor and shields', fits: (g) => isArmor(g) || isShield(g), text: (v) => `−${pct(v)} damage taken` },
-  { id: 'insight', name: 'Insight', levelOffset: 9, values: [0.01, 0.02, 0.03, 0.04, 0.05], goesOn: 'armor', fits: isArmor, text: (v) => `+${pct(v)} dodge` },
-  { id: 'leech', name: 'Leeching', levelOffset: 13, values: [0.03, 0.04, 0.05, 0.06, 0.07], goesOn: 'weapons', fits: isWeapon, text: (v) => `heals ${pct(v)} of weapon damage dealt` },
+  { id: 'sharp', name: 'Sharpness', levelOffset: 1, values: [0.1, 0.15, 0.2, 0.25, 0.3], goesOn: 'weapons', fits: isWeapon, text: (v) => `+${pct(v)} weapon damage` },
+  { id: 'protect', name: 'Protection', levelOffset: 3, values: [0.02, 0.03, 0.04, 0.05, 0.06], goesOn: 'armor and shields', fits: (g) => isArmor(g) || isShield(g), text: (v) => `−${pct(v)} damage taken` },
+  { id: 'insight', name: 'Insight', levelOffset: 6, values: [0.01, 0.02, 0.03, 0.04, 0.05], goesOn: 'armor', fits: isArmor, text: (v) => `+${pct(v)} dodge` },
+  { id: 'leech', name: 'Leeching', levelOffset: 8, values: [0.03, 0.04, 0.05, 0.06, 0.07], goesOn: 'weapons', fits: isWeapon, text: (v) => `heals ${pct(v)} of weapon damage dealt` },
 ];
 
 export const ENCHANT_BY_ID: Record<string, EnchantDef> = Object.fromEntries(ENCHANTMENTS.map((e) => [e.id, e]));

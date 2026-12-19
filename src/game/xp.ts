@@ -3,11 +3,13 @@
 export const MAX_LEVEL = 100;
 
 /**
- * XP to go from level 1 to 2. Each later level needs GROWTH times more.
- * With the current trees: level 50 ≈ 2 hours of chopping, level 100 ≈ 12 hours.
+ * XP to go from level 1 to 2. Each later level needs GROWTH times more (v0.24.0: 9%, from 6.5%, with ten tiers
+ * one every 10 levels). Level 100 takes about 11.3 million XP (1.2 million before); working only on a tier's own
+ * action, each tier's 10 levels take about 1.6 times as long as the last: about 13 minutes for levels 1–10,
+ * 35 for 20–30 and 14 hours for 90–100.
  */
-const BASE_XP = 150;
-const GROWTH = 1.065;
+const BASE_XP = 200;
+const GROWTH = 1.09;
 
 /** TOTAL_XP[level] = total XP needed to reach that level (index 0 unused). */
 const TOTAL_XP: number[] = [0, 0];

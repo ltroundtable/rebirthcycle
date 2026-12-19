@@ -61,65 +61,65 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   // ======== Greenmeadow (Copper gear) ========
   // Brookside
   {
-    id: 'field_rat', name: 'Field Rat', areaId: 'brookside', level: 2, masteryPerKill: 25, maxHp: 20, damage: 2, attackMs: 2000, armor: 0, magicResist: 0, attackType: 'physical',
+    id: 'field_rat', name: 'Field Rat', areaId: 'brookside', level: 1, masteryPerKill: 25, maxHp: 20, damage: 2, attackMs: 2000, armor: 0, magicResist: 0, attackType: 'physical',
     sprite: 'enemy_field_rat', boss: false, description: 'Bold, hungry and everywhere.',
     drops: [drop('raw_shiner', 0.3, 1, 2), drop('pine_log', 0.3, 1, 2), drop('gem', 0.02)],
   },
   {
-    id: 'brook_crab', name: 'Brook Crab', areaId: 'brookside', level: 4, masteryPerKill: 50, maxHp: 32, damage: 3, attackMs: 2400, armor: 5, magicResist: 0, attackType: 'physical',
+    id: 'brook_crab', name: 'Brook Crab', areaId: 'brookside', level: 2, masteryPerKill: 50, maxHp: 32, damage: 3, attackMs: 2400, armor: 5, magicResist: 0, attackType: 'physical',
     sprite: 'enemy_brook_crab', boss: false, description: 'Walks sideways. Pinches straight ahead.',
     drops: [drop('raw_shiner', 0.4, 1, 2), drop('sunpetal', 0.3, 1, 2), drop('gem', 0.02)],
   },
   {
-    id: 'mother_gnaw', name: 'Mother Gnaw', areaId: 'brookside', level: 7, masteryPerKill: 300, maxHp: 110, damage: 5, attackMs: 2000, armor: 2, magicResist: 1, attackType: 'physical',
+    id: 'mother_gnaw', name: 'Mother Gnaw', areaId: 'brookside', level: 4, masteryPerKill: 300, maxHp: 110, damage: 5, attackMs: 2000, armor: 2, magicResist: 1, attackType: 'physical',
     sprite: 'enemy_mother_gnaw', boss: false, description: 'A rat the size of a dog, with a family the size of a village.',
     drops: [drop('mother_gnaws_tail', 1), drop('pine_log', 1, 3, 6), drop('raw_shiner', 1, 2, 4), drop('gem', 0.06)],
   },
   // Meadow Hills
   {
-    id: 'wild_boar', name: 'Wild Boar', areaId: 'meadow_hills', level: 6, masteryPerKill: 75, maxHp: 45, damage: 5, attackMs: 2600, armor: 2, magicResist: 0, attackType: 'physical',
+    id: 'wild_boar', name: 'Wild Boar', areaId: 'meadow_hills', level: 3, masteryPerKill: 75, maxHp: 45, damage: 5, attackMs: 2600, armor: 2, magicResist: 0, attackType: 'physical',
     sprite: 'enemy_wild_boar', boss: false, description: 'All tusks and temper.',
     drops: [drop('raw_shiner', 0.4, 1, 3), drop('pine_log', 0.3, 2, 3), drop('copper_ore', 0.3, 1, 2), drop('gem', 0.02)],
   },
   {
-    id: 'hill_wolf', name: 'Hill Wolf', areaId: 'meadow_hills', level: 8, masteryPerKill: 100, maxHp: 60, damage: 6, attackMs: 2000, armor: 2, magicResist: 0, attackType: 'physical',
+    id: 'hill_wolf', name: 'Hill Wolf', areaId: 'meadow_hills', level: 4, masteryPerKill: 100, maxHp: 60, damage: 6, attackMs: 2000, armor: 2, magicResist: 0, attackType: 'physical',
     sprite: 'enemy_hill_wolf', boss: false, description: 'Hunts the hares, and anyone slower than them.',
     drops: [drop('hare_hide', 0.4, 1, 2), drop('copper_ore', 0.3, 1, 2), drop('gem', 0.02)],
   },
   {
-    id: 'old_tusk', name: 'Old Tusk', areaId: 'meadow_hills', level: 11, masteryPerKill: 450, maxHp: 190, damage: 9, attackMs: 2600, armor: 5, magicResist: 1, attackType: 'physical',
+    id: 'old_tusk', name: 'Old Tusk', areaId: 'meadow_hills', level: 6, masteryPerKill: 450, maxHp: 190, damage: 9, attackMs: 2600, armor: 5, magicResist: 1, attackType: 'physical',
     sprite: 'enemy_old_tusk', boss: false, description: 'The oldest boar on the hills. Its scars have scars.',
     drops: [drop('old_tusks_tusk', 1), drop('hare_hide', 1, 2, 4), drop('copper_ore', 1, 3, 6), drop('gem', 0.08)],
   },
   // Old Cairns
   {
-    id: 'restless_bones', name: 'Restless Bones', areaId: 'old_cairns', level: 10, masteryPerKill: 125, maxHp: 75, damage: 8, attackMs: 2400, armor: 3, magicResist: 3, attackType: 'physical',
+    id: 'restless_bones', name: 'Restless Bones', areaId: 'old_cairns', level: 5, masteryPerKill: 125, maxHp: 75, damage: 8, attackMs: 2400, armor: 3, magicResist: 3, attackType: 'physical',
     sprite: 'enemy_restless_bones', boss: false, description: 'A skeleton that never got the hang of lying still.',
     drops: [drop('lesser_essence', 0.3, 1, 2), drop('pine_log', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'cairn_spider', name: 'Cairn Spider', areaId: 'old_cairns', level: 12, masteryPerKill: 150, maxHp: 90, damage: 8, attackMs: 1800, armor: 3, magicResist: 2, attackType: 'physical',
+    id: 'cairn_spider', name: 'Cairn Spider', areaId: 'old_cairns', level: 6, masteryPerKill: 150, maxHp: 90, damage: 8, attackMs: 1800, armor: 3, magicResist: 2, attackType: 'physical',
     sprite: 'enemy_cairn_spider', boss: false, description: 'Spins its webs between the old stones.',
     drops: [drop('nettle_fibre', 0.4, 1, 3), drop('lesser_essence', 0.3, 1, 2), drop('gem', 0.03)],
   },
   {
-    id: 'cairn_warden', name: 'Cairn Warden', areaId: 'old_cairns', level: 15, masteryPerKill: 600, maxHp: 260, damage: 11, attackMs: 2600, armor: 9, magicResist: 6, attackType: 'physical',
+    id: 'cairn_warden', name: 'Cairn Warden', areaId: 'old_cairns', level: 8, masteryPerKill: 600, maxHp: 260, damage: 11, attackMs: 2600, armor: 9, magicResist: 6, attackType: 'physical',
     sprite: 'enemy_cairn_warden', boss: false, description: 'Still guarding a king nobody remembers.',
     drops: [drop('wardens_seal', 1), drop('lesser_essence', 1, 3, 6), drop('gold', 1, 15, 35), drop('gem', 0.1)],
   },
   // Goblin Warren (the boss area)
   {
-    id: 'goblin_scrapper', name: 'Goblin Scrapper', areaId: 'goblin_warren', level: 13, masteryPerKill: 175, maxHp: 110, damage: 10, attackMs: 2200, armor: 5, magicResist: 2, attackType: 'physical',
+    id: 'goblin_scrapper', name: 'Goblin Scrapper', areaId: 'goblin_warren', level: 7, masteryPerKill: 175, maxHp: 110, damage: 10, attackMs: 2200, armor: 5, magicResist: 2, attackType: 'physical',
     sprite: 'enemy_goblin_scrapper', boss: false, description: 'Small, mean and armed with whatever it found.',
     drops: [drop('gold', 1, 8, 20), drop('copper_ore', 0.6, 2, 5), drop('pine_log', 0.4, 2, 4), drop('gem', 0.05)],
   },
   {
-    id: 'goblin_hexer', name: 'Goblin Hexer', areaId: 'goblin_warren', level: 15, masteryPerKill: 225, maxHp: 120, damage: 12, attackMs: 2400, armor: 3, magicResist: 10, attackType: 'magic',
+    id: 'goblin_hexer', name: 'Goblin Hexer', areaId: 'goblin_warren', level: 8, masteryPerKill: 225, maxHp: 120, damage: 12, attackMs: 2400, armor: 3, magicResist: 10, attackType: 'magic',
     sprite: 'enemy_goblin_hexer', boss: false, description: 'Mutters curses. Some of them work.',
     drops: [drop('gold', 1, 10, 25), drop('lesser_essence', 0.5, 2, 4), drop('sunpetal', 0.4, 2, 4), drop('gem', 0.06)],
   },
   {
-    id: 'goblin_king', name: 'The Goblin King', areaId: 'goblin_warren', level: 18, masteryPerKill: 800, maxHp: 420, damage: 13, attackMs: 2400, armor: 10, magicResist: 8, attackType: 'physical',
+    id: 'goblin_king', name: 'The Goblin King', areaId: 'goblin_warren', level: 9, masteryPerKill: 800, maxHp: 420, damage: 13, attackMs: 2400, armor: 10, magicResist: 8, attackType: 'physical',
     sprite: 'enemy_goblin_king', boss: true, description: 'Grizzletooth rules the warren from a throne of stolen pots.',
     drops: [drop('goblin_kings_tooth', 1), drop('gold', 1, 120, 180), drop('copper_ore', 1, 8, 15), drop('gem', 0.15)],
     unique: { itemId: 'grasping_gloves', chance: UNIQUE_CHANCE },
@@ -128,65 +128,65 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   // ======== Mirewood (Iron gear). v0.12.1: enemies hit 30% harder, so Iron gear and Trout matter. ========
   // Birchwater
   {
-    id: 'bog_toad', name: 'Bog Toad', areaId: 'birchwater', level: 22, masteryPerKill: 125, maxHp: 150, damage: 16, attackMs: 2500, armor: 6, magicResist: 8, attackType: 'physical',
+    id: 'bog_toad', name: 'Bog Toad', areaId: 'birchwater', level: 11, masteryPerKill: 125, maxHp: 150, damage: 16, attackMs: 2500, armor: 6, magicResist: 8, attackType: 'physical',
     sprite: 'enemy_bog_toad', boss: false, description: 'Big enough to swallow a goose. Has tried.',
     drops: [drop('raw_trout', 0.4, 1, 3), drop('birch_log', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'mire_leech', name: 'Mire Leech', areaId: 'birchwater', level: 25, masteryPerKill: 175, maxHp: 180, damage: 18, attackMs: 2200, armor: 4, magicResist: 6, attackType: 'physical',
+    id: 'mire_leech', name: 'Mire Leech', areaId: 'birchwater', level: 13, masteryPerKill: 175, maxHp: 180, damage: 18, attackMs: 2200, armor: 4, magicResist: 6, attackType: 'physical',
     sprite: 'enemy_mire_leech', boss: false, description: 'Long as your arm, and always hungry.',
     drops: [drop('otter_hide', 0.4, 1, 2), drop('birch_log', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'gulper', name: 'Gulper', areaId: 'birchwater', level: 29, masteryPerKill: 900, maxHp: 560, damage: 28, attackMs: 2800, armor: 10, magicResist: 10, attackType: 'physical',
+    id: 'gulper', name: 'Gulper', areaId: 'birchwater', level: 15, masteryPerKill: 900, maxHp: 560, damage: 28, attackMs: 2800, armor: 10, magicResist: 10, attackType: 'physical',
     sprite: 'enemy_gulper', boss: false, description: 'A toad big enough to swallow a cart. It has.',
     drops: [drop('gulpers_stone', 1), drop('birch_log', 1, 4, 8), drop('otter_hide', 1, 2, 4), drop('gem', 0.1)],
   },
   // The Deep Fen
   {
-    id: 'marsh_lurker', name: 'Marsh Lurker', areaId: 'deep_fen', level: 28, masteryPerKill: 225, maxHp: 240, damage: 23, attackMs: 2800, armor: 12, magicResist: 4, attackType: 'physical',
+    id: 'marsh_lurker', name: 'Marsh Lurker', areaId: 'deep_fen', level: 14, masteryPerKill: 225, maxHp: 240, damage: 23, attackMs: 2800, armor: 12, magicResist: 4, attackType: 'physical',
     sprite: 'enemy_marsh_lurker', boss: false, description: 'You only ever see the eyes.',
     drops: [drop('raw_trout', 0.4, 2, 4), drop('iron_ore', 0.3, 1, 3), drop('gem', 0.03)],
   },
   {
-    id: 'will_o_wisp', name: "Will-o'-Wisp", areaId: 'deep_fen', level: 31, masteryPerKill: 275, maxHp: 220, damage: 26, attackMs: 2000, armor: 2, magicResist: 30, attackType: 'magic',
+    id: 'will_o_wisp', name: "Will-o'-Wisp", areaId: 'deep_fen', level: 16, masteryPerKill: 275, maxHp: 220, damage: 26, attackMs: 2000, armor: 2, magicResist: 30, attackType: 'magic',
     sprite: 'enemy_will_o_wisp', boss: false, description: "A little light that wants you to follow it. Don't.",
     drops: [drop('marshmint', 0.4, 1, 3), drop('raw_trout', 0.3, 1, 3), drop('gem', 0.04)],
   },
   {
-    id: 'lanternjaw', name: 'Lanternjaw', areaId: 'deep_fen', level: 35, masteryPerKill: 1100, maxHp: 700, damage: 36, attackMs: 2800, armor: 14, magicResist: 12, attackType: 'physical',
+    id: 'lanternjaw', name: 'Lanternjaw', areaId: 'deep_fen', level: 18, masteryPerKill: 1100, maxHp: 700, damage: 36, attackMs: 2800, armor: 14, magicResist: 12, attackType: 'physical',
     sprite: 'enemy_lanternjaw', boss: false, description: 'Dangles a glowing lure in the dark water, and waits.',
     drops: [drop('lanternjaws_lure', 1), drop('iron_ore', 1, 4, 8), drop('marshmint', 1, 3, 6), drop('gem', 0.12)],
   },
   // The Sunken Court
   {
-    id: 'fen_witch', name: 'Fen Witch', areaId: 'sunken_court', level: 34, masteryPerKill: 325, maxHp: 320, damage: 31, attackMs: 2200, armor: 8, magicResist: 25, attackType: 'magic',
+    id: 'fen_witch', name: 'Fen Witch', areaId: 'sunken_court', level: 17, masteryPerKill: 325, maxHp: 320, damage: 31, attackMs: 2200, armor: 8, magicResist: 25, attackType: 'magic',
     sprite: 'enemy_fen_witch', boss: false, description: 'Brews things in the mist that should stay in the mist.',
     drops: [drop('gold', 1, 15, 45), drop('iron_ore', 0.5, 2, 4), drop('birch_log', 0.4, 2, 4), drop('gem', 0.04)],
   },
   {
-    id: 'drowned_knight', name: 'Drowned Knight', areaId: 'sunken_court', level: 37, masteryPerKill: 400, maxHp: 400, damage: 36, attackMs: 2600, armor: 22, magicResist: 8, attackType: 'physical',
+    id: 'drowned_knight', name: 'Drowned Knight', areaId: 'sunken_court', level: 19, masteryPerKill: 400, maxHp: 400, damage: 36, attackMs: 2600, armor: 22, magicResist: 8, attackType: 'physical',
     sprite: 'enemy_drowned_knight', boss: false, description: 'Swore to guard the court forever, and meant it.',
     drops: [drop('greater_essence', 0.4, 1, 2), drop('birch_log', 0.3, 2, 3), drop('gold', 1, 15, 35), drop('gem', 0.04)],
   },
   {
-    id: 'mire_king', name: 'The Mire King', areaId: 'sunken_court', level: 40, masteryPerKill: 1250, maxHp: 1170, damage: 56, attackMs: 2600, armor: 20, magicResist: 18, attackType: 'physical',
+    id: 'mire_king', name: 'The Mire King', areaId: 'sunken_court', level: 20, masteryPerKill: 1250, maxHp: 1170, damage: 56, attackMs: 2600, armor: 20, magicResist: 18, attackType: 'physical',
     sprite: 'enemy_mire_king', boss: false, description: 'Ancient, enormous, and wearing a crown it definitely stole.',
     drops: [drop('mire_crown', 1), drop('gold', 1, 50, 130), drop('greater_essence', 1, 3, 6), drop('iron_ore', 1, 4, 8), drop('gem', 0.12)],
   },
   // Bandit Stronghold (the boss area). The bandits moved here from Greenmeadow in v0.23.0.
   {
-    id: 'road_bandit', name: 'Road Bandit', areaId: 'bandit_stronghold', level: 38, masteryPerKill: 400, maxHp: 380, damage: 38, attackMs: 2400, armor: 14, magicResist: 8, attackType: 'physical',
+    id: 'road_bandit', name: 'Road Bandit', areaId: 'bandit_stronghold', level: 19, masteryPerKill: 400, maxHp: 380, damage: 38, attackMs: 2400, armor: 14, magicResist: 8, attackType: 'physical',
     sprite: 'enemy_road_bandit', boss: false, description: 'Robs travellers on the causeways through the marsh.',
     drops: [drop('gold', 1, 25, 60), drop('iron_ore', 0.6, 3, 6), drop('birch_log', 0.4, 2, 5), drop('gem', 0.06)],
   },
   {
-    id: 'bandit_archer', name: 'Bandit Archer', areaId: 'bandit_stronghold', level: 41, masteryPerKill: 450, maxHp: 360, damage: 40, attackMs: 2600, armor: 10, magicResist: 10, attackType: 'physical', ranged: true,
+    id: 'bandit_archer', name: 'Bandit Archer', areaId: 'bandit_stronghold', level: 21, masteryPerKill: 450, maxHp: 360, damage: 40, attackMs: 2600, armor: 10, magicResist: 10, attackType: 'physical', ranged: true,
     sprite: 'enemy_bandit_archer', boss: false, description: 'Shoots first. Asks for your purse second.',
     drops: [drop('gold', 1, 25, 60), drop('raw_trout', 0.5, 3, 6), drop('otter_hide', 0.4, 2, 4), drop('gem', 0.07)],
   },
   {
-    id: 'bandit_captain', name: 'Bandit Captain', areaId: 'bandit_stronghold', level: 45, masteryPerKill: 1600, maxHp: 1500, damage: 62, attackMs: 2400, armor: 24, magicResist: 20, attackType: 'physical',
+    id: 'bandit_captain', name: 'Bandit Captain', areaId: 'bandit_stronghold', level: 23, masteryPerKill: 1600, maxHp: 1500, damage: 62, attackMs: 2400, armor: 24, magicResist: 20, attackType: 'physical',
     sprite: 'enemy_bandit_captain', boss: true, description: 'Runs the bandits of the marsh. Wants a word about your toll.',
     drops: [drop('captains_badge', 1), drop('gold', 1, 300, 500), drop('iron_ore', 1, 10, 20), drop('gem', 0.2)],
     unique: { itemId: 'captains_sabre', chance: UNIQUE_CHANCE },
@@ -195,65 +195,65 @@ const ENEMY_LIST: Omit<EnemyDef, 'hits' | 'weak' | 'resists' | 'elite'>[] = [
   // ======== Cinder (Cobalt gear). v0.12.1: enemies hit 30% harder, so Cobalt gear and Pike matter. ========
   // Scorched Slopes
   {
-    id: 'cave_bat', name: 'Cave Bat', areaId: 'scorched_slopes', level: 42, masteryPerKill: 200, maxHp: 350, damage: 34, attackMs: 1600, armor: 6, magicResist: 6, attackType: 'physical',
+    id: 'cave_bat', name: 'Cave Bat', areaId: 'scorched_slopes', level: 21, masteryPerKill: 200, maxHp: 350, damage: 34, attackMs: 1600, armor: 6, magicResist: 6, attackType: 'physical',
     sprite: 'enemy_cave_bat', boss: false, description: 'Quick, shrill and impossible to hit twice in the same place.',
     drops: [drop('raw_pike', 0.4, 1, 3), drop('oak_log', 0.3, 1, 3), drop('gem', 0.04)],
   },
   {
-    id: 'ash_lizard', name: 'Ash Lizard', areaId: 'scorched_slopes', level: 46, masteryPerKill: 350, maxHp: 520, damage: 42, attackMs: 2400, armor: 18, magicResist: 10, attackType: 'physical',
+    id: 'ash_lizard', name: 'Ash Lizard', areaId: 'scorched_slopes', level: 23, masteryPerKill: 350, maxHp: 520, damage: 42, attackMs: 2400, armor: 18, magicResist: 10, attackType: 'physical',
     sprite: 'enemy_ash_lizard', boss: false, description: 'Basks on hot rocks. Bites anything that blocks the sun.',
     drops: [drop('fox_hide', 0.4, 1, 3), drop('cobalt_ore', 0.3, 1, 3), drop('gem', 0.04)],
   },
   {
-    id: 'scorchback', name: 'Scorchback', areaId: 'scorched_slopes', level: 49, masteryPerKill: 1500, maxHp: 1050, damage: 56, attackMs: 2800, armor: 24, magicResist: 15, attackType: 'physical',
+    id: 'scorchback', name: 'Scorchback', areaId: 'scorched_slopes', level: 25, masteryPerKill: 1500, maxHp: 1050, damage: 56, attackMs: 2800, armor: 24, magicResist: 15, attackType: 'physical',
     sprite: 'enemy_scorchback', boss: false, description: 'An ash lizard grown huge, its back cracked like cooling lava.',
     drops: [drop('scorchback_plate', 1), drop('cobalt_ore', 1, 5, 10), drop('fox_hide', 1, 3, 6), drop('gem', 0.15)],
   },
   // Smoulderwood
   {
-    id: 'charred_husk', name: 'Charred Husk', areaId: 'smoulderwood', level: 48, masteryPerKill: 400, maxHp: 600, damage: 46, attackMs: 3000, armor: 20, magicResist: 10, attackType: 'physical',
+    id: 'charred_husk', name: 'Charred Husk', areaId: 'smoulderwood', level: 24, masteryPerKill: 400, maxHp: 600, damage: 46, attackMs: 3000, armor: 20, magicResist: 10, attackType: 'physical',
     sprite: 'enemy_charred_husk', boss: false, description: 'A burnt tree that got up and walked.',
     drops: [drop('oak_log', 0.6, 2, 4), drop('emberleaf', 0.3, 1, 3), drop('gem', 0.04)],
   },
   {
-    id: 'rock_golem', name: 'Rock Golem', areaId: 'smoulderwood', level: 50, masteryPerKill: 600, maxHp: 800, damage: 52, attackMs: 3200, armor: 40, magicResist: 5, attackType: 'physical',
+    id: 'rock_golem', name: 'Rock Golem', areaId: 'smoulderwood', level: 25, masteryPerKill: 600, maxHp: 800, damage: 52, attackMs: 3200, armor: 40, magicResist: 5, attackType: 'physical',
     sprite: 'enemy_rock_golem', boss: false, description: 'Slow. Very, very hard to dent.',
     drops: [drop('cobalt_ore', 0.6, 2, 5), drop('gem', 0.06)],
   },
   {
-    id: 'kiln_golem', name: 'Kiln Golem', areaId: 'smoulderwood', level: 54, masteryPerKill: 1800, maxHp: 1300, damage: 64, attackMs: 3200, armor: 36, magicResist: 10, attackType: 'physical',
+    id: 'kiln_golem', name: 'Kiln Golem', areaId: 'smoulderwood', level: 27, masteryPerKill: 1800, maxHp: 1300, damage: 64, attackMs: 3200, armor: 36, magicResist: 10, attackType: 'physical',
     sprite: 'enemy_kiln_golem', boss: false, description: 'Baked hard in the fires of the wood. Still warm to the touch.',
     drops: [drop('kiln_heart', 1), drop('oak_log', 1, 5, 10), drop('emberleaf', 1, 3, 6), drop('gem', 0.15)],
   },
   // Cinder Caves
   {
-    id: 'magma_slug', name: 'Magma Slug', areaId: 'cinder_caves', level: 53, masteryPerKill: 450, maxHp: 600, damage: 46, attackMs: 2800, armor: 10, magicResist: 25, attackType: 'physical',
+    id: 'magma_slug', name: 'Magma Slug', areaId: 'cinder_caves', level: 27, masteryPerKill: 450, maxHp: 600, damage: 46, attackMs: 2800, armor: 10, magicResist: 25, attackType: 'physical',
     sprite: 'enemy_magma_slug', boss: false, description: "Leaves a trail you really shouldn't step in.",
     drops: [drop('raw_pike', 0.4, 2, 4), drop('pure_essence', 0.3, 1, 2), drop('gem', 0.05)],
   },
   {
-    id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder_caves', level: 56, masteryPerKill: 450, maxHp: 650, damage: 59, attackMs: 2000, armor: 15, magicResist: 35, attackType: 'magic',
+    id: 'ember_imp', name: 'Ember Imp', areaId: 'cinder_caves', level: 28, masteryPerKill: 450, maxHp: 650, damage: 59, attackMs: 2000, armor: 15, magicResist: 35, attackType: 'magic',
     sprite: 'enemy_ember_imp', boss: false, description: 'Giggles. Sets things on fire. Giggles more.',
     drops: [drop('gold', 1, 40, 120), drop('cobalt_ore', 0.4, 2, 4), drop('oak_log', 0.4, 2, 4), drop('raw_pike', 0.3, 1, 3), drop('gem', 0.05)],
   },
   {
-    id: 'magmaw', name: 'Magmaw', areaId: 'cinder_caves', level: 59, masteryPerKill: 2000, maxHp: 1500, damage: 70, attackMs: 2800, armor: 20, magicResist: 26, attackType: 'magic',
+    id: 'magmaw', name: 'Magmaw', areaId: 'cinder_caves', level: 30, masteryPerKill: 2000, maxHp: 1500, damage: 70, attackMs: 2800, armor: 20, magicResist: 26, attackType: 'magic',
     sprite: 'enemy_magmaw', boss: false, description: 'A magma slug as big as a hut. It ate the hut.',
     drops: [drop('magma_core', 1), drop('pure_essence', 1, 3, 6), drop('cobalt_ore', 1, 5, 10), drop('gem', 0.18)],
   },
   // Drake's Roost (the boss area)
   {
-    id: 'cinder_wyrmling', name: 'Cinder Wyrmling', areaId: 'drakes_roost', level: 58, masteryPerKill: 550, maxHp: 680, damage: 60, attackMs: 2400, armor: 28, magicResist: 22, attackType: 'physical',
+    id: 'cinder_wyrmling', name: 'Cinder Wyrmling', areaId: 'drakes_roost', level: 29, masteryPerKill: 550, maxHp: 680, damage: 60, attackMs: 2400, armor: 28, magicResist: 22, attackType: 'physical',
     sprite: 'enemy_cinder_wyrmling', boss: false, description: 'Young, and small for a drake. Still bigger than you.',
     drops: [drop('cobalt_ore', 0.7, 3, 6), drop('pure_essence', 0.4, 2, 3), drop('gem', 0.08)],
   },
   {
-    id: 'ash_cultist', name: 'Ash Cultist', areaId: 'drakes_roost', level: 61, masteryPerKill: 600, maxHp: 620, damage: 64, attackMs: 2200, armor: 12, magicResist: 40, attackType: 'magic',
+    id: 'ash_cultist', name: 'Ash Cultist', areaId: 'drakes_roost', level: 31, masteryPerKill: 600, maxHp: 620, damage: 64, attackMs: 2200, armor: 12, magicResist: 40, attackType: 'magic',
     sprite: 'enemy_ash_cultist', boss: false, description: 'Worships the Drake. The Drake has not noticed.',
     drops: [drop('gold', 1, 60, 140), drop('pure_essence', 0.5, 2, 4), drop('emberleaf', 0.4, 2, 4), drop('gem', 0.08)],
   },
   {
-    id: 'cinder_drake', name: 'Cinder Drake', areaId: 'drakes_roost', level: 65, masteryPerKill: 2500, maxHp: 3120, damage: 96, attackMs: 2800, armor: 40, magicResist: 30, attackType: 'physical',
+    id: 'cinder_drake', name: 'Cinder Drake', areaId: 'drakes_roost', level: 33, masteryPerKill: 2500, maxHp: 3120, damage: 96, attackMs: 2800, armor: 40, magicResist: 30, attackType: 'physical',
     sprite: 'enemy_cinder_drake', boss: true, description: 'Sleeps on a bed of coals. Hates being woken.',
     drops: [drop('drake_scale', 1), drop('cobalt_ore', 1, 10, 20), drop('gem', 0.25)],
     unique: { itemId: 'cinder_crown', chance: UNIQUE_CHANCE },
@@ -337,19 +337,23 @@ export const RESPAWN_MS = 3000;
 
 // Hero formulas
 export const HP_BASE = 50;
-export const HP_PER_CON = 5;
-/** Weapon damage +2% per level of its attribute. */
-export const DAMAGE_PER_ATTRIBUTE_LEVEL = 0.02;
-/** Attacks 0.2% faster per Dexterity level (20% at 100). */
-export const SPEED_PER_DEX = 0.002;
+// v0.24.0: attributes reach each tier in half the levels they used to (tiers every 10 levels, not 20), so every
+// "per level" effect of an attribute is twice what it was. A hero at a tier is as strong as before.
+export const HP_PER_CON = 10;
+/** Weapon damage +4% per level of its attribute. */
+export const DAMAGE_PER_ATTRIBUTE_LEVEL = 0.04;
+/** Attacks 0.4% faster per Dexterity level (40% at 100). */
+export const SPEED_PER_DEX = 0.004;
 /** Armor reduces damage by armor / (armor + this). */
 export const ARMOR_CONSTANT = 40;
 export const CRIT_CHANCE_PER_LUCK = 0.01;
 export const CRIT_CHANCE_CAP = 0.5;
 export const CRIT_BASE_MULTIPLIER = 1.5;
-export const CRIT_MULTIPLIER_PER_STR = 0.005;
-/** Enemy mastery: +0.1% damage against that enemy per level (+10% at 100). */
-export const ENEMY_MASTERY_DAMAGE_PER_LEVEL = 0.001;
+export const CRIT_MULTIPLIER_PER_STR = 0.01;
+/** Enemy mastery (v0.24.0): +1% damage against that enemy per level (twice the damage at 100)... */
+export const ENEMY_MASTERY_DAMAGE_PER_LEVEL = 0.01;
+/** ...and 0.5% less damage taken from it (half at 100). */
+export const ENEMY_MASTERY_GUARD_PER_LEVEL = 0.005;
 /** Every hero heals this share of max HP every 5 seconds, always: fighting, exploring, working or resting (v0.18.0). */
 export const HP_REGEN_PER_5S = 0.0025;
 export const UNARMED = { damage: 1, speedMs: 2400 };
@@ -380,32 +384,35 @@ export const XP_PER_CRIT_DAMAGE = 0.6;
 // ---- Magic (Milestone 5) ----
 /** Max mana = MANA_BASE + MANA_PER_INT × Intelligence. */
 export const MANA_BASE = 20;
-export const MANA_PER_INT = 2;
+export const MANA_PER_INT = 4;
 /** Mana refill per second = MANA_REGEN_BASE + MANA_REGEN_PER_WIS × Wisdom, in and out of combat. */
 export const MANA_REGEN_BASE = 0.3;
-export const MANA_REGEN_PER_WIS = 0.01;
-/** Attack spells: +2% damage per Intelligence level. */
-export const SPELL_DAMAGE_PER_INT = 0.02;
-/** Support spells: +1% healing per Wisdom level. */
-export const HEAL_PER_WIS = 0.01;
+export const MANA_REGEN_PER_WIS = 0.02;
+/** Attack spells: +4% damage per Intelligence level. */
+export const SPELL_DAMAGE_PER_INT = 0.04;
+/** Support spells: +2% healing per Wisdom level. */
+export const HEAL_PER_WIS = 0.02;
 /** Wisdom XP per HP a spell actually restores (healing past full HP doesn't count). */
 export const XP_PER_HEALING = 0.6;
-/** Spell mastery: +0.1% damage or healing per level (+10% at 100). */
-export const SPELL_MASTERY_POWER_PER_LEVEL = 0.001;
+/** Spell mastery (v0.24.0): +1% damage or healing per level (twice as strong at 100). */
+export const SPELL_MASTERY_POWER_PER_LEVEL = 0.01;
 /** Spell mastery XP per point of mana spent casting it. */
 export const SPELL_MASTERY_XP_PER_MANA = 10;
 /** Magic resistance reduces magic damage by resist / (resist + this). Armor does not apply to magic. */
 export const MAGIC_RESIST_CONSTANT = 40;
-/** The hero's magic resistance: this much per Wisdom level (50 at 100, so 56% less magic damage). */
-export const MAGIC_RESIST_PER_WIS = 0.5;
+/** The hero's magic resistance: this much per Wisdom level (100 at 100, so 71% less magic damage). */
+export const MAGIC_RESIST_PER_WIS = 1;
+
+/** Hit chance moves this much per level between Dexterity and the enemy's level (doubled in v0.24.0). */
+const HIT_PER_LEVEL = 0.008;
 
 /** `accuracy` is a Topaz Ring's bonus (0.05 = 5 points). */
 export function heroHitChance(dex: number, enemyLevel: number, accuracy = 0): number {
-  return Math.max(0.3, Math.min(0.98, 0.8 + 0.004 * (dex - enemyLevel) + accuracy));
+  return Math.max(0.3, Math.min(0.98, 0.8 + HIT_PER_LEVEL * (dex - enemyLevel) + accuracy));
 }
 
 export function enemyHitChance(enemyLevel: number, dex: number): number {
-  return Math.max(0.2, Math.min(0.95, 0.8 + 0.004 * (enemyLevel - dex)));
+  return Math.max(0.2, Math.min(0.95, 0.8 + HIT_PER_LEVEL * (enemyLevel - dex)));
 }
 
 export function armorReduction(armor: number): number {

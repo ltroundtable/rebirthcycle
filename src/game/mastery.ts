@@ -1,16 +1,28 @@
-// Mastery: every individual action (each tree, later each ore, recipe, ...) has its own
-// mastery level from 0 to 100. It is earned by repeating that action and is NEVER reset
-// by rebirth. Each level makes that action 0.25% faster.
+// Mastery: every individual action (each tree, ore, recipe, enemy, area, spell, ...) has its own mastery level
+// from 0 to 100. It is earned by repeating that action and is NEVER reset by rebirth. v0.24.0: mastery is the main
+// source of rebirth power. Each level makes that action 0.5% faster (twice as fast at 100), and more besides.
 
+import type { GameState } from './state';
 
 export const MAX_MASTERY = 100;
-export const MASTERY_SPEED_PER_LEVEL = 0.0025;
+export const MASTERY_SPEED_PER_LEVEL = 0.005;
+/** Gathering spots (and hunting, extracting and thieving): each level adds a 1% chance that the haul is doubled. */
+export const DOUBLE_HAUL_PER_LEVEL = 0.01;
+/** Recipes: each level adds a 0.5% chance that the materials are kept. */
+export const KEEP_MATERIALS_PER_LEVEL = 0.005;
+/** Crops and animals: each level adds a 1% chance that the harvest is doubled. */
+export const DOUBLE_HARVEST_PER_LEVEL = 0.01;
+/** An area with this much mastery starts every new life charted (v0.24.0). */
+export const REMEMBERED_AREA_MASTERY = 25;
 
 /**
  * Attribute mastery (STR/DEX/CON/INT/WIS): same 0-100 curve as action mastery, earned from
- * the attribute's own XP. Each level: +0.1% XP for that attribute. Never reset by rebirth.
+ * the attribute's own XP. Each level: +1% XP for that attribute (v0.24.0; 0.1% before). Never reset by rebirth.
  */
-export const ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL = 0.001;
+export const ATTRIBUTE_MASTERY_XP_BONUS_PER_LEVEL = 0.01;
+
+/** Mastery total: every 100 mastery levels held (class levels aside) add this to all skill and attribute XP. */
+export const MASTERY_TOTAL_XP_PER_100 = 0.01;
 
 /**
  * Luck mastery = total Lucky Coins ever found on this save (no cap, never lowered).
@@ -58,7 +70,34 @@ export function masteryProgress(xp: number): { level: number; fraction: number }
   return { level, fraction: (xp - start) / (TOTAL_MASTERY_XP[level + 1] - start) };
 }
 
-/** Multiply an action's base time by this. Level 100 → 0.75 (25% faster). */
+/** Multiply an action's base time by this. Level 100 → 0.5 (twice as fast). */
 export function masterySpeedMultiplier(level: number): number {
   return 1 - level * MASTERY_SPEED_PER_LEVEL;
+}
+
+/** Each save's mastery total, kept until a mastery level changes (addMasteryXp and addAttributeXp clear it). */
+const totals = new WeakMap<GameState, number>();
+
+/**
+ * Every mastery level held, of every kind together: actions, enemies, areas, spells, planets, crops and herds,
+ * and the five attributes. Class levels don't count (they have their own constellations).
+ */
+export function masteryTotal(state: GameState): number {
+  const cached = totals.get(state);
+  if (cached !== undefined) return cached;
+  let total = 0;
+  for (const [key, xp] of Object.entries(state.mastery)) if (!key.startsWith('class:')) total += masteryLevel(xp);
+  for (const xp of Object.values(state.attributeMastery)) total += masteryLevel(xp);
+  totals.set(state, total);
+  return total;
+}
+
+/** Call when a mastery level changes. */
+export function masteryTotalChanged(state: GameState): void {
+  totals.delete(state);
+}
+
+/** The mastery total's bonus to skill and attribute XP: +1% per 100 levels (multiply by this). */
+export function masteryTotalXp(state: GameState): number {
+  return 1 + Math.floor(masteryTotal(state) / 100) * MASTERY_TOTAL_XP_PER_100;
 }

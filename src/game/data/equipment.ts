@@ -40,14 +40,14 @@ interface GearType {
 
 const GEAR_TYPES: GearType[] = [
   { id: 'dagger', name: 'Dagger', slot: 'weapon', levelOffset: 0, ore: 1, logs: 1, damage: 3, speedMs: 1800, scales: 'Dexterity', scaleAttrs: ['dex'], requires: 'dex', offhand: true, blurb: 'Light and quick.' },
-  { id: 'helmet', name: 'Helmet', slot: 'helmet', levelOffset: 2, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Keeps your head attached.' },
-  { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 5, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Metal-capped and sturdy.' },
+  { id: 'helmet', name: 'Helmet', slot: 'helmet', levelOffset: 1, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Keeps your head attached.' },
+  { id: 'boots', name: 'Boots', slot: 'boots', levelOffset: 3, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Metal-capped and sturdy.' },
   // v0.23.0: the hands slot.
-  { id: 'gauntlets', name: 'Gauntlets', slot: 'hands', levelOffset: 7, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Riveted plates over a leather glove.' },
-  { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 8, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A well-balanced blade.' },
-  { id: 'rapier', name: 'Rapier', slot: 'weapon', levelOffset: 10, ore: 2, logs: 1, damage: 4, speedMs: 2000, scales: 'Strength and Dexterity', scaleAttrs: ['str', 'dex'], requires: 'dex', blurb: 'Long, thin and precise.' },
-  { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 11, ore: 3, logs: 1, damage: 7, speedMs: 3200, scales: 'Strength and Constitution', scaleAttrs: ['str', 'con'], requires: 'str', blurb: 'Slow, heavy and crushing.' },
-  { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 14, ore: 4, logs: 0, armor: 5, requires: 'con', blurb: 'Heavy plate for the chest.' },
+  { id: 'gauntlets', name: 'Gauntlets', slot: 'hands', levelOffset: 4, ore: 2, logs: 0, armor: 2, requires: 'con', blurb: 'Riveted plates over a leather glove.' },
+  { id: 'sword', name: 'Sword', slot: 'weapon', levelOffset: 5, ore: 2, logs: 1, damage: 5, speedMs: 2400, scales: 'Strength', scaleAttrs: ['str'], requires: 'str', blurb: 'A well-balanced blade.' },
+  { id: 'rapier', name: 'Rapier', slot: 'weapon', levelOffset: 6, ore: 2, logs: 1, damage: 4, speedMs: 2000, scales: 'Strength and Dexterity', scaleAttrs: ['str', 'dex'], requires: 'dex', blurb: 'Long, thin and precise.' },
+  { id: 'mace', name: 'Mace', slot: 'weapon', levelOffset: 7, ore: 3, logs: 1, damage: 7, speedMs: 3200, scales: 'Strength and Constitution', scaleAttrs: ['str', 'con'], requires: 'str', blurb: 'Slow, heavy and crushing.' },
+  { id: 'chestplate', name: 'Chestplate', slot: 'body', levelOffset: 9, ore: 4, logs: 0, armor: 5, requires: 'con', blurb: 'Heavy plate for the chest.' },
 ];
 
 // ---- Enchanting (Milestone 5): wands and staves from logs, and (v0.15.0) scepters and crooks from logs and herbs ----
@@ -83,9 +83,9 @@ interface MagicWeaponType {
 
 const MAGIC_TYPES: MagicWeaponType[] = [
   { id: 'wand', name: 'Wand', levelOffset: 0, logs: 2, damage: 3, speedMs: 1800, attribute: 'int', scales: 'Intelligence', spellBonusPerTier: 0.1, blurb: 'A short, light focus for quick spellwork.' },
-  { id: 'scepter', name: 'Scepter', levelOffset: 4, logs: 2, herbs: 1, damage: 4, speedMs: 2000, attribute: 'wis', scales: 'Wisdom', healPerTier: 0.1, blurb: 'Blessed wood that mends as well as it strikes.' },
-  { id: 'staff', name: 'Staff', levelOffset: 10, logs: 4, damage: 5, speedMs: 2800, attribute: 'int', scales: 'Intelligence', spellBonusPerTier: 0.2, twoHanded: true, blurb: 'A tall focus that gives spells real weight.' },
-  { id: 'crook', name: 'Crook', levelOffset: 14, logs: 4, herbs: 1, damage: 7, speedMs: 2800, attribute: 'wis', scales: 'Wisdom', healPerTier: 0.2, manaPerTier: 0.1, twoHanded: true, blurb: 'A shepherd\'s staff, for those who look after others.' },
+  { id: 'scepter', name: 'Scepter', levelOffset: 3, logs: 2, herbs: 1, damage: 4, speedMs: 2000, attribute: 'wis', scales: 'Wisdom', healPerTier: 0.1, blurb: 'Blessed wood that mends as well as it strikes.' },
+  { id: 'staff', name: 'Staff', levelOffset: 6, logs: 4, damage: 5, speedMs: 2800, attribute: 'int', scales: 'Intelligence', spellBonusPerTier: 0.2, twoHanded: true, blurb: 'A tall focus that gives spells real weight.' },
+  { id: 'crook', name: 'Crook', levelOffset: 9, logs: 4, herbs: 1, damage: 7, speedMs: 2800, attribute: 'wis', scales: 'Wisdom', healPerTier: 0.2, manaPerTier: 0.1, twoHanded: true, blurb: 'A shepherd\'s staff, for those who look after others.' },
 ];
 
 /** Weapon kinds and the attributes their damage grows with (and trains in combat). */
@@ -123,7 +123,7 @@ METALS.forEach((metal, tier) => {
         scaleAttrs: g.scaleAttrs,
         damageType: WEAPON_DAMAGE[g.id],
         offhand: g.offhand,
-        // Copper (tier level 1) has no real requirement; Iron needs 20, Cobalt 40, and so on.
+        // Copper (tier level 1) has no real requirement; Iron needs 10, Cobalt 20, and so on.
         requires: { attribute: g.requires, level: stats.level },
       },
     });

@@ -112,7 +112,7 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'garden',
     name: 'Garden',
-    levelOffset: 2,
+    levelOffset: 1,
     planks: 20,
     bricks: 0,
     other: { kind: 'fibre', qty: 10, use: 'for netting and string' },
@@ -123,7 +123,7 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'cookfire',
     name: 'Cookfire',
-    levelOffset: 3,
+    levelOffset: 2,
     planks: 0,
     bricks: 40,
     other: { kind: 'ore', qty: 20, use: 'for the grate and pot' },
@@ -134,7 +134,7 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'workbench',
     name: 'Workbench',
-    levelOffset: 6,
+    levelOffset: 4,
     planks: 40,
     bricks: 0,
     other: { kind: 'ore', qty: 20, use: 'for nails and a vise' },
@@ -145,7 +145,7 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'pasture',
     name: 'Pasture',
-    levelOffset: 8,
+    levelOffset: 5,
     planks: 20,
     bricks: 10,
     other: null,
@@ -156,7 +156,7 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'storehouse',
     name: 'Storehouse',
-    levelOffset: 10,
+    levelOffset: 6,
     planks: 20,
     bricks: 20,
     other: { kind: 'fibre', qty: 20, use: 'for rope and sacks' },
@@ -167,7 +167,7 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'lookout',
     name: 'Lookout',
-    levelOffset: 14,
+    levelOffset: 9,
     planks: 40,
     bricks: 0,
     other: { kind: 'fibre', qty: 20, use: 'for a rope ladder' },
