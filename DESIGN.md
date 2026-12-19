@@ -1,6 +1,6 @@
 # Rebirth Cycle — Design Document
 
-**Status:** Draft v3.2 · 2026-12-18 · Milestones 1–17, the XP update and the first balance pass are live (v0.23.0).
+**Status:** Draft v3.3 · 2026-12-18 · Milestones 1–17, the XP update and the first balance pass are live (v0.23.1). The world plan for ten tiers is in §8.
 **Rule:** Nothing gets built until its plan has been approved. Any change to this document is proposed first, too.
 
 ---
@@ -846,7 +846,44 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Landmarks** that raise an area's discovery (cut from Milestone 6, decided 2026-12-12).
 - **Wandering trader:** possible now that there's gold and a shop.
 - **Street encounters in towns** (decided 2026-12-16: later).
-- More exploration areas, with their own bosses.
+- More exploration areas, with their own bosses: planned in the world plan below.
+
+### The world plan (decided 2026-12-18, not built yet)
+*(The themes and the gates are the user's; the area names are Claude's, approved 2026-12-18. Built one region at a time, after the new level curve.)*
+
+- **Ten tiers,** one every 10 levels (1, 10, 20 … 90), on a new level curve planned with them.
+- **Tiers 1–7 are regions** of the physical world, each with three normal areas and a boss area, as now.
+- **Tiers 8–10 aren't regions.** Their areas open inside the regions where they fit best.
+- **The first lives** are meant to stay in the first half of the tiers. The last tiers are for heroes with several lives of rebirth power behind them.
+
+| Region (theme) | Tier | Normal areas | Boss area: boss | Later area there |
+|---|---|---|---|---|
+| **Greenmeadow** (Heartland: grasslands and forests) | 1 | Brookside, Meadow Hills, Old Cairns | Goblin Warren: The Goblin King | **The END** (tier 10), through a door in Brookside, where every life begins |
+| **Mirewood** (Wetlands) | 2 | Birchwater, The Deep Fen, The Sunken Court | Bandit Stronghold: Bandit Captain | **The Drowned Abyss** and **The Night Throne** (tier 9, Dark), below the Sunken Court |
+| **The Greyspine** (Mountain Range: foothills, alpine meadows, caves) | 3 | Shepherd's Rise, Gentian Meadow, The Echoing Caves | Drake's Roost: the Cinder Drake | **Starfall Highlands** and **The Dawn Throne** (tier 9, Light) |
+| **Hollowdeep** (caves and caverns, fungal forests, lost cities) | 4 | Crystal Caverns, Glowcap Forest, Deephall Ruins | The Worm's Gullet: The Hollow Worm | **The Plane of Stone** (tier 8) |
+| **Sunreach** (Tropics and Rainshadow: rainforest and savanna to desert) | 5 | Emerald Canopy, Goldgrass Savanna, The Sunscar Dunes | Tomb of the Sun-Eaten King: The Sun-Eaten King | **The Plane of Storm** (tier 8), behind a sandstorm that never ends |
+| **The Shattered Isles** (Ocean: island chains, volcanoes, a city under the sea) | 6 | The Coral Chain, The Smoking Isles, Coralspire | The Abyssal Trench: The Leviathan | **The Plane of Flame** (tier 8), in the Smoking Isles |
+| **Frostmarch** (snowfields, taiga and tundra) | 7 | The Pale Taiga, Whitewind Snowfields, Rimewind Tundra | The Giant's Hall: The Rime Giant | **The Plane of Tide** (tier 8), under the frozen sea |
+
+- **Tier 8, the elemental planes:** Stone, Storm, Flame and Tide, open from Exploration 70. Each holds one of the four elemental **titans**, met like a region's boss.
+- **Tier 9, the realms of Light and Dark:** open once **all four titans** are beaten, and Exploration 80.
+  - The Light realm is Starfall Highlands and The Dawn Throne, where **The Dawnfather** waits.
+  - The Dark realm is The Drowned Abyss and The Night Throne, where **The Nightmother** waits.
+- **Tier 10, the END:** opens once **both gods** are beaten, and Exploration 90. Its boss is **The Creator**.
+- **The Shattered Isles** need a **boat**, a new Construction build, on top of Exploration 50. Its details are planned with the region.
+- **The Greyspine replaces Cinder** as tier 3.
+  - Cinder's fire creatures (the Ash Lizard, Ember Imp, Magma Slug and the rest) move to the Smoking Isles.
+  - Mountain creatures of the same strength take their place, so the pace barely changes.
+  - The Cinder Drake keeps its name, its lair at Drake's Roost and the Cinder Crown.
+- **Towns:**
+  - Cindergate becomes **Highgate**, the Greyspine's town.
+  - The name Cindergate is kept for a port in the Smoking Isles.
+  - The other regions' towns are named when they're built.
+- **Build order:**
+  1. The new level curve and stronger rebirths, as one update.
+  2. The Greyspine.
+  3. Hollowdeep and onward, one region at a time.
 
 ---
 
@@ -967,7 +1004,12 @@ Healing × (1 + 1% per WIS). Food still heals more per use; spells are limited o
 - **Web game:** TypeScript + Vite. Menus are HTML/CSS, which keeps text crisp on a phone, and pixel sprites provide the art.
 - **Layout:** built for phones first.
   - **Phones:** the bottom bar is **Skills · Fight · Explore · Towns · Bank · Hero · Journal** (Explore added in v0.9.0, Journal in v0.11.0, Towns in v0.20.0). The Skills page lists every skill. Journal opens the last Journal page used, with tabs for Achievements, Completion Log and Settings.
-  - **Computers:** a sidebar lists every skill directly, each with a thin XP bar under its name (v0.11.0). Sections: Gathering · Crafting · Camp · Study (Astrology, v0.21.0) · Adventure (Fight, Explore, Towns) · Character (Bank, Hero) · **Journal** (Achievements, Completion Log, Settings).
+  - **Computers:** a sidebar lists every skill directly, each with a thin XP bar under its name (v0.11.0).
+    - **It scrolls by itself (v0.23.1),** so the page never moves. Before, a long sidebar scrolled the whole page and slid the game out of view.
+    - **From the top (v0.23.1):** Explore (with its level and XP bar), Fight, Towns, Hero and Bank.
+    - **Then the skills,** in four groups: Gathering · Crafting · Camp · Study. Each skill is a short row with its level and a thin XP bar.
+    - **The groups fold** with a click on the heading, remembered per device. A folded group keeps the open page's row, and its heading shows the working dot while one of its skills is busy.
+    - **At the foot:** Achievements, the Completion Log and Settings as three small buttons that always show.
   - **Working indicator:** a pulsing dot marks the skill the hero is working on. On phones it appears on the Skills button. Fight and Explore get the dot while fighting or exploring.
   - **Resting:** after a fall, the top strip shows "Resting at camp" with the hero's HP until you pick something to do.
   - **Hero page tabs:** Equipment · Spellbook · Attributes · Rebirth (Rebirth appears once the Cinder Drake falls). After a rebirth the page title shows the life number.
@@ -1011,7 +1053,11 @@ You approve each milestone's plan before it's built, and get a playable test bui
 
 19. ✅ **Regions** (v0.23.0, Milestone 17): each tier became a region of three areas and a boss area, with 15 new enemies, 9 elites (the Mire King among them), The Goblin King, the bandits moved to Mirewood, three boss uniques, the hands slot with hand armor for every set, and Dusk Shard, the first Dark spell. Tuned with the pace bot: finds 6 / 8 / 10 (8 / 12 / 16 in the plan), elites 1 in 4 of an area's enemies once it's charted (1 in 10 in the plan), Cinder's elites and Drake's Roost's enemies a little weaker, and the Magma Slug's hits physical. First Cinder Drake win in about 17.7 h (15.5 h before), and about 14.5 h in the second and third lives (12.8 and 12.5 h before), studying now and then; stealing about a tenth of the time, 18.4 h (16.8 h before). Test heroes fall about 1.6 times a life (pace bot, 200 sets of three lives, 150 stealing lives and 100 first lives).
 
-**Later:** quests (with guaranteed Lucky Coins), more exploration areas, more bosses, and the rest of the new skills planned in **§16**.
+20. ✅ **Screen fixes** (v0.23.1): the computer sidebar scrolls by itself instead of scrolling the whole page, the most used pages come first, the skill groups fold, and the skill rows are shorter. Phones are unchanged.
+
+**Next:** the new level curve and stronger rebirths, then the regions of the world plan (§8).
+
+**Later:** quests (with guaranteed Lucky Coins), and the rest of the new skills planned in **§16**.
 
 ---
 
@@ -1021,11 +1067,11 @@ These don't block early milestones and will be proposed when we reach them:
 
 - ~~Gear requirements~~: decided (see §6).
 - **Exact numbers:** XP curves, Lucky Coin drop rates, enemy stats, action speeds. Measured in PACE-REPORT.md (Milestone 8) and tuned in Milestone 8 Part 3 (v0.12.1) and the XP update (v0.17.0).
-- **Room for about 10 tiers:** today's five tiers, 20 levels apart, already fill levels 1–100. Suggested: keep 1, 20 and 40, and place later tiers closer together, since the high levels hold most of the XP. Decide this with the fourth area.
+- ~~Room for about 10 tiers~~: decided 2026-12-18: ten tiers, one every 10 levels, on a new level curve with stronger rebirths. The regions are in §8's world plan.
 - **More rebirth shop upgrades:** starting tools, and skills or areas that unlock after several rebirths (the first six are in §10).
 - **Brewing:** maybe part of Cooking. Reassess later (decided 2026-12-13).
 - **Street encounters in towns:** exploring a town's streets (decided 2026-12-16: later, see TODO.md).
-- ~~Balance pass~~: done in v0.22.0 (see §14). Measured and left as they were: armor sets, off-hand daggers, the other rings, amulets, enchantments, potions, the camp, farming, tool prices, planets and constellations, and charting (it sets the pace in Mirewood and Cinder, about 2 and 3 hours after the boss's Exploration level; left slow on purpose). Another balance check comes after the region overhaul.
+- ~~Balance pass~~: done in v0.22.0 (see §14). Measured and left as they were: armor sets, off-hand daggers, the other rings, amulets, enchantments, potions, the camp, farming, tool prices, planets and constellations, and charting (it sets the pace in Mirewood and Cinder, about 2 and 3 hours after the boss's Exploration level; left slow on purpose). The check after the region overhaul (v0.23.0) kept the longer lives as they are: about 17.7 h to the first Cinder Drake, and about 14.5 h in later lives (decided 2026-12-18).
 - ~~Regions~~: done in v0.23.0 (see §8). Hero resistances to damage types come with the later regions.
 - ~~Astrology details~~: decided (see §5). Planets are for skills, and constellations belong to the hero's class.
 - **Special arrows:** counted by quantity and dealing magic damage (decided 2026-12-16: later, see TODO.md).

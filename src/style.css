@@ -67,7 +67,8 @@ h3 {
   display: grid;
   height: 100vh;
   height: 100dvh;
-  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: 'top' 'view' 'nav';
 }
 
@@ -101,8 +102,18 @@ h3 {
 
 .nav-brand,
 .nav-section,
+.nav-rule,
+.nav-group,
+.nav-foot,
 .desktop-only {
   display: none;
+}
+
+/* The phone's bottom bar keeps its own order: Skills, Fight, Explore, Towns, Bank, Hero, Journal. */
+@media (max-width: 767.98px) {
+  .nav > .nav-btn {
+    order: var(--phone-order, 0);
+  }
 }
 
 .nav-section {
@@ -224,7 +235,7 @@ h3 {
 @media (min-width: 768px) {
   .shell {
     grid-template-columns: 220px 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas: 'nav top' 'nav view';
   }
 
@@ -232,12 +243,127 @@ h3 {
     padding: 10px 24px;
   }
 
+  /* The sidebar scrolls by itself, so the page never moves (v0.23.1). */
   .nav {
     flex-direction: column;
-    gap: 4px;
-    padding: 12px 10px;
+    gap: 2px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 12px 10px 0;
     border-top: 0;
     border-right: 1px solid var(--border);
+  }
+
+  .nav-rule {
+    display: block;
+    flex: none;
+    height: 1px;
+    margin: 8px 4px 2px;
+    background: var(--border);
+  }
+
+  .nav-group {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .nav-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 8px 4px;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-align: left;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .nav-group-head:hover {
+    color: var(--text);
+  }
+
+  .nav-caret {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 1px 2px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.15s;
+  }
+
+  .nav-group.folded .nav-caret {
+    margin: 1px 2px 0 0;
+    transform: rotate(-45deg);
+  }
+
+  /* A folded group keeps the open page's row, and its heading shows the dot while a skill inside works. */
+  .nav-group.folded .nav-btn:not(.active) {
+    display: none;
+  }
+
+  .nav-group-head .work-dot {
+    margin-left: auto;
+    margin-right: 4px;
+  }
+
+  .nav-group.folded .nav-group-head.working .work-dot {
+    display: block;
+    animation: work-pulse 1.6s ease-in-out infinite;
+  }
+
+  /* Skill rows are shorter than the page buttons above them. */
+  .nav-btn.nav-skill {
+    padding: 4px 10px;
+    font-size: 14px;
+  }
+
+  .nav-btn.nav-skill .nav-label-col {
+    gap: 3px;
+  }
+
+  .nav-btn.nav-skill .badge {
+    font-size: 11px;
+  }
+
+  /* Achievements, the Completion Log and Settings: three small buttons that stay along the sidebar's foot. */
+  .nav-foot {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex: none;
+    gap: 4px;
+    margin-top: auto;
+    padding: 8px 0 10px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .nav-foot .nav-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 0;
+  }
+
+  .nav-foot .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .nav-brand {

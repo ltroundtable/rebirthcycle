@@ -62,6 +62,25 @@ import { skillsView } from './views/skills';
 import { townsView } from './views/towns';
 
 const TAB_STORAGE_KEY = 'rebirthcycle.tab';
+/** The computer sidebar's folded skill groups, by heading (v0.23.1). */
+const FOLDED_STORAGE_KEY = 'rebirthcycle.navFolded';
+
+function loadFoldedGroups(): Set<string> {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(FOLDED_STORAGE_KEY) ?? '[]');
+    return new Set(Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveFoldedGroups(folded: Set<string>): void {
+  try {
+    localStorage.setItem(FOLDED_STORAGE_KEY, JSON.stringify([...folded]));
+  } catch {
+    // Storage blocked; the groups just won't be remembered.
+  }
+}
 
 function isSkill(tab: string): tab is SkillId {
   return (SKILL_IDS as string[]).includes(tab);
@@ -206,7 +225,12 @@ export class App implements AppContext {
       h('div', { class: 'nav-brand' }, h('div', { class: 'brand' }, sprite('tree_ashwood', 28), h('span', null, 'Rebirth Cycle'))),
     );
 
+    /**
+     * Adds a page button to `parent`. `phoneOrder` places it in the phone's bottom bar, whose order differs from
+     * the computer sidebar's (v0.23.1).
+     */
     const addButton = (
+      parent: HTMLElement,
       label: string,
       icon: SpriteId,
       target: TabId | 'journal',
@@ -214,6 +238,7 @@ export class App implements AppContext {
       extra = '',
       end: HTMLElement | null = null,
       xpSkill: SkillId | null = null,
+      phoneOrder = 0,
     ) => {
       // Skills get a thin XP bar under their name (computer sidebar only).
       let labelEl: HTMLElement = h('span', { class: 'nav-label' }, label);
@@ -224,54 +249,44 @@ export class App implements AppContext {
       }
       const btn = h(
         'button',
-        { type: 'button', class: `nav-btn ${extra}`, onClick: () => this.navigate(target === 'journal' ? this.lastJournal : target) },
+        {
+          type: 'button',
+          class: `nav-btn ${extra}`,
+          style: phoneOrder ? `--phone-order: ${phoneOrder}` : null,
+          onClick: () => this.navigate(target === 'journal' ? this.lastJournal : target),
+        },
         sprite(icon, 24),
         labelEl,
         end,
       );
       this.navButtons.push({ btn, isActive });
-      nav.append(btn);
+      parent.append(btn);
       return btn;
     };
 
-    // Phone: one "Skills" button. Computer: every skill listed.
+    // Phone: one "Skills" button. Computer: every skill listed, in groups that fold.
     // A pulsing dot marks the skill the hero is working on (on phones: the Skills button).
     this.workIndicators.push({
       btn: addButton(
+        nav,
         'Skills',
         'icon_book',
         'skills',
         (t) => t === 'skills' || (isSkill(t) && t !== 'exploration'),
         'phone-only',
         h('span', { class: 'work-dot' }),
+        null,
+        1,
       ),
       isWorking: () => this.game.state.action !== null,
     });
-    const addSkillButtons = (title: string, ids: SkillId[]) => {
-      nav.append(h('div', { class: 'nav-section desktop-only' }, title));
-      for (const id of ids) {
-        const badge = h('span', { class: 'badge' });
-        this.levelBadges.set(id, badge);
-        const end = h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Working on this now' }), badge);
-        this.workIndicators.push({
-          btn: addButton(SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only', end, id),
-          isWorking: () => (isGrowingSkill(id) ? growingStatus(this.game.state, id).growing > 0 : this.game.state.action?.skill === id),
-        });
-      }
-    };
-    addSkillButtons('Gathering', GATHERING_SKILL_IDS);
-    addSkillButtons('Crafting', CRAFTING_SKILL_IDS.filter((id) => !CAMP_SKILL_IDS.includes(id)));
-    addSkillButtons('Camp', CAMP_SKILL_IDS);
-    addSkillButtons('Study', STUDY_SKILL_IDS);
-    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Adventure'));
-    this.workIndicators.push({
-      btn: addButton('Fight', 'icon_swords', 'fight', (t) => t === 'fight', '', h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Fighting now' }))),
-      isWorking: () => this.game.state.combat !== null,
-    });
+
+    // The pages used most come first on a computer: Explore, Fight, Towns, Hero and Bank (v0.23.1).
     const exploreBadge = h('span', { class: 'badge explore-badge' });
     this.levelBadges.set('exploration', exploreBadge);
     this.workIndicators.push({
       btn: addButton(
+        nav,
         'Explore',
         'icon_map',
         'exploration',
@@ -279,19 +294,85 @@ export class App implements AppContext {
         '',
         h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Exploring now' }), exploreBadge),
         'exploration',
+        3,
       ),
       isWorking: () => this.game.state.explore !== null,
     });
-    addButton('Towns', 'town_cottage', 'towns', (t) => t === 'towns');
-    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Character'));
-    addButton('Bank', 'icon_chest', 'bank', (t) => t === 'bank');
-    addButton('Hero', 'icon_helmet', 'hero', (t) => t === 'hero');
-    // Journal: three pages on a computer, one button (with tabs on each page) on a phone.
-    nav.append(h('div', { class: 'nav-section desktop-only' }, 'Journal'));
-    addButton('Achievements', 'icon_trophy', 'achievements', (t) => t === 'achievements', 'desktop-only');
-    addButton('Completion Log', 'icon_journal', 'log', (t) => t === 'log', 'desktop-only');
-    addButton('Settings', 'icon_gear', 'settings', (t) => t === 'settings', 'desktop-only');
-    addButton('Journal', 'icon_journal', 'journal', (t) => isJournalTab(t), 'phone-only');
+    this.workIndicators.push({
+      btn: addButton(
+        nav,
+        'Fight',
+        'icon_swords',
+        'fight',
+        (t) => t === 'fight',
+        '',
+        h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Fighting now' })),
+        null,
+        2,
+      ),
+      isWorking: () => this.game.state.combat !== null,
+    });
+    addButton(nav, 'Towns', 'town_cottage', 'towns', (t) => t === 'towns', '', null, null, 4);
+    addButton(nav, 'Hero', 'icon_helmet', 'hero', (t) => t === 'hero', '', null, null, 6);
+    addButton(nav, 'Bank', 'icon_chest', 'bank', (t) => t === 'bank', '', null, null, 5);
+
+    // Skill groups: a click on the heading folds or opens it, remembered on this device. A folded group still
+    // shows the page that's open, and a dot when one of its skills is working.
+    const folded = loadFoldedGroups();
+    const skillWorking = (id: SkillId) =>
+      isGrowingSkill(id) ? growingStatus(this.game.state, id).growing > 0 : this.game.state.action?.skill === id;
+    const addSkillGroup = (title: string, ids: SkillId[]) => {
+      const head = h(
+        'button',
+        { type: 'button', class: 'nav-group-head' },
+        h('span', { class: 'nav-caret', 'aria-hidden': 'true' }),
+        h('span', { class: 'nav-group-title' }, title),
+        h('span', { class: 'work-dot', title: 'A skill in here is working' }),
+      );
+      const group = h('div', { class: 'nav-group' }, head);
+      const setFolded = (isFolded: boolean) => {
+        group.classList.toggle('folded', isFolded);
+        head.setAttribute('aria-expanded', String(!isFolded));
+      };
+      setFolded(folded.has(title));
+      head.addEventListener('click', () => {
+        const isFolded = !group.classList.contains('folded');
+        setFolded(isFolded);
+        if (isFolded) folded.add(title);
+        else folded.delete(title);
+        saveFoldedGroups(folded);
+      });
+      for (const id of ids) {
+        const badge = h('span', { class: 'badge' });
+        this.levelBadges.set(id, badge);
+        const end = h('span', { class: 'nav-end' }, h('span', { class: 'work-dot', title: 'Working on this now' }), badge);
+        this.workIndicators.push({
+          btn: addButton(group, SKILLS[id].name, SKILLS[id].icon, id, (t) => t === id, 'desktop-only nav-skill', end, id),
+          isWorking: () => skillWorking(id),
+        });
+      }
+      this.workIndicators.push({ btn: head, isWorking: () => ids.some(skillWorking) });
+      nav.append(group);
+    };
+    nav.append(h('div', { class: 'nav-rule' }));
+    addSkillGroup('Gathering', GATHERING_SKILL_IDS);
+    addSkillGroup('Crafting', CRAFTING_SKILL_IDS.filter((id) => !CAMP_SKILL_IDS.includes(id)));
+    addSkillGroup('Camp', CAMP_SKILL_IDS);
+    addSkillGroup('Study', STUDY_SKILL_IDS);
+
+    // Journal: three small buttons along the sidebar's foot on a computer, one button (with tabs on each page)
+    // on a phone.
+    const foot = h('div', { class: 'nav-foot' });
+    const footButton = (label: string, icon: SpriteId, tab: TabId) => {
+      const btn = addButton(foot, label, icon, tab, (t) => t === tab, 'desktop-only');
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    };
+    footButton('Achievements', 'icon_trophy', 'achievements');
+    footButton('Completion Log', 'icon_journal', 'log');
+    footButton('Settings', 'icon_gear', 'settings');
+    nav.append(foot);
+    addButton(nav, 'Journal', 'icon_journal', 'journal', (t) => isJournalTab(t), 'phone-only', null, null, 7);
 
     const topbar = h('header', { class: 'topbar' }, this.actionBar.el);
     this.root.replaceChildren(h('div', { class: 'shell' }, topbar, nav, this.viewEl));
